@@ -43,11 +43,11 @@ The Online tab needs the internet; everything else works without it. There is no
 | [Audius](https://audius.co) | Songs musicians publish themselves | Only songs whose author allows downloads |
 | [Internet Archive, netlabels](https://archive.org/details/netlabels) | Albums that name a Creative Commons licence | Yes |
 | [Radio Browser](https://www.radio-browser.info) | Radio stations | No |
-| Apple's search | Names and links of well-known songs, opened in Apple Music, YouTube or Spotify | No, and AURORA does not play them |
+| Apple's search | Well-known songs: an excerpt of half a minute with Apple's badge, and links to Apple Music, YouTube and Spotify | No |
 
 - The source page and licence of a saved song are kept with it and shown in its menu.
-- The equalizer, crossfade, speed and volume levelling apply to saved songs, not to streams.
-- **Search by sound** runs a shortcut named `Aurora` that the user makes once from the "Recognize Music" action of the Shortcuts app. Shortcuts returns the text to `auroramusic://recognized`. ShazamKit is not used: its entitlement cannot be relied on when the app is signed with a free Apple ID.
+- The equalizer and balance work for streams too, except HLS radio. Crossfade, speed and volume levelling apply to files in the library.
+- **Search by sound** uses ShazamKit. Apple may refuse it to an app signed with a free Apple ID; this has to be tried on a device. In that case AURORA explains how to make a shortcut named `Aurora` from the "Recognize Music" action, runs it, and receives the text at `auroramusic://recognized`.
 - **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)". The user confirms them; the files are not changed.
 
 ## Sound engine
@@ -109,7 +109,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.3.0`, `CFBundleVersion` is `4`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.0`, `CFBundleVersion` is `5`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -117,8 +117,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.3.0` | `MARKETING_VERSION` |
-| Build number | `4` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.4.0` | `MARKETING_VERSION` |
+| Build number | `5` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

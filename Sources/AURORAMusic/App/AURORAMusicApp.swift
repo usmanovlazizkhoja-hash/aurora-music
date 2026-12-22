@@ -12,7 +12,7 @@ struct AURORAMusicApp: App {
     @State private var onlinePlayer: OnlinePlayer
     @State private var onlineBrowser: OnlineBrowser
     @State private var downloads: DownloadManager
-    @State private var recognition = SongRecognition()
+    @State private var recognition: SongRecognition
     @State private var favoriteStations = FavoriteStations()
 
     init() {
@@ -31,6 +31,7 @@ struct AURORAMusicApp: App {
         _onlinePlayer = State(initialValue: dependencies.onlinePlayer)
         _onlineBrowser = State(initialValue: dependencies.onlineBrowser)
         _downloads = State(initialValue: dependencies.downloads)
+        _recognition = State(initialValue: dependencies.recognition)
     }
 
     var body: some Scene {

@@ -1,7 +1,9 @@
 import Foundation
 
 /// Finds well-known songs in Apple's public catalogue, to name them and link to them.
-/// Apple's previews are not used: its rules bind them to an official store badge.
+/// Apple allows its half-minute excerpts only to present a song: streamed and never saved,
+/// next to its official badge that opens the song, and with the words "provided courtesy of
+/// iTunes". `ExcerptCredit` shows both.
 struct AppleCatalog: Sendable {
     let client: any HTTPClient
 
@@ -19,7 +21,8 @@ struct AppleCatalog: Sendable {
                 title: song.trackName,
                 artist: song.artistName,
                 artworkURL: URL(secure: song.artworkUrl100),
-                appleMusicURL: link
+                appleMusicURL: link,
+                excerptURL: URL(secure: song.previewUrl)
             )
         }
     }
@@ -31,5 +34,6 @@ struct AppleCatalog: Sendable {
         let artistName: String
         let artworkUrl100: String?
         let trackViewUrl: String
+        let previewUrl: String?
     }
 }

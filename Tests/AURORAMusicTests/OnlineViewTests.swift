@@ -17,7 +17,7 @@ final class OnlineViewTests: XCTestCase {
         client.answer("audius.co/v1/tracks/trending", #"{"data":[{"id":"2","title":"Popular","user":{"name":"U"}}]}"#)
         client.answer("archive.org", #"{"response":{"docs":[]}}"#)
         client.answer("itunes.apple.com", #"{"results":[]}"#)
-        recognition = SongRecognition(defaults: try XCTUnwrap(UserDefaults(suiteName: "view-\(UUID().uuidString)")))
+        recognition = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "view-\(UUID().uuidString)")))
         browser = OnlineBrowser(client: client)
     }
 
@@ -44,6 +44,7 @@ final class OnlineViewTests: XCTestCase {
             .environment(DownloadManager(
                 client: client, libraryStore: LibraryStore(musicDirectory: .temporaryDirectory), context: container.mainContext
             ))
+            .modelContainer(container)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: view)

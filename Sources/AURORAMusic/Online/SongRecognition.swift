@@ -3,9 +3,9 @@ import Observation
 
 /// Finds out which song is playing nearby.
 ///
-/// Shazam's own library needs a capability that only paid developer accounts can be sure to
-/// have, so the system's Shortcuts app listens instead: AURORA runs a shortcut the user has made
-/// from the "Recognize Music" action, and Shortcuts returns its text to AURORA's own address.
+/// AURORA first listens itself (`ShazamListener`). If Apple refuses that to an app signed with a
+/// free Apple ID, the system's Shortcuts app listens instead: AURORA runs a shortcut the user has
+/// made from the "Recognize Music" action, and Shortcuts returns its text to AURORA's address.
 @MainActor
 @Observable
 final class SongRecognition {
@@ -16,23 +16,62 @@ final class SongRecognition {
     enum Outcome: Equatable, Sendable {
         case found(String)
         case nothing
+        /// Shortcuts did not run the shortcut; the text is what it said about it.
         case failed(String)
+        case microphoneDenied
+        case microphoneBusy
+        case noConnection
     }
 
     /// The latest answer, until the interface has handled it.
     var outcome: Outcome?
+    private(set) var isListening = false
+    /// Why AURORA cannot listen itself, or `nil` as long as it can.
+    private(set) var refusal: String? {
+        didSet { defaults.set(refusal, forKey: Self.refusalKey) }
+    }
+    /// The user has made the shortcut. Withdrawn when Shortcuts fails to run it.
+    var hasShortcut: Bool {
+        didSet { defaults.set(hasShortcut, forKey: Self.shortcutKey) }
+    }
     /// Songs found earlier, newest first.
     private(set) var history: [String] {
         didSet { defaults.set(history, forKey: Self.historyKey) }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let listener: any SongListening
+    private static let refusalKey = "aurora.recognition.refusal"
+    private static let shortcutKey = "aurora.recognition.has-shortcut"
     private static let historyKey = "aurora.recognition.history"
 
-    init(defaults: UserDefaults = .standard) {
+    init(listener: any SongListening, defaults: UserDefaults = .standard) {
+        self.listener = listener
         self.defaults = defaults
+        refusal = defaults.string(forKey: Self.refusalKey)
+        hasShortcut = defaults.bool(forKey: Self.shortcutKey)
         history = defaults.stringArray(forKey: Self.historyKey) ?? []
     }
+
+    /// Listens inside AURORA.
+    func listen() async {
+        guard !isListening else { return }
+        isListening = true
+        outcome = nil
+        let result = await listener.listen()
+        isListening = false
+        switch result {
+        case let .found(song): refusal = nil; accept(song)
+        case .nothing: refusal = nil; outcome = .nothing
+        case .microphoneDenied: outcome = .microphoneDenied
+        case .microphoneBusy: outcome = .microphoneBusy
+        case .noConnection: outcome = .noConnection
+        case let .unavailable(reason): refusal = reason
+        case .cancelled: break
+        }
+    }
+
+    func stopListening() { listener.cancel() }
 
     /// Opens Shortcuts, which listens and comes back to AURORA.
     static var requestURL: URL? {
@@ -51,7 +90,9 @@ final class SongRecognition {
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         switch url.host()?.lowercased() {
         case "recognized": accept(value("result") ?? "")
-        case "failed": outcome = .failed(value("errorMessage") ?? "")
+        case "failed":
+            hasShortcut = false
+            outcome = .failed(value("errorMessage") ?? "")
         case "cancelled": outcome = nil
         default: return false
         }

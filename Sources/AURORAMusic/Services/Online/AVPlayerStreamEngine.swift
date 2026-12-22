@@ -5,6 +5,12 @@ import AVFoundation
 final class AVPlayerStreamEngine: NSObject, StreamEngine {
     var onEvent: (@MainActor (StreamEvent) -> Void)?
 
+    var audioSettings = AudioSettings() {
+        didSet { effects.apply(audioSettings) }
+    }
+    /// The equalizer that all streams pass through.
+    let effects = StreamEffects()
+
     private let player = AVPlayer()
     private var observations: [NSKeyValueObservation] = []
     private var tokens: [any NSObjectProtocol] = []
@@ -26,6 +32,13 @@ final class AVPlayerStreamEngine: NSObject, StreamEngine {
                 let reason = item.error?.localizedDescription ?? "?"
                 AppLog.online.error("The stream failed: \(reason, privacy: .public)")
                 Task { @MainActor in self?.report(.failed, from: current) }
+            },
+            // The tracks of a stream are known only once it has been opened.
+            item.observe(\.tracks, options: [.initial, .new]) { [weak self] item, _ in
+                guard let track = item.tracks.lazy.compactMap(\.assetTrack).first(where: { $0.mediaType == .audio })
+                else { return }
+                nonisolated(unsafe) let audio = (item: item, track: track)
+                Task { @MainActor in self?.addEffects(to: audio.item, track: audio.track, generation: current) }
             },
             player.observe(\.timeControlStatus) { [weak self] player, _ in
                 let status = player.timeControlStatus
@@ -69,6 +82,12 @@ final class AVPlayerStreamEngine: NSObject, StreamEngine {
         timeObserver = nil
         player.pause()
         player.replaceCurrentItem(with: nil)
+    }
+
+    private func addEffects(to item: AVPlayerItem, track: AVAssetTrack, generation: Int) {
+        // Streams that deliver no track (HLS) play without the equalizer.
+        guard generation == self.generation, item.audioMix == nil, let mix = effects.makeMix(for: track) else { return }
+        item.audioMix = mix
     }
 
     private func report(_ event: StreamEvent, from generation: Int) {
