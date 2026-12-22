@@ -7,8 +7,8 @@ import Foundation
 /// snapshot at the moment the user asks to play something.
 struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
-    let title: String
-    let artist: String
+    var title: String
+    var artist: String
     let album: String
     let fileURL: URL
     /// Duration from library metadata. May be 0 when unknown; the engine's reported

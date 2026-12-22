@@ -1,0 +1,259 @@
+import Foundation
+import Observation
+
+/// Plays songs and radio stations from the internet. Files of the library are played by
+/// `PlayerController`; `PlaybackFocus` makes sure that only one of the two is heard.
+@MainActor
+@Observable
+final class OnlinePlayer {
+    enum Status: Equatable, Sendable {
+        case idle, buffering, playing, paused, failed
+    }
+
+    private(set) var status: Status = .idle
+    private(set) var current: OnlineTrack?
+    private(set) var queue: [OnlineTrack] = []
+    private(set) var currentTime: TimeInterval = 0
+    private(set) var duration: TimeInterval = 0
+    /// The song a radio station says it is playing.
+    private(set) var announcement: String?
+
+    /// Whether the user wants sound: true while playing and while waiting for data.
+    var isActive: Bool { status == .playing || status == .buffering }
+    var canGoForward: Bool { index.map { $0 + 1 < queue.count } ?? false }
+
+    private var index: Int?
+    @ObservationIgnored private var resumeAfterInterruption = false
+    @ObservationIgnored private var artworkFile: URL?
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
+    @ObservationIgnored private let engine: any StreamEngine
+    @ObservationIgnored private let focus: PlaybackFocus
+    @ObservationIgnored private let port: PlaybackFocus.Port
+    @ObservationIgnored private let sessionEvents: any AudioSessionEventSource
+    /// Fetches a cover into a local file for the lock screen.
+    @ObservationIgnored private let loadArtwork: @Sendable (URL) async -> URL?
+
+    init(
+        engine: any StreamEngine,
+        focus: PlaybackFocus,
+        sessionEvents: any AudioSessionEventSource,
+        loadArtwork: @escaping @Sendable (URL) async -> URL?
+    ) {
+        self.engine = engine
+        self.focus = focus
+        self.sessionEvents = sessionEvents
+        self.loadArtwork = loadArtwork
+        port = focus.port(for: .online)
+        engine.onEvent = { [weak self] in self?.handle($0) }
+        sessionEvents.start { [weak self] in self?.handle($0) }
+        port.register { [weak self] in self?.handle($0) ?? false }
+        focus.onLoss[.online] = { [weak self] in self?.clear() }
+    }
+
+    // MARK: - Transport
+
+    func play(_ tracks: [OnlineTrack], startingAt position: Int = 0) {
+        guard tracks.indices.contains(position) else { return }
+        queue = tracks
+        start(at: position)
+    }
+
+    func toggle() {
+        switch status {
+        case .playing, .buffering: pause()
+        case .paused: resume()
+        case .failed: if let index { start(at: index) }
+        case .idle: break
+        }
+    }
+
+    func pause() {
+        guard isActive, let current else { return }
+        resumeAfterInterruption = false
+        // Paused radio would continue from an old moment, so it is closed and opened again.
+        if current.isLive { engine.stop() } else { engine.pause() }
+        status = .paused
+        publish()
+    }
+
+    func resume() {
+        guard status == .paused, let current else { return }
+        if current.isLive { engine.load(current.streamURL) }
+        startEngine()
+    }
+
+    func next() {
+        guard let index, canGoForward else { return }
+        start(at: index + 1)
+    }
+
+    /// Returns to the start of a song first, as the library player does.
+    func previous() {
+        guard let index, let current else { return }
+        if (!current.isLive && currentTime > 3) || index == 0 {
+            if !current.isLive { seek(to: 0) }
+        } else {
+            start(at: index - 1)
+        }
+    }
+
+    func seek(to time: TimeInterval) {
+        guard let current, !current.isLive, duration > 0, status != .failed else { return }
+        currentTime = min(max(time, 0), duration)
+        engine.seek(to: currentTime)
+        publish()
+    }
+
+    /// Closes the online player and gives the lock screen back to the library.
+    func stop() {
+        guard current != nil else { return }
+        clear()
+        focus.returnToLibrary()
+    }
+
+    // MARK: - Internals
+
+    private func start(at position: Int) {
+        let track = queue[position]
+        index = position
+        current = track
+        currentTime = 0
+        duration = track.isLive ? 0 : track.duration
+        announcement = nil
+        loadCover(of: track)
+        engine.load(track.streamURL)
+        startEngine()
+    }
+
+    private func startEngine() {
+        resumeAfterInterruption = false
+        do {
+            try port.activate()
+        } catch {
+            AppLog.audioSession.error("Online playback could not start: \(error.localizedDescription, privacy: .public)")
+            fail()
+            return
+        }
+        status = .buffering
+        engine.play()
+        publish()
+    }
+
+    private func fail() {
+        engine.stop()
+        status = .failed
+        publish()
+    }
+
+    private func clear() {
+        engine.stop()
+        artworkTask?.cancel()
+        artworkFile = nil
+        status = .idle
+        current = nil
+        queue = []
+        index = nil
+        currentTime = 0
+        duration = 0
+        announcement = nil
+        resumeAfterInterruption = false
+        port.publish(nil)
+    }
+
+    private func handle(_ event: StreamEvent) {
+        guard current != nil else { return }
+        switch event {
+        case .buffering:
+            if status == .playing { status = .buffering; publish() }
+        case .playing:
+            guard isActive else { return }
+            status = .playing
+            updateDuration()
+            publish()
+        case let .progress(time):
+            guard status == .playing else { return }
+            currentTime = time
+            updateDuration()
+        case let .announcement(text):
+            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            announcement = text.isEmpty ? nil : text
+            publish()
+        case .finished:
+            if current?.isLive == true {
+                fail()
+            } else if canGoForward {
+                next()
+            } else {
+                engine.pause()
+                engine.seek(to: 0)
+                currentTime = 0
+                status = .paused
+                publish()
+                port.deactivate()
+            }
+        case .failed:
+            fail()
+        }
+    }
+
+    private func updateDuration() {
+        if current?.isLive == false, engine.duration > 0 { duration = engine.duration }
+    }
+
+    private func handle(_ event: AudioSessionEvent) {
+        switch event {
+        case .interruptionBegan:
+            guard isActive else { return }
+            pause()
+            resumeAfterInterruption = true
+        case let .interruptionEnded(shouldResume):
+            let wasPlaying = resumeAfterInterruption
+            resumeAfterInterruption = false
+            if wasPlaying && shouldResume { resume() }
+        case .oldOutputDeviceUnavailable:
+            resumeAfterInterruption = false
+            pause()
+        case .mediaServicesReset:
+            port.invalidateConfiguration()
+            stop()
+        }
+    }
+
+    private func handle(_ command: RemoteCommand) -> Bool {
+        guard current != nil else { return false }
+        switch command {
+        case .play: if !isActive { toggle() }
+        case .pause: pause()
+        case .togglePlayPause: toggle()
+        case let .changePlaybackPosition(time): seek(to: time)
+        case .nextTrack: next()
+        case .previousTrack: previous()
+        }
+        return true
+    }
+
+    private func loadCover(of track: OnlineTrack) {
+        artworkTask?.cancel()
+        artworkFile = nil
+        guard let address = track.artworkURL else { return }
+        artworkTask = Task { [weak self, loadArtwork] in
+            let file = await loadArtwork(address)
+            guard !Task.isCancelled, let self, self.current?.id == track.id else { return }
+            self.artworkFile = file
+            self.publish()
+        }
+    }
+
+    private func publish() {
+        guard let current else { return }
+        port.publish(NowPlayingInfo(
+            title: announcement ?? current.title,
+            artist: announcement == nil ? current.artist : current.title,
+            album: current.album ?? current.source.name,
+            duration: duration,
+            elapsedTime: currentTime,
+            playbackRate: status == .playing ? 1 : 0,
+            artworkURL: artworkFile
+        ))
+    }
+}

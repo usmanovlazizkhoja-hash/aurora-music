@@ -24,6 +24,10 @@ final class Track {
     /// Integrated loudness in LUFS and sample peak (1 is full scale); `nil` until measured.
     var loudness: Double?
     var peak: Double?
+    /// For songs saved from the internet: `OnlineTrack.id`, the song's page and its licence.
+    var onlineID: String?
+    var sourcePage: String?
+    var license: String?
     /// Inverse of `Playlist.tracks`. Without it a track could belong to one playlist only.
     var playlists: [Playlist] = []
 

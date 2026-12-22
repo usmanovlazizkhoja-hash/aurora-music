@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// A song or station that plays when tapped.
+struct OnlineTrackRow: View {
+    let track: OnlineTrack
+    let queue: [OnlineTrack]
+
+    @Environment(OnlinePlayer.self) private var player
+
+    private var isCurrent: Bool { player.current?.id == track.id }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: play) {
+                HStack(spacing: 12) {
+                    RemoteArtworkView(url: track.artworkURL, placeholderSymbol: track.isLive ? "radio" : "music.note")
+                        .frame(width: 48, height: 48)
+                        .overlay {
+                            if isCurrent {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black.opacity(0.5))
+                                PlayingIndicator(status: player.status)
+                            }
+                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(track.title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(isCurrent ? AuroraTheme.violet : .white)
+                        Text(track.artist)
+                            .font(.subheadline)
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if track.duration > 0 {
+                        Text(PlaybackTimeFormatter.string(from: track.duration))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if track.isLive {
+                StationFavoriteButton(station: track)
+            } else if track.downloadURL != nil {
+                DownloadButton(tracks: [track])
+            }
+        }
+    }
+
+    private func play() {
+        if isCurrent {
+            player.toggle()
+        } else {
+            player.play(queue, startingAt: queue.firstIndex(of: track) ?? 0)
+        }
+    }
+}
+
+private struct PlayingIndicator: View {
+    let status: OnlinePlayer.Status
+
+    var body: some View {
+        switch status {
+        case .buffering: ProgressView().tint(.white)
+        case .playing: Image(systemName: "speaker.wave.2.fill").foregroundStyle(.white)
+        case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.white)
+        case .paused, .idle: Image(systemName: "pause.fill").foregroundStyle(.white)
+        }
+    }
+}
+
+struct StationFavoriteButton: View {
+    @Environment(FavoriteStations.self) private var favorites
+    let station: OnlineTrack
+
+    private var isFavorite: Bool { favorites.contains(station) }
+
+    var body: some View {
+        Button { favorites.toggle(station) } label: {
+            Image(systemName: isFavorite ? "heart.fill" : "heart")
+                .foregroundStyle(isFavorite ? AuroraTheme.violet : AuroraTheme.secondaryText)
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isFavorite ? "Remove from favorites" : "Add to favorites")
+    }
+}
+
+/// Saves songs to the library and shows how far that is.
+struct DownloadButton: View {
+    @Environment(DownloadManager.self) private var downloads
+    let tracks: [OnlineTrack]
+    @State private var message: String?
+
+    private var states: [DownloadManager.State?] { tracks.map { downloads.states[$0.id] } }
+
+    private var failure: String? {
+        for case let .failed(message)? in states { return message }
+        return nil
+    }
+
+    var body: some View {
+        Group {
+            if states.contains(.downloading) || states.contains(.waiting) {
+                ProgressView().accessibilityLabel("Saving")
+            } else if !tracks.isEmpty && states.allSatisfy({ $0 == .finished }) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(AuroraTheme.violet)
+                    .accessibilityLabel("Saved to the library")
+            } else {
+                Button { downloads.save(tracks) } label: {
+                    Image(systemName: failure == nil ? "arrow.down.circle" : "exclamationmark.arrow.circlepath")
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(failure == nil ? AuroraTheme.secondaryText : .orange)
+                .accessibilityLabel("Save to the library")
+            }
+        }
+        .font(.title3)
+        .frame(width: 40, height: 44)
+        .onChange(of: failure) { _, new in message = new }
+        .alert("The song was not saved", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) { message = nil }
+        } message: {
+            Text(message ?? "")
+        }
+    }
+}
+
+struct OnlineAlbumRow: View {
+    let album: OnlineAlbum
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RemoteArtworkView(url: album.artworkURL, placeholderSymbol: "square.stack")
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(album.title).font(.body.weight(.semibold)).foregroundStyle(.white)
+                Text(album.displayArtist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+            }
+            .lineLimit(1)
+        }
+    }
+}
+
+extension OnlineAlbum {
+    var displayArtist: String {
+        artist == Track.unknownArtist ? String(localized: "Unknown Artist") : artist
+    }
+}
+
+/// A song AURORA only links to.
+struct CatalogSongRow: View {
+    let song: CatalogSong
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Menu {
+            Button("Open in Apple Music", systemImage: "music.note") { openURL(song.appleMusicURL) }
+            if let url = song.youTubeURL {
+                Button("Find on YouTube", systemImage: "play.rectangle") { openURL(url) }
+            }
+            if let url = song.spotifyURL {
+                Button("Find on Spotify", systemImage: "magnifyingglass") { openURL(url) }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                RemoteArtworkView(url: song.artworkURL).frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(song.title).font(.body.weight(.semibold)).foregroundStyle(.white)
+                    Text(song.artist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.forward.app")
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .frame(width: 40, height: 44)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

@@ -1,0 +1,64 @@
+import Foundation
+@testable import AURORAMusic
+
+/// Answers requests with prepared data. An address without an answer fails.
+final class FakeHTTPClient: HTTPClient, @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [(part: String, result: Result<Data, OnlineError>)] = []
+    private var recorded: [URL] = []
+    var mimeType: String? = "audio/mpeg"
+
+    var requests: [URL] { lock.withLock { recorded } }
+
+    /// The first answer whose `part` occurs in the address is used.
+    func answer(_ part: String, _ text: String) { answer(part, Data(text.utf8)) }
+    func answer(_ part: String, _ data: Data) { lock.withLock { answers.append((part, .success(data))) } }
+    func fail(_ part: String, _ error: OnlineError) { lock.withLock { answers.append((part, .failure(error))) } }
+
+    func data(from url: URL) async throws -> Data {
+        try lock.withLock {
+            recorded.append(url)
+            guard let match = answers.first(where: { url.absoluteString.contains($0.part) }) else {
+                throw OnlineError.unavailable(service: url.host() ?? "")
+            }
+            return try match.result.get()
+        }
+    }
+
+    func download(from url: URL) async throws -> DownloadedFile {
+        let data = try await data(from: url)
+        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).tmp")
+        try data.write(to: file)
+        return DownloadedFile(url: file, mimeType: mimeType, suggestedName: nil)
+    }
+}
+
+@MainActor
+final class FakeStreamEngine: StreamEngine {
+    var onEvent: (@MainActor (StreamEvent) -> Void)?
+    var currentTime: TimeInterval = 0
+    var duration: TimeInterval = 0
+    private(set) var loaded: [URL] = []
+    private(set) var isPlaying = false
+    private(set) var seeks: [TimeInterval] = []
+
+    func load(_ url: URL) { loaded.append(url); isPlaying = false }
+    func play() { isPlaying = true }
+    func pause() { isPlaying = false }
+    func seek(to time: TimeInterval) { seeks.append(time) }
+    func stop() { isPlaying = false }
+}
+
+extension OnlineTrack {
+    static func sample(_ name: String, source: OnlineSource = .audius, download: Bool = false) -> OnlineTrack {
+        OnlineTrack(
+            id: "\(source.rawValue):\(name)",
+            source: source,
+            title: name,
+            artist: "Artist",
+            duration: source == .radio ? 0 : 100,
+            streamURL: URL(string: "https://example.org/\(name)/stream")!,
+            downloadURL: download ? URL(string: "https://example.org/\(name)/download") : nil
+        )
+    }
+}

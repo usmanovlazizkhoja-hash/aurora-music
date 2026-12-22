@@ -10,6 +10,9 @@ struct AppDependencies {
     let libraryStore: LibraryStore
     let audioSettings: AudioSettingsStore
     let loudnessAnalyzer: LoudnessAnalyzer
+    let onlinePlayer: OnlinePlayer
+    let onlineBrowser: OnlineBrowser
+    let downloads: DownloadManager
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -17,12 +20,18 @@ struct AppDependencies {
         let engine: any PlaybackEngine = audioSettings.usesCompatibilityPlayer
             ? AVAudioPlayerEngine()
             : AudioGraphEngine()
+        let focus = PlaybackFocus(
+            session: SystemAudioSessionController(),
+            nowPlaying: SystemNowPlayingInfoPublisher(),
+            remoteCommands: SystemRemoteCommandCenter()
+        )
+        let libraryPort = focus.port(for: .library)
         let playerController = PlayerController(
             engine: engine,
-            audioSession: SystemAudioSessionController(),
+            audioSession: libraryPort,
             sessionEvents: AudioSessionNotificationObserver(),
-            nowPlaying: SystemNowPlayingInfoPublisher(),
-            remoteCommands: SystemRemoteCommandCenter(),
+            nowPlaying: libraryPort,
+            remoteCommands: libraryPort,
             queuePersistence: UserDefaultsPlaybackQueuePersistence(
                 musicDirectory: libraryStore.musicDirectory
             )
@@ -33,11 +42,27 @@ struct AppDependencies {
         audioSettings.onChange = { playerController.apply($0) }
         let loudnessAnalyzer = LoudnessAnalyzer(context: modelContext, libraryStore: libraryStore)
         loudnessAnalyzer.onMeasured = { playerController.setNormalizationGain($1, for: $0) }
+
+        let client = URLSessionHTTPClient()
+        let covers = CoverFiles(client: client)
+        let onlinePlayer = OnlinePlayer(
+            engine: AVPlayerStreamEngine(),
+            focus: focus,
+            sessionEvents: AudioSessionNotificationObserver(),
+            loadArtwork: { await covers.file(for: $0) }
+        )
+        focus.onLoss[.library] = { playerController.yieldPlayback() }
+        playerController.onSleepTimerFired = { onlinePlayer.pause() }
+        let downloads = DownloadManager(client: client, libraryStore: libraryStore, context: modelContext)
+        downloads.onSaved = { Task { await loudnessAnalyzer.analyzeMissing() } }
         return AppDependencies(
             playerController: playerController,
             libraryStore: libraryStore,
             audioSettings: audioSettings,
-            loudnessAnalyzer: loudnessAnalyzer
+            loudnessAnalyzer: loudnessAnalyzer,
+            onlinePlayer: onlinePlayer,
+            onlineBrowser: OnlineBrowser(client: client),
+            downloads: downloads
         )
     }
 }

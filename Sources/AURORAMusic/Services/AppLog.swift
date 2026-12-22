@@ -9,4 +9,5 @@ enum AppLog {
     static let playback = Logger(subsystem: subsystem, category: "Playback")
     static let audioSession = Logger(subsystem: subsystem, category: "AudioSession")
     static let library = Logger(subsystem: subsystem, category: "Library")
+    static let online = Logger(subsystem: subsystem, category: "Online")
 }

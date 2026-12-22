@@ -20,6 +20,19 @@ struct LibraryStore: Sendable {
         var artworkFileName: String? = nil
     }
 
+    /// What an online catalogue says about a downloaded song. It takes precedence over the
+    /// file's own tags, which are often missing.
+    struct OnlineDetails: Sendable {
+        let onlineID: String
+        let title: String
+        let artist: String
+        let album: String?
+        let trackNumber: Int?
+        let sourcePage: String?
+        let license: String?
+        let artwork: Data?
+    }
+
     /// What happened to each file of an import. One bad file does not affect the others.
     struct ImportSummary: Equatable, Sendable {
         var importedCount = 0
@@ -99,8 +112,13 @@ struct LibraryStore: Sendable {
     /// Imports only playable files, extracts embedded tags, and suppresses exact
     /// duplicates by SHA-256. Files that cannot be read are reported in the summary and
     /// the rest are imported. If persistence fails, every copied file is rolled back.
+    /// - Parameter complete: Adds what is known about a new song before it is saved.
     @MainActor
-    func importFiles(from urls: [URL], into context: ModelContext) async throws -> ImportSummary {
+    func importFiles(
+        from urls: [URL],
+        into context: ModelContext,
+        completing complete: (Track) -> Void = { _ in }
+    ) async throws -> ImportSummary {
         guard !urls.isEmpty else { return ImportSummary() }
         let existing = try context.fetch(FetchDescriptor<Track>())
         let knownHashes = Set(existing.compactMap(\.contentHash))
@@ -130,7 +148,10 @@ struct LibraryStore: Sendable {
                 artworkFileName: $0.artworkFileName
             )
         }
-        for track in tracks { context.insert(track) }
+        for track in tracks {
+            complete(track)
+            context.insert(track)
+        }
         do {
             try context.save()
         } catch {
@@ -141,6 +162,26 @@ struct LibraryStore: Sendable {
             throw error
         }
         return summary
+    }
+
+    /// Adds one downloaded song. The caller deletes `file` afterwards.
+    /// - Returns: `false` when the same recording was in the library already.
+    @MainActor
+    func importDownload(_ file: URL, details: OnlineDetails, into context: ModelContext) async throws -> Bool {
+        let summary = try await importFiles(from: [file], into: context) { imported in
+            imported.title = details.title
+            imported.artist = details.artist
+            imported.album = details.album ?? imported.album
+            imported.trackNumber = details.trackNumber ?? imported.trackNumber
+            if imported.artworkFileName == nil {
+                imported.artworkFileName = details.artwork.flatMap { Self.saveArtwork($0, in: musicDirectory) }
+            }
+            imported.onlineID = details.onlineID
+            imported.sourcePage = details.sourcePage
+            imported.license = details.license
+        }
+        if !summary.failedFileNames.isEmpty { throw OnlineError.notAudio }
+        return summary.importedCount > 0
     }
 
     /// Compatibility helper retained for deterministic file-system tests. Production
@@ -338,6 +379,10 @@ struct LibraryStore: Sendable {
         }
         if let coordinationError { throw coordinationError }
         if let copyError { throw copyError }
+    }
+
+    static func sha256(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     static func sha256(of url: URL) throws -> String {
