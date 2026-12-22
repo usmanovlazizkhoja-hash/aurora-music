@@ -88,8 +88,10 @@ final class ScreenshotTests: XCTestCase {
             tabs(try XCTUnwrap(window.rootViewController))?.selectedIndex = i
             try await shoot(name)
         }
+        show(OnlineView(requestedSearch: .constant(nil)))
         recognition.outcome = .found("Demo Star – Sample Hit")
-        show(OnlineView()); try await shoot("5-search")
+        try await Task.sleep(for: .seconds(2))
+        try await shoot("5-search")
         show(SoundSearchView()); try await shoot("6-sound")
         let album = OnlineAlbum(id: "x1", title: "Sample Album", artist: "Demo Label", artworkURL: nil, license: "https://creativecommons.org/licenses/by/3.0/")
         show(NavigationStack { OnlineAlbumView(album: album) }); try await shoot("7-album")
