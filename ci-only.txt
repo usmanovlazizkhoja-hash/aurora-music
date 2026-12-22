@@ -1,1 +1,1 @@
--only-testing:AURORAMusicTests/ControlTests -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testCrossfadeWithShuffle -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testGaplessAlbum -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testSwitchingSeekingAndPausingDoNotClick -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testTheFirstAndLastMomentsOfASongAreHeard -test-iterations 6
+-only-testing:AURORAMusicTests/ControlTests -only-testing:AURORAMusicTests/MeasuredPlaybackTests -test-iterations 4

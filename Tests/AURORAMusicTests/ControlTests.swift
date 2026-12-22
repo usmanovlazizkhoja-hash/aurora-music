@@ -5,7 +5,13 @@ import XCTest
 final class ControlTests: XCTestCase {
     final class Box: @unchecked Sendable { let lock = NSLock(); var s: [Float] = [] }
     func testBarePlayer() async throws {
-        for pitch in [false, true] {
+        async let a: Void = run(false)
+        async let b: Void = run(true)
+        _ = try await (a, b)
+    }
+
+    func run(_ pitch: Bool) async throws {
+        do {
             let engine = AVAudioEngine(), player = AVAudioPlayerNode(), tp = AVAudioUnitTimePitch()
             let f = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!
             engine.attach(player); engine.attach(tp); tp.bypass = true
@@ -25,7 +31,7 @@ final class ControlTests: XCTestCase {
             let s = box.s
             var clicks = 0, last = -10_000
             for i in 2..<s.count where abs(s[i] - 2 * s[i-1] + s[i-2]) > 0.006 { if i - last > 480 { clicks += 1 }; last = i }
-            print("MEASURED control timePitch \(pitch): \(clicks) clicks in 9 s")
+            print("MEASURED control \(Date.now.timeIntervalSince1970) timePitch \(pitch): \(clicks) clicks in 9 s")
         }
     }
 }
