@@ -85,7 +85,7 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 |---|---|---|
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
-| Bundle identifier | `com.example.auroramusic` | Placeholder — replace with a domain you control before signing |
+| Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
 | Marketing version | `0.1.0` | `MARKETING_VERSION` |
 | Build number | `1` | `CURRENT_PROJECT_VERSION` — increment for every TestFlight/App Store upload |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
@@ -108,7 +108,7 @@ Run the "iPhone file" workflow (Actions tab). It attaches an unsigned `AURORA-Mu
 ## Run on a device
 1. Generate and open the project in Xcode.
 2. Select the app target → Signing & Capabilities.
-3. Select your Apple Developer Team and change the bundle identifier.
+3. Select your Apple Developer Team.
 4. Connect iPhone/iPad or use a supported wireless debugging setup.
 5. Select the device and press Run.
 6. Test import and playback with audio files you own or are licensed to use.

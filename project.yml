@@ -1,6 +1,6 @@
 name: AURORAMusic
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: io.github.usmanovlazizkhoja-hash
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -41,7 +41,7 @@ targets:
           - audio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.auroramusic
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.usmanovlazizkhoja-hash.auroramusic
         # The product (app bundle) name contains a space, which would otherwise
         # produce the module name "AURORA_Music". Pin the module name so that
         # `@testable import AURORAMusic` resolves.
