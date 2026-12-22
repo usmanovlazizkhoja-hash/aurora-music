@@ -20,6 +20,7 @@ jobs:
           X="xcodebuild -project AURORAMusic.xcodeproj -scheme AURORAMusic -derivedDataPath dd CODE_SIGNING_ALLOWED=NO"
           $X -destination "id=$PRO" build-for-testing > build.log 2>&1 || { grep -E "error:|warning: .*(Sendable|actor|deprecated)" build.log | sort -u; exit 1; }
           grep -E "Sources/.*warning:" build.log | sort -u || true
+          if [ -f ci-only.txt ]; then $X -destination "id=$PRO" test-without-building $(cat ci-only.txt); exit $?; fi
           FAIL=0
           $X -destination "id=$PRO" test-without-building -skip-testing:AURORAMusicTests/ScreenshotTests || FAIL=1
           for D in pro:$PRO se:$SE; do
