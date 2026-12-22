@@ -54,18 +54,28 @@ struct PlayShuffleButtons: View {
                 let queue = items()
                 Task { await player.playQueue(queue) }
             } label: {
-                Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 32)
+                title("Play", symbol: "play.fill")
             }
             .buttonStyle(.borderedProminent)
             Button {
                 let queue = items().shuffled()
                 Task { await player.playQueue(queue) }
             } label: {
-                Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 32)
+                title("Shuffle", symbol: "shuffle")
             }
             .buttonStyle(.bordered)
         }
         .font(.subheadline.weight(.semibold))
         .tint(AuroraTheme.violet)
+    }
+
+    /// Not a `Label`: inside a list its icon takes the list's tint and becomes invisible
+    /// on the button of the same colour.
+    private func title(_ text: LocalizedStringKey, symbol: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).accessibilityHidden(true)
+            Text(text)
+        }
+        .frame(maxWidth: .infinity, minHeight: 32)
     }
 }

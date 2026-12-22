@@ -92,6 +92,7 @@ private struct MiniPlayerBar: View {
                 .fill(AuroraTheme.violet)
                 .frame(height: 2)
                 .scaleEffect(x: progress, anchor: .leading)
+                .padding(.horizontal, 14)
                 .accessibilityHidden(true)
         }
         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))

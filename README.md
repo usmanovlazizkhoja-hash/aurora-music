@@ -102,6 +102,9 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 ## Privacy manifest
 `Sources/AURORAMusic/Resources/PrivacyInfo.xcprivacy` declares the use of `UserDefaults` (reason CA92.1: the app reads only its own data): the playback queue, the library sort order and DSP preferences are stored there. It declares no tracking and no data collection. Update it whenever another API category that requires a reason, or a third-party SDK, is introduced.
 
+## Install without a Mac
+Run the "iPhone file" workflow (Actions tab). It attaches an unsigned `AURORA-Music.ipa` to the `iphone-build` release. A tool such as Sideloadly signs it with an Apple ID while installing. With a free Apple ID the app stops opening after 7 days and must be installed again over the existing one.
+
 ## Run on a device
 1. Generate and open the project in Xcode.
 2. Select the app target → Signing & Capabilities.
@@ -149,7 +152,7 @@ The current source revision includes the features listed above, including the cr
 
 **Schema change:** `Track` and `Playlist` gained properties, and their relationship became many-to-many. The defaults are chosen for automatic migration, but migrating a store created by an earlier build has not been tested.
 
-**Verification boundary:** source-level inspection and syntax parsing are not equivalent to an iOS build. This revision has not been compiled with Xcode, run in Simulator, or tested on a physical iPhone/iPad. The platform-independent PCM pipeline tests, including stateful biquad DSP, pass in an isolated Swift 6.2 Linux package; AVFoundation-specific output code still requires Xcode compilation and physical-device validation. Extended format support, gapless playback, crossfade, production DSP integration and StoreKit 2 remain future implementation work. Do not describe those capabilities as implemented.
+**Verification boundary:** the GitHub Actions workflow compiles the app with Xcode and runs the unit tests in the iOS Simulator; see the latest run for the state of a given revision. The app has not been tested on a physical iPhone/iPad, and real audio output, background playback, AirPlay and interruptions need such a test. The AVAudioEngine output code still requires physical-device validation. Extended format support, gapless playback, crossfade, production DSP integration and StoreKit 2 remain future implementation work. Do not describe those capabilities as implemented.
 
 ## Library import pipeline
 

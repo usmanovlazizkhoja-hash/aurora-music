@@ -47,7 +47,8 @@ struct NowPlayingView: View {
     private var content: some View {
         VStack(spacing: 26) {
             ArtworkView(url: player.currentTrack?.artworkURL, cornerRadius: 20, placeholderSymbol: "waveform")
-                .frame(maxWidth: 420)
+                // The cover gives up height first, so the controls stay visible on small screens.
+                .frame(minHeight: 120, idealHeight: 120, maxHeight: 420)
                 .shadow(color: .black.opacity(0.45), radius: 24, y: 14)
                 .scaleEffect(player.isPlaying ? 1 : 0.9)
                 .animation(.spring(duration: 0.45), value: player.isPlaying)
