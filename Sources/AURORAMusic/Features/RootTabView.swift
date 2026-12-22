@@ -62,29 +62,55 @@ struct RootTabView: View {
     /// `TabView` itself is laid out over the tab bar and hides it.
     private func withMiniPlayer(_ content: some View) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if onlinePlayer.current != nil {
-                OnlineMiniPlayerBar { isOnlinePlayerPresented = true }
+            if onlinePlayer.current != nil, !onlinePlayer.isClosed {
+                OnlineMiniPlayerBar(onOpen: { isOnlinePlayerPresented = true }, onClose: closePlayers)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 6)
-            } else if player.currentTrack != nil {
-                MiniPlayerBar { isPlayerPresented = true }
+            } else if player.currentTrack != nil, !player.isClosed {
+                MiniPlayerBar(onOpen: { isPlayerPresented = true }, onClose: closePlayers)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 6)
             }
         }
+    }
+
+    /// Both, so that closing one bar does not reveal the other.
+    private func closePlayers() {
+        withAnimation(.easeOut(duration: 0.2)) {
+            onlinePlayer.close()
+            player.close()
+        }
+    }
+}
+
+/// At the edge opposite to the playback buttons, and separate from the area that opens the player.
+private struct ClosePlayerButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Close player")
     }
 }
 
 private struct MiniPlayerBar: View {
     @Environment(PlayerController.self) private var player
     let onOpen: () -> Void
+    let onClose: () -> Void
 
     private var progress: Double {
         player.duration > 0 ? min(max(player.currentTime / player.duration, 0), 1) : 0
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
+            ClosePlayerButton(action: onClose)
             Button(action: onOpen) {
                 HStack(spacing: 12) {
                     ArtworkView(url: player.currentTrack?.artworkURL, cornerRadius: 8)
@@ -118,7 +144,8 @@ private struct MiniPlayerBar: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
+        .padding(.leading, 2)
+        .padding(.trailing, 10)
         .padding(.vertical, 7)
         .background(.ultraThinMaterial)
         .overlay(alignment: .bottomLeading) {
@@ -136,9 +163,11 @@ private struct MiniPlayerBar: View {
 private struct OnlineMiniPlayerBar: View {
     @Environment(OnlinePlayer.self) private var player
     let onOpen: () -> Void
+    let onClose: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
+            ClosePlayerButton(action: onClose)
             Button(action: onOpen) {
                 HStack(spacing: 12) {
                     RemoteArtworkView(url: player.current?.artworkURL, cornerRadius: 8, placeholderSymbol: "globe")
@@ -174,14 +203,17 @@ private struct OnlineMiniPlayerBar: View {
                 .frame(width: 44, height: 44)
             }
             .accessibilityLabel(player.isActive ? "Pause" : "Play")
-            Button { player.stop() } label: {
-                Image(systemName: "xmark").frame(width: 40, height: 44)
+            if player.canGoForward {
+                Button { player.next() } label: {
+                    Image(systemName: "forward.fill").frame(width: 40, height: 44)
+                }
+                .accessibilityLabel("Next track")
             }
-            .accessibilityLabel("Close player")
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
+        .padding(.leading, 2)
+        .padding(.trailing, 10)
         .padding(.vertical, 7)
         .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))

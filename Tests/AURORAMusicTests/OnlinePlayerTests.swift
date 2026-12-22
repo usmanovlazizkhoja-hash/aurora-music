@@ -86,6 +86,29 @@ final class OnlinePlayerTests: XCTestCase {
         XCTAssertEqual(online.currentTime, 0)
     }
 
+    func testClosingKeepsTheQueueAndThePosition() {
+        let songs = [OnlineTrack.sample("one"), .sample("two")]
+        online.play(songs)
+        stream.onEvent?(.playing)
+        stream.onEvent?(.progress(42))
+        online.close()
+        XCTAssertTrue(online.isClosed)
+        XCTAssertFalse(stream.isPlaying)
+        XCTAssertNil(nowPlaying.latest)
+        XCTAssertEqual(online.queue, songs)
+
+        online.play(songs)
+        XCTAssertFalse(online.isClosed)
+        XCTAssertTrue(stream.isPlaying)
+        XCTAssertEqual(online.currentTime, 42)
+        XCTAssertEqual(stream.loaded.count, 1, "The same song continues where it stopped")
+
+        online.close()
+        online.play(songs, startingAt: 1)
+        XCTAssertFalse(online.isClosed)
+        XCTAssertEqual(online.current?.title, "two")
+    }
+
     func testShuffleKeepsTheSongAndCanBeUndone() {
         let songs = (0..<20).map { OnlineTrack.sample("\($0)") }
         online.play(songs, startingAt: 3)

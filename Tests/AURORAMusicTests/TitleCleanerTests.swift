@@ -25,6 +25,22 @@ final class TitleCleanerTests: XCTestCase {
         }
     }
 
+    func testFindsTheNameInTheArtistField() {
+        XCTAssertEqual(
+            TitleCleaner.suggestion(title: "песня (muzod.net)", artist: "mani sevgan yorimni oy"),
+            .init(title: "mani sevgan yorimni oy", artist: Track.unknownArtist)
+        )
+        XCTAssertEqual(
+            TitleCleaner.suggestion(title: "Песня (muzod.net)", artist: "Band - Name (muzod.net)"),
+            .init(title: "Name", artist: "Band")
+        )
+        XCTAssertNil(TitleCleaner.suggestion(title: "Песня", artist: "Band"))
+        XCTAssertEqual(
+            TitleCleaner.suggestion(title: "песня (muzod.net)", artist: Track.unknownArtist),
+            .init(title: "песня", artist: Track.unknownArtist)
+        )
+    }
+
     func testSplitsFileNamesOnlyWhenTheArtistIsUnknown() {
         XCTAssertEqual(
             TitleCleaner.suggestion(title: "MORGENSHTERN - Cadillac (muzod.net)", artist: Track.unknownArtist),

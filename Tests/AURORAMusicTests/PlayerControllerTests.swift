@@ -44,6 +44,30 @@ final class PlayerControllerTests: XCTestCase {
         XCTAssertEqual(info.playbackRate, 1)
     }
 
+    func testClosingKeepsTheQueueAndThePosition() async {
+        let h = PlayerHarness()
+        let tracks = [PlayableTrack.fixture(title: "One"), .fixture(title: "Two")]
+        await h.controller.playQueue(tracks)
+        h.engine.currentTime = 42
+        h.controller.close()
+        XCTAssertTrue(h.controller.isClosed)
+        XCTAssertFalse(h.engine.isPlaying)
+        XCTAssertNil(h.nowPlaying.latest)
+        XCTAssertEqual(h.controller.queue, tracks)
+        XCTAssertEqual(h.controller.currentTime, 42)
+
+        await h.controller.playQueue(tracks)
+        XCTAssertFalse(h.controller.isClosed)
+        XCTAssertTrue(h.controller.isPlaying)
+        XCTAssertEqual(h.engine.currentTime, 42, "The same song continues where it stopped")
+
+        h.controller.close()
+        await h.controller.playQueue(tracks, startingAt: 1)
+        XCTAssertFalse(h.controller.isClosed)
+        XCTAssertEqual(h.controller.currentTrack?.title, "Two")
+        XCTAssertEqual(h.nowPlaying.latest?.title, "Two")
+    }
+
     func testPauseThenResume() async {
         let h = PlayerHarness()
         await h.controller.play(.fixture())
