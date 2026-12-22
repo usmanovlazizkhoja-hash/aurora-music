@@ -21,6 +21,9 @@ final class OnlinePlayer {
     /// Whether the user wants sound: true while playing and while waiting for data.
     var isActive: Bool { status == .playing || status == .buffering }
     var canGoForward: Bool { index.map { $0 + 1 < queue.count || (repeatMode == .all && queue.count > 1) } ?? false }
+    /// `true` after the user closed the player: nothing is shown, but the queue and the
+    /// position remain until something is played.
+    private(set) var isClosed = false
     private(set) var isShuffled = false
     private(set) var repeatMode: RepeatMode = .off
     /// The queue as it was before shuffling.
@@ -62,7 +65,12 @@ final class OnlinePlayer {
         queue = tracks
         index = position
         if isShuffled { shuffleQueue() }
-        start(at: index ?? position)
+        // After closing the player, choosing the same song continues where it stopped.
+        if isClosed, status == .paused, current?.id == tracks[position].id {
+            resume()
+        } else {
+            start(at: index ?? position)
+        }
     }
 
     func jump(to position: Int) {
@@ -135,7 +143,16 @@ final class OnlinePlayer {
         publish()
     }
 
-    /// Closes the online player and gives the lock screen back to the library.
+    /// Pauses and hides the player, keeping the queue and the position.
+    func close() {
+        guard current != nil else { return }
+        pause()
+        resumeAfterInterruption = false
+        isClosed = true
+        port.publish(nil)
+    }
+
+    /// Empties the online player and gives the lock screen back to the library.
     func stop() {
         guard current != nil else { return }
         clear()
@@ -166,6 +183,7 @@ final class OnlinePlayer {
     }
 
     private func startEngine() {
+        isClosed = false
         resumeAfterInterruption = false
         do {
             try port.activate()
@@ -190,6 +208,7 @@ final class OnlinePlayer {
         artworkTask?.cancel()
         artworkFile = nil
         status = .idle
+        isClosed = false
         current = nil
         queue = []
         originalQueue = []
@@ -292,7 +311,7 @@ final class OnlinePlayer {
     }
 
     private func publish() {
-        guard let current else { return }
+        guard let current, !isClosed else { return }
         port.publish(NowPlayingInfo(
             title: announcement ?? current.title,
             artist: announcement == nil ? current.artist : current.title,

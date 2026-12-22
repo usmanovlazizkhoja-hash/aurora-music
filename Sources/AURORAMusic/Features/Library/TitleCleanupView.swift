@@ -38,7 +38,7 @@ struct TitleCleanupView: View {
                                 .foregroundStyle(AuroraTheme.secondaryText)
                             Text(suggestion.name.title).font(.body.weight(.semibold))
                             if suggestion.name.artist != suggestion.track.artist {
-                                Text(suggestion.name.artist).font(.subheadline).foregroundStyle(AuroraTheme.violet)
+                                Text(suggestion.name.displayArtist).font(.subheadline).foregroundStyle(AuroraTheme.violet)
                             }
                         }
                     }

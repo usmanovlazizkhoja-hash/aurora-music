@@ -48,7 +48,7 @@ The Online tab needs the internet; everything else works without it. There is no
 - The source page and licence of a saved song are kept with it and shown in its menu.
 - The equalizer and balance work for streams too, except HLS radio. Crossfade, speed and volume levelling apply to files in the library.
 - **Search by sound** uses ShazamKit. Apple may refuse it to an app signed with a free Apple ID; this has to be tried on a device. In that case AURORA explains how to make a shortcut named `Aurora` from the "Recognize Music" action, runs it, and receives the text at `auroramusic://recognized`.
-- **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)". The user confirms them; the files are not changed.
+- **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)", and takes the name from the artist field when the title says only "song". The user confirms them; the files are not changed.
 
 ## Sound engine
 `AudioGraphEngine` plays the library. `TrackRenderer` decodes tracks into one continuous stereo PCM stream away from the main actor, so consecutive tracks are joined on the sample or overlapped for a crossfade. `EffectsChain` then applies speed, a ten-band equalizer with preamp, a peak limiter and balance. `LoudnessAnalyzer` measures each song once (ITU-R BS.1770) so that songs play at a similar volume.

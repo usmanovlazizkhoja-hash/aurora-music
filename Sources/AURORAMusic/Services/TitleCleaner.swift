@@ -6,6 +6,10 @@ enum TitleCleaner {
     struct Name: Equatable, Sendable {
         var title: String
         var artist: String
+
+        var displayArtist: String {
+            artist == Track.unknownArtist ? String(localized: "Unknown Artist") : artist
+        }
     }
 
     private static let domain = #"(?<![\p{L}\d])(?!(?:feat|ft|prod|vs|dj|mc|mr|dr|st)\.)(?:https?://)?(?:www\.)?[\p{L}\d][\p{L}\d-]*(?:\.[\p{L}\d-]+)*\.(?:net|com|ru|org|me|uz|info|cc|biz|pro|fm|tv|xyz|online|site|club|top|su|ua|kz|by|io|co|рф)(?![\p{L}\d])"#
@@ -38,9 +42,19 @@ enum TitleCleaner {
         return result.contains(where: { $0.isLetter || $0.isNumber }) ? result : text
     }
 
+    /// Names that say nothing about the song.
+    private static let genericTitles: Set<String> = [
+        "песня", "трек", "музыка", "аудио", "без названия", "song", "track", "music", "audio", "untitled", "unknown", "qo'shiq",
+    ]
+
     /// `nil` when there is nothing to improve.
     static func suggestion(title: String, artist: String) -> Name? {
         var name = Name(title: clean(title), artist: artist == Track.unknownArtist ? artist : clean(artist))
+        // "песня (muzod.net)" by "Real name": the site wrote the name into the artist field.
+        // Without the site's mark it may be a song that is really called that.
+        if name.title != title, genericTitles.contains(name.title.lowercased()), name.artist != Track.unknownArtist {
+            name = Name(title: name.artist, artist: Track.unknownArtist)
+        }
         if name.artist == Track.unknownArtist {
             // Files without tags are usually named "Artist - Title".
             let parts = name.title.components(separatedBy: " - ").map(trim)

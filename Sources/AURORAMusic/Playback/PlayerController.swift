@@ -44,6 +44,9 @@ final class PlayerController {
     private(set) var sleepTimerEnd: Date?
     /// `true` when playback must stop once the current track finishes.
     private(set) var sleepsAtEndOfTrack = false
+    /// `true` after the user closed the player: nothing is shown, but the queue and the
+    /// position remain until something is played.
+    private(set) var isClosed = false
     private var isSceneActive = true
 
     static let availableSpeeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -119,7 +122,13 @@ final class PlayerController {
     // MARK: - Transport
 
     /// Loads `track` and starts playing it, replacing whatever was playing.
+    /// After closing the player, choosing the same track again continues where it stopped.
     func play(_ track: PlayableTrack, preservingShuffleHistory: Bool = false) async {
+        if isClosed, status == .paused, currentTrack?.id == track.id {
+            queueDidChange()
+            await resume()
+            return
+        }
         _ = await startTrack(track, preservingShuffleHistory: preservingShuffleHistory)
     }
 
@@ -129,6 +138,7 @@ final class PlayerController {
 
     private func startTrack(_ track: PlayableTrack, preservingShuffleHistory: Bool) async -> LoadOutcome {
         let generation = beginNewLoad()
+        isClosed = false
         stopProgressUpdates()
         // Not `stop()`: the engine fades out and `load(_:)` replaces the track.
         if engine.isPlaying { engine.pause() }
@@ -190,6 +200,7 @@ final class PlayerController {
     func addToQueue(_ track: PlayableTrack) async {
         guard let currentTrack else { await playQueue([track]); return }
         guard currentTrack.id != track.id else { return }
+        isClosed = false
         detachFromQueue([track.id])
         queue.append(track)
         refreshQueueIndex()
@@ -200,6 +211,7 @@ final class PlayerController {
     func playNext(_ track: PlayableTrack) async {
         guard let currentTrack else { await playQueue([track]); return }
         guard currentTrack.id != track.id else { return }
+        isClosed = false
         detachFromQueue([track.id])
         refreshQueueIndex()
         queue.insert(track, at: min((queueIndex ?? -1) + 1, queue.count))
@@ -415,6 +427,7 @@ final class PlayerController {
     /// Resumes the current track. Reloads it first if a media-services reset discarded it.
     func resume() async {
         guard let track = currentTrack, status == .paused else { return }
+        isClosed = false
         resumeAfterInterruption = false
 
         if needsReload {
@@ -442,6 +455,24 @@ final class PlayerController {
         case .idle, .loading:
             break
         }
+    }
+
+    /// Pauses and hides the player, keeping the queue and the position.
+    func close() {
+        guard currentTrack != nil else { return }
+        if status == .loading {
+            // The load is abandoned; `resume()` starts it again.
+            _ = beginNewLoad()
+            engine.stop()
+            needsReload = true
+            status = .paused
+        } else {
+            pause()
+        }
+        resumeAfterInterruption = false
+        isClosed = true
+        publishNowPlaying()
+        persistQueue()
     }
 
     /// Stops playback, unloads the track, clears Now Playing and releases the audio session.
@@ -790,6 +821,7 @@ final class PlayerController {
     }
 
     private func resetToIdle() {
+        isClosed = false
         currentTrack = nil
         queueIndex = nil
         status = .idle
@@ -853,7 +885,7 @@ final class PlayerController {
     }
 
     private func publishNowPlaying() {
-        guard let track = currentTrack else {
+        guard let track = currentTrack, !isClosed else {
             nowPlaying.publish(nil)
             return
         }
