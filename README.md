@@ -52,10 +52,13 @@ Settings > Simple player switches to the previous `AVAudioPlayerEngine` after a 
 | AIFF | 24-bit, 44.1 kHz |
 | FLAC | 16-bit 44.1 kHz, 24-bit 96 kHz |
 
-- Other variants of these formats probably work but are not covered by tests.
-- MP3 and AAC join without a gap when the encoder stored its padding, as LAME, FFmpeg and iTunes do.
+- `testUnusualVariantsDecode` also covers mono and 5.1 files, 8 to 192 kHz, and 8, 16, 24 and 32-bit samples. Rates above 96 kHz are converted to 96 kHz.
+- Damaged and truncated files are refused or skipped; they do not stop the queue.
+- MP3 and AAC join without a gap when the encoder stored its padding, as LAME and FFmpeg do. MP3 files at 24 kHz and below keep their padding (measured: 75 ms).
 - WavPack, APE, Ogg and CUE sheets are not supported.
 - Do not describe the app as bit-perfect or Hi-Res: the audio passes through the effects chain and the system mixer, and the output of a physical device has not been measured.
+
+`MeasuredPlaybackTests` records the engine's output in the Simulator and measures gaps, clicks, crossfade length, position and memory. The output of a physical device has not been measured.
 
 ## Requirements on Mac
 - **Xcode 16 or later.** The code relies on the iOS 18 SDK annotation that makes SwiftUI `View` main-actor isolated (views call `@MainActor` services). Older Xcode versions are not supported.
@@ -91,7 +94,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.2.0`, `CFBundleVersion` is `2`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.2.1`, `CFBundleVersion` is `3`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -99,8 +102,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.2.0` | `MARKETING_VERSION` |
-| Build number | `2` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.2.1` | `MARKETING_VERSION` |
+| Build number | `3` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

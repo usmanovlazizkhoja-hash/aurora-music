@@ -166,7 +166,7 @@ final class RealPlaybackTests: XCTestCase {
         engine.pause()
         let position = engine.currentTime
         try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(engine.currentTime, position)
+        XCTAssertEqual(engine.currentTime, position, "The position must not drift during the fade-out")
 
         XCTAssertTrue(engine.play())
         let continued = await waitUntil(timeout: .seconds(10)) { engine.currentTime > position + 0.3 }

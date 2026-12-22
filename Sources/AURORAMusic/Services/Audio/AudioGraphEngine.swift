@@ -55,6 +55,8 @@ final class AudioGraphEngine: PlaybackEngine {
     private var scheduledFrames: Int64 = 0
     private var hasRenderedEverything = false
     private var hasFinished = false
+    /// The last block was played; its sound is still passing through the effects.
+    private var isDraining = false
     /// Frames played when the player node last reported its time.
     private var lastPlayedFrames: Int64 = 0
     private var wantsPlayback = false
@@ -71,7 +73,9 @@ final class AudioGraphEngine: PlaybackEngine {
     private static let maximumScheduledBlocks = 10
     /// Starting with less risks an audible dropout right after play or seek.
     private static let blocksNeededToStart = 2
-    private static let fadeOutTime: Duration = .milliseconds(40)
+    /// The effects hold about 75 ms of audio, measured in the simulator, and a volume change
+    /// takes about 25 ms plus one output buffer. Stopping earlier would cut the sound off.
+    private static let fadeOutTime: Duration = .milliseconds(200)
 
     init() {
         buildGraph()
@@ -277,6 +281,7 @@ final class AudioGraphEngine: PlaybackEngine {
         pendingSegment = nil
         hasRenderedEverything = false
         hasFinished = false
+        isDraining = false
     }
 
     /// Makes `player` empty and ready for new audio. What it was playing fades out.
@@ -386,7 +391,23 @@ final class AudioGraphEngine: PlaybackEngine {
     }
 
     private func finishIfDone() {
-        guard hasRenderedEverything, scheduledBlocks == 0, !hasFinished, wantsPlayback else { return }
+        guard isDone, !isDraining else { return }
+        isDraining = true
+        let epoch = epoch
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.fadeOutTime)
+            guard let self, epoch == self.epoch else { return }
+            self.isDraining = false
+            // Paused or continued with another track in the meantime?
+            if self.isDone { self.finish() }
+        }
+    }
+
+    private var isDone: Bool {
+        hasRenderedEverything && scheduledBlocks == 0 && !hasFinished && wantsPlayback
+    }
+
+    private func finish() {
         hasFinished = true
         wantsPlayback = false
         player.stop()
