@@ -98,12 +98,32 @@ final class MeasuredPlaybackTests: XCTestCase {
         XCTAssertEqual(Set(played).count, 4, "Every track plays once")
         // Four times three seconds with three overlaps of one second.
         XCTAssertEqual(result.audibleSeconds, 9, accuracy: 0.02)
-        XCTAssertLessThan(result.sharpestBend, Self.clickThreshold)
+        for click in result.clicks(above: Self.clickThreshold) {
+            let index = Int(click * result.sampleRate)
+            let start = result.audible.startIndex
+            print("MEASURED click at \(index), song begins at \(start), of \(result.samples.count): \(Array(result.samples[max(0, index - 6)..<min(result.samples.count, index + 8)]))")
+        }
+        XCTAssertEqual(result.clicks(above: Self.clickThreshold), [], "Order: \(played.compactMap { id in tracks.firstIndex { $0.id == id } })")
         XCTAssertGreaterThan(result.quietest(seconds: 0.05), 0.1)
         let expected = played.compactMap { id in tracks.firstIndex { $0.id == id }.map { frequencies[$0] } }
         let heard = [1, 3.5, 5.5, 8].map { result.dominant(of: frequencies, at: $0) }
         XCTAssertEqual(heard, expected, "The output follows the order shown to the user")
         controller.stop()
+    }
+
+    /// The rendered stream itself, for every pair of tracks, without the audio device.
+    func testRenderedCrossfadesAreSmoothInEveryOrder() async throws {
+        var settings = AudioSettings()
+        settings.crossfadeSeconds = 1
+        let tracks = try [100.0, 130, 170, 210].map { try tone($0, seconds: 3) }
+        for first in tracks {
+            for second in tracks where second != first {
+                let rendered = try await renderAll(TrackRenderer(track: first), upcoming: second, settings: settings)
+                let result = Recording(samples: rendered.samples.left, sampleRate: 44_100)
+                XCTAssertEqual(result.samples.count, 5 * 44_100)
+                XCTAssertLessThan(result.sharpestBend, Self.clickThreshold, "\(first.title) to \(second.title)")
+            }
+        }
     }
 
     func testSwitchingSeekingAndPausingDoNotClick() async throws {
