@@ -45,6 +45,8 @@ Library track deletion is coordinated by `LibraryStore`: the SwiftData record is
 
 A pause can outlive the audio graph (interruptions, output changes), so resuming always renders again from the paused position. A crossfade that was paused resumes with the incoming track only.
 
+Audio that is discarded while it plays (next, seek, pause) fades out on a second player node while the new audio starts on the first; new audio that starts inside a track fades in over 256 frames. The effects delay the sound by about 75 ms, so the engine is paused and the end of the queue reported only 200 ms later. A track that becomes unreadable part-way is skipped if another follows; otherwise the error is reported after everything decoded was heard.
+
 The earlier `AudioRenderPipeline` groundwork was removed: it had no seeking, and its settings were fixed when playback started.
 
 ## Sound settings and loudness

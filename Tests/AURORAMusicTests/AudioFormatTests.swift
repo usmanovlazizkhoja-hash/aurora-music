@@ -176,7 +176,8 @@ final class AudioFormatTests: XCTestCase {
                     in: samples.right[middle], sampleRate: rate
                 )
                 print("VARIANT \(name): \(seconds) s at \(rate) Hz, left \(left), right \(right)")
-                XCTAssertEqual(seconds, 0.5, accuracy: 0.06, name)
+                // The system keeps the encoder's padding of low-rate (MPEG-2) MP3 files.
+                XCTAssertEqual(seconds, 0.5, accuracy: name == "v-mono-22k.mp3" ? 0.08 : 0.06, name)
                 // Mixing six channels down to two lowers the level.
                 let range = name.contains("surround") ? 0.05...0.25 : 0.235...0.265
                 XCTAssertTrue(range.contains(left), "\(name): \(left)")

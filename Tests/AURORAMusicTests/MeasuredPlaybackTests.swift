@@ -46,6 +46,12 @@ final class MeasuredPlaybackTests: XCTestCase {
         }
     }
 
+    /// Loads a track so that the output exists and can be recorded from the first sample.
+    private func record(_ engine: AudioGraphEngine, _ track: PlayableTrack) async throws -> OutputRecorder {
+        try await engine.load(track)
+        return OutputRecorder(engine)
+    }
+
     private static let clickThreshold: Float = 0.006
 
     private func playToTheEnd(_ controller: PlayerController, timeout: Duration) async -> Bool {
@@ -59,13 +65,13 @@ final class MeasuredPlaybackTests: XCTestCase {
         let album = try (0..<3).map { index in
             try makeTrack("Part \(index)", seconds: 2, album: "Album") { Float(0.3 * sin(2 * .pi * 100 * $0)) }
         }
+        let recorder = try await record(engine, album[0])
         await controller.playQueue(album)
-        let recorder = OutputRecorder(engine)
         let ended = await playToTheEnd(controller, timeout: .seconds(20))
         XCTAssertTrue(ended)
         let result = recorder.stop()
         print("MEASURED gapless: \(result.audibleSeconds) s of 6, bend \(result.sharpestBend), quietest 20 ms \(result.quietest(seconds: 0.02))")
-        XCTAssertEqual(result.audibleSeconds, 6, accuracy: 0.05)
+        XCTAssertEqual(result.audibleSeconds, 6, accuracy: 0.02)
         XCTAssertLessThan(result.sharpestBend, Self.clickThreshold)
         XCTAssertGreaterThan(result.quietest(seconds: 0.02), 0.19)
         controller.stop()
@@ -83,19 +89,19 @@ final class MeasuredPlaybackTests: XCTestCase {
         controller.onTrackStarted = { played.append($0) }
         controller.toggleShuffle()
 
+        let recorder = try await record(engine, tracks[0])
         await controller.playQueue(tracks)
-        let recorder = OutputRecorder(engine)
         let ended = await playToTheEnd(controller, timeout: .seconds(30))
         XCTAssertTrue(ended)
         let result = recorder.stop()
         print("MEASURED crossfade: \(result.audibleSeconds) s of 9, bend \(result.sharpestBend), quietest 50 ms \(result.quietest(seconds: 0.05))")
         XCTAssertEqual(Set(played).count, 4, "Every track plays once")
         // Four times three seconds with three overlaps of one second.
-        XCTAssertEqual(result.audibleSeconds, 9, accuracy: 0.05)
+        XCTAssertEqual(result.audibleSeconds, 9, accuracy: 0.02)
         XCTAssertLessThan(result.sharpestBend, Self.clickThreshold)
         XCTAssertGreaterThan(result.quietest(seconds: 0.05), 0.1)
         let expected = played.compactMap { id in tracks.firstIndex { $0.id == id }.map { frequencies[$0] } }
-        let heard = [0.5, 2.5, 4.5, 7.5].map { result.dominant(of: frequencies, at: $0) }
+        let heard = [1, 3.5, 5.5, 8].map { result.dominant(of: frequencies, at: $0) }
         XCTAssertEqual(heard, expected, "The output follows the order shown to the user")
         controller.stop()
     }
@@ -106,10 +112,9 @@ final class MeasuredPlaybackTests: XCTestCase {
         var settings = AudioSettings()
         settings.crossfadeSeconds = 2
         controller.apply(settings)
-        await controller.playQueue([
-            try tone(100, seconds: 20), try tone(130, seconds: 20), try tone(170, seconds: 20),
-        ])
-        let recorder = OutputRecorder(engine)
+        let tracks = try [100.0, 130, 170].map { try tone($0, seconds: 20) }
+        let recorder = try await record(engine, tracks[0])
+        await controller.playQueue(tracks)
         try await Task.sleep(for: .milliseconds(733))
         await controller.next()
         try await Task.sleep(for: .milliseconds(733))
@@ -136,11 +141,27 @@ final class MeasuredPlaybackTests: XCTestCase {
         try makeTrack("Position", seconds: seconds) { Float($0 * 0.01) }
     }
 
+    func testTheFirstAndLastMomentsOfASongAreHeard() async throws {
+        let engine = AudioGraphEngine()
+        let controller = makeController(engine)
+        let track = try makeTrack("Whole", seconds: 2) { Float(0.1 + $0 * 0.2) }
+        let recorder = try await record(engine, track)
+        await controller.play(track)
+        let ended = await playToTheEnd(controller, timeout: .seconds(10))
+        XCTAssertTrue(ended)
+        let result = recorder.stop()
+        let peak = result.samples.max() ?? 0
+        print("MEASURED whole song: \(result.audibleSeconds) s of 2, highest level \(peak) of 0.5")
+        XCTAssertEqual(result.audibleSeconds, 2, accuracy: 0.01)
+        controller.stop()
+    }
+
     func testShownPositionMatchesTheSound() async throws {
         let engine = AudioGraphEngine()
         let controller = makeController(engine)
-        await controller.play(try positionTrack())
-        let recorder = OutputRecorder(engine)
+        let track = try positionTrack()
+        let recorder = try await record(engine, track)
+        await controller.play(track)
         for target in [30.0, 12.5, 47.25, 5] {
             controller.seek(to: target)
             try await Task.sleep(for: .milliseconds(700))
@@ -157,7 +178,9 @@ final class MeasuredPlaybackTests: XCTestCase {
     func testInterruptionResumesWhereItStopped() async throws {
         let engine = AudioGraphEngine()
         let controller = makeController(engine)
-        await controller.play(try positionTrack())
+        let track = try positionTrack()
+        let recorder = try await record(engine, track)
+        await controller.play(track)
         controller.seek(to: 20)
         try await Task.sleep(for: .milliseconds(500))
 
@@ -170,12 +193,13 @@ final class MeasuredPlaybackTests: XCTestCase {
         sessionEvents.send(.interruptionEnded(shouldResume: true))
         XCTAssertEqual(controller.status, .playing)
 
-        let recorder = OutputRecorder(engine)
-        try await Task.sleep(for: .milliseconds(500))
-        let heard = recorder.stop().samples.filter { $0 > 0.01 }.map { Double($0) * 100 }
-        print("MEASURED interruption at \(position): heard \(heard.min() ?? 0)...\(heard.max() ?? 0)")
-        XCTAssertGreaterThan(heard.max() ?? 0, position + 0.1)
-        XCTAssertLessThan(heard.max() ?? 0, position + 1.5)
+        try await Task.sleep(for: .milliseconds(700))
+        controller.refreshProgress()
+        let heard = Double(recorder.stop().samples.last ?? 0) * 100
+        print("MEASURED interruption at \(position): then shown \(controller.currentTime), heard \(heard)")
+        XCTAssertGreaterThan(heard, position + 0.1)
+        XCTAssertEqual(heard, controller.currentTime, accuracy: 0.2)
+        XCTAssertLessThan(heard, position + 1.2)
         controller.stop()
     }
 
@@ -227,13 +251,13 @@ final class MeasuredPlaybackTests: XCTestCase {
                 Float(0.3 * sin(2 * .pi * 100 * $0))
             }
         }
+        let recorder = try await record(engine, tracks[0])
         await controller.playQueue(tracks)
-        let recorder = OutputRecorder(engine)
         let ended = await playToTheEnd(controller, timeout: .seconds(20))
         XCTAssertTrue(ended)
         let result = recorder.stop()
         print("MEASURED sample rates: \(result.audibleSeconds) s of 4.5, bend \(result.sharpestBend)")
-        XCTAssertEqual(result.audibleSeconds, 4.5, accuracy: 0.05)
+        XCTAssertEqual(result.audibleSeconds, 4.5, accuracy: 0.02)
         XCTAssertLessThan(result.sharpestBend, Self.clickThreshold)
         // A new load at another rate rebuilds the graph while music plays.
         await controller.playQueue(tracks, startingAt: 0)
