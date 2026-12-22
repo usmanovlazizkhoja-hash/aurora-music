@@ -69,11 +69,7 @@ struct AppDependencies {
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
-<<<<<<< HEAD
-            recognition: SongRecognition(listener: ShazamListener(audioSession: focus.port(for: .library)))
-=======
             recognition: SongRecognition(listener: ShazamListener(audioSession: audioSession))
->>>>>>> online
         )
     }
 }
