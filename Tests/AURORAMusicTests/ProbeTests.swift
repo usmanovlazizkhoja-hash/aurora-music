@@ -51,6 +51,33 @@ final class ProbeTests: XCTestCase {
         try writeWAV(to: url, seconds: 20) { Float(0.3 * sin(2 * .pi * f * $0)) }
     }
 
+    func testChainLatency() throws {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
+        for useChain in [false, true] {
+            let engine = AVAudioEngine()
+            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 512)
+            let player = AVAudioPlayerNode(), mixer = AVAudioMixerNode(), chain = EffectsChain()
+            engine.attach(player); engine.attach(mixer); chain.attach(to: engine)
+            engine.connect(player, to: mixer, format: format)
+            if useChain { chain.connect(mixer, in: engine, format: format); chain.setRate(1); chain.apply(AudioSettings()) }
+            else { engine.connect(mixer, to: engine.mainMixerNode, format: format) }
+            try engine.start()
+            let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 48_000)!
+            b.frameLength = 48_000
+            for f in 0..<48_000 { for c in 0..<2 { b.floatChannelData![c][f] = 0.3 } }
+            player.scheduleBuffer(b, completionHandler: nil); player.play()
+            let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512)!
+            var env = ""
+            for i in 0..<40 {
+                if i == 10 { player.volume = 0 }
+                _ = try engine.renderOffline(512, to: out)
+                let s = UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength))
+                env += String(format: "%.3f ", s.last ?? -1)
+            }
+            print("MEASURED chain \(useChain): \(env)")
+        }
+    }
+
     func testOperations() async throws {
         let dir = URL.temporaryDirectory
         let a = dir.appending(path: "pa.wav"), b = dir.appending(path: "pb.wav"), r = dir.appending(path: "pr.wav")
@@ -72,8 +99,11 @@ final class ProbeTests: XCTestCase {
             try await op(e)
             try await Task.sleep(for: .milliseconds(500))
             let s = rec.stop().samples
-            let (v, i) = bend(s)
-            print("MEASURED op \(name): bend \(v) at \(i), op at \(at), around \(s[max(0, i-3)..<min(s.count, i+4)].map { $0 })")
+            var env = ""
+            for k in stride(from: at - 960, to: min(s.count - 240, at + 14_400), by: 240) {
+                env += "\(k):" + String(format: "%.2f ", s[k..<(k + 240)].map { abs($0) }.max() ?? 0)
+            }
+            print("MEASURED env \(name) hw \(rec.sampleRate) \(env)")
             e.stop()
         }
         let e = AudioGraphEngine()
