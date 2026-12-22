@@ -13,4 +13,18 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(String(format: songs, locale: locale, 3), "3 песни")
         XCTAssertEqual(String(format: songs, locale: locale, 25), "25 песен")
     }
+
+    /// English texts are the lookup keys themselves; every one must come back unchanged.
+    func testEnglishShowsEnglishTexts() throws {
+        let english = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let russianPath = try XCTUnwrap(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+        let table = try XCTUnwrap(NSDictionary(contentsOfFile: russianPath + "/Localizable.strings") as? [String: String])
+        XCTAssertGreaterThan(table.count, 100)
+        for key in table.keys {
+            XCTAssertEqual(english.localizedString(forKey: key, value: nil, table: nil), key)
+        }
+        let songs = english.localizedString(forKey: "%lld songs", value: nil, table: nil)
+        XCTAssertEqual(String(format: songs, locale: Locale(identifier: "en"), 1), "1 song")
+        XCTAssertEqual(String(format: songs, locale: Locale(identifier: "en"), 4), "4 songs")
+    }
 }

@@ -46,6 +46,7 @@ final class FakePlaybackEngine: PlaybackEngine {
         let myToken = token
         loadRequests.append(track)
         loadedTrack = nil
+        upcoming = nil
         isPlaying = false
         currentTime = 0
         duration = 0

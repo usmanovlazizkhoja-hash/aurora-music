@@ -63,14 +63,20 @@ func renderAll(
     _ renderer: TrackRenderer,
     upcoming: PlayableTrack?,
     settings: AudioSettings = AudioSettings(),
-    epoch: Int = 0
+    epoch: Int = 0,
+    toleratingErrors: Bool = false
 ) async throws -> (samples: StereoSamples, transitionFrames: [Int]) {
     var samples = StereoSamples()
     var transitions: [Int] = []
     var upcoming = upcoming
     // The limit turns an endless stream into a test failure.
     for _ in 0..<2_000 {
-        let rendered = try await renderer.nextBlock(upcoming: upcoming, settings: settings, epoch: epoch)
+        let rendered: RenderedBlock?
+        do {
+            rendered = try await renderer.nextBlock(upcoming: upcoming, settings: settings, epoch: epoch)
+        } catch where toleratingErrors {
+            return (samples, transitions)
+        }
         let block = try XCTUnwrap(rendered)
         if let transition = block.transition {
             transitions.append(samples.left.count + transition.frameOffset)
