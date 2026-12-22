@@ -4,7 +4,7 @@ import SwiftUI
 struct RemoteArtworkView: View {
     let url: URL?
     var cornerRadius: CGFloat = 10
-    var placeholderSymbol = "music.note"
+    var placeholderSymbol: String? = "music.note"
 
     var body: some View {
         ArtworkView(url: nil, cornerRadius: cornerRadius, placeholderSymbol: placeholderSymbol)

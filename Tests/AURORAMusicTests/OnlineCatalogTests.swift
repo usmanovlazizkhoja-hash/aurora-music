@@ -118,10 +118,14 @@ final class OnlineCatalogTests: XCTestCase {
     func testWellKnownSongsLinkToServices() async throws {
         client.answer("itunes.apple.com", """
         {"resultCount":1,"results":[{"trackId":7,"trackName":"Song","artistName":"A & B",
-         "artworkUrl100":"https://i.example/a.jpg","trackViewUrl":"https://music.apple.com/us/album/song/7"}]}
+         "artworkUrl100":"https://i.example/a.jpg","trackViewUrl":"https://music.apple.com/us/album/song/7","previewUrl":"https://audio.example/7.m4a"}]}
         """)
         let songs = try await AppleCatalog(client: client).songs(matching: "song")
         let song = try XCTUnwrap(songs.first)
+        let excerpt = try XCTUnwrap(song.excerpt)
+        XCTAssertTrue(excerpt.isExcerpt)
+        XCTAssertNil(excerpt.downloadURL, "Apple does not allow saving excerpts")
+        XCTAssertEqual(excerpt.pageURL, song.appleMusicURL)
         XCTAssertEqual(song.appleMusicURL.host(), "music.apple.com")
         XCTAssertEqual(ServiceLinks.youTube(song.searchText)?.absoluteString, "https://www.youtube.com/results?search_query=A%20%26%20B%20Song")
         XCTAssertEqual(ServiceLinks.spotify("AC/DC")?.host(), "open.spotify.com")
@@ -145,6 +149,22 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(client.requests.count, count, "The same search must not be repeated")
         await browser.loadMusic(matching: "Artist – Title", force: true)
         XCTAssertGreaterThan(client.requests.count, count)
+    }
+
+    @MainActor
+    func testSongsThatFitTheSearchComeFirst() {
+        let songs = [
+            OnlineTrack.sample("Loving You Still"), .sample("Something else"), .sample("Still Loving You", download: true),
+        ]
+        XCTAssertEqual(
+            OnlineBrowser.matches(for: "still  loving you", in: songs).map(\.title),
+            ["Still Loving You", "Loving You Still"]
+        )
+    }
+
+    func testBadgesOfAppleAreInTheApp() {
+        XCTAssertNotNil(UIImage(named: "AppleMusicBadge"))
+        XCTAssertNotNil(UIImage(named: "AppleMusicBadgeRu"))
     }
 
     func testLicenceNames() {

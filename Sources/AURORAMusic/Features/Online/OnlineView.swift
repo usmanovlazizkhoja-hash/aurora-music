@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Music and radio from the internet, and the search by sound.
@@ -80,7 +81,7 @@ struct OnlineView: View {
                 searchText = song
                 isSoundSearchPresented = false
                 recognition.outcome = nil
-            case .nothing, .failed:
+            case .nothing, .failed, .microphoneDenied, .microphoneBusy, .noConnection:
                 // The sheet explains what went wrong.
                 isSoundSearchPresented = true
             case nil:
@@ -143,15 +144,50 @@ struct SearchWays: View {
 
 private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
+    @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
     @Binding var onlySavable: Bool
     let onRetry: () -> Void
 
     private var isSearching: Bool { !searchText.isEmpty }
 
+    /// Free songs that are what the user asked for come before the well-known ones.
+    private var matches: [OnlineTrack] {
+        isSearching ? OnlineBrowser.matches(for: searchText, in: browser.songs.items) : []
+    }
+
+    private var libraryMatches: [Track] {
+        Array(library.filter {
+            OnlineBrowser.contains(query: searchText, in: "\($0.displayArtist) \($0.title)")
+        }.prefix(5))
+    }
+
+    private var otherSongs: OnlineBrowser.Content<OnlineTrack> {
+        guard case let .loaded(songs) = browser.songs else { return browser.songs }
+        let shown = matches
+        return .loaded(songs.filter { !shown.contains($0) })
+    }
+
     var body: some View {
         List {
             if isSearching {
+                let owned = libraryMatches
+                if !owned.isEmpty {
+                    Section {
+                        ForEach(owned) { TrackRow(track: $0, playbackQueue: owned) }
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        SectionTitle("In your library")
+                    }
+                }
+                if !matches.isEmpty {
+                    Section {
+                        ForEach(matches) { OnlineTrackRow(track: $0, queue: matches) }
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        SectionTitle("Play here for free")
+                    }
+                }
                 Section {
                     ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
                         CatalogSongRow(song: song)
@@ -161,17 +197,17 @@ private struct OnlineMusicList: View {
                 } header: {
                     SectionTitle("Well-known songs")
                 } footer: {
-                    Text("These songs open in services that have the right to play them.")
+                    Text("AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.")
                 }
             }
             Section {
                 Toggle("Only songs I can save", isOn: $onlySavable)
                     .listRowBackground(Color.clear)
-                ContentRows(content: browser.songs, onRetry: onRetry) { song, songs in
+                ContentRows(content: otherSongs, onRetry: onRetry) { song, songs in
                     OnlineTrackRow(track: song, queue: songs)
                 }
             } header: {
-                SectionTitle(isSearching ? "Play here for free" : "Popular and free")
+                SectionTitle(isSearching ? "More free songs" : "Popular and free")
             }
             Section {
                 ContentRows(content: browser.albums, onRetry: onRetry) { album, _ in

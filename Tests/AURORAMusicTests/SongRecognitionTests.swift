@@ -3,8 +3,13 @@ import XCTest
 
 @MainActor
 final class SongRecognitionTests: XCTestCase {
+    private let listener = FakeSongListener()
+
     private func makeRecognition() throws -> SongRecognition {
-        SongRecognition(defaults: try XCTUnwrap(UserDefaults(suiteName: "recognition-\(UUID().uuidString)")))
+        SongRecognition(
+            listener: listener,
+            defaults: try XCTUnwrap(UserDefaults(suiteName: "recognition-\(UUID().uuidString)"))
+        )
     }
 
     func testTheRequestNamesTheShortcutAndTheWayBack() throws {
@@ -41,6 +46,49 @@ final class SongRecognitionTests: XCTestCase {
         XCTAssertNil(recognition.outcome)
         XCTAssertFalse(recognition.handle(try XCTUnwrap(URL(string: "https://example.org/recognized?result=x"))))
         XCTAssertEqual(recognition.history, ["Cadillac – MORGENSHTERN"])
+    }
+
+    func testAuroraListensItselfFirst() async throws {
+        let recognition = try makeRecognition()
+        listener.result = .found("Song – Artist")
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .found("Song – Artist"))
+        XCTAssertNil(recognition.refusal)
+        XCTAssertFalse(recognition.isListening)
+        listener.result = .noConnection
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .noConnection)
+    }
+
+    func testARefusalLeadsToTheSetupAndAFailedShortcutBackToIt() async throws {
+        let recognition = try makeRecognition()
+        listener.result = .unavailable("Missing entitlements")
+        await recognition.listen()
+        XCTAssertEqual(recognition.refusal, "Missing entitlements")
+        XCTAssertNil(recognition.outcome)
+        recognition.hasShortcut = true
+        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://failed?errorMessage=No%20shortcut"))))
+        XCTAssertFalse(recognition.hasShortcut)
+        XCTAssertEqual(recognition.outcome, .failed("No shortcut"))
+        // Apple allows it later: the setup disappears.
+        listener.result = .nothing
+        await recognition.listen()
+        XCTAssertNil(recognition.refusal)
+    }
+
+    func testReasonsOfShazam() {
+        let offline = NSError(domain: "com.apple.ShazamKit", code: 202, userInfo: [
+            NSUnderlyingErrorKey: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet),
+        ])
+        XCTAssertEqual(ShazamListener.result(of: offline), .noConnection)
+        guard case .unavailable = ShazamListener.result(of: NSError(domain: "com.apple.ShazamKit", code: 202)) else {
+            return XCTFail("A refusal must be recognised")
+        }
+    }
+
+    func testTheReasonForUsingTheMicrophoneIsGiven() {
+        let text = Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") as? String
+        XCTAssertEqual(text?.isEmpty, false)
     }
 
     func testNamesInDifferentForms() {

@@ -207,6 +207,26 @@
         }
       }
     },
+    "AURORA may not use the microphone. Allow it in the iPhone settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У AURORA нет доступа к микрофону. Разрешите его в настройках iPhone."
+          }
+        }
+      }
+    },
+    "AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из этих песен AURORA играет полминуты. Целиком правообладатели разрешают слушать их только в платных сервисах."
+          }
+        }
+      }
+    },
     "Acoustic": {
       "localizations": {
         "ru": {
@@ -347,6 +367,26 @@
         }
       }
     },
+    "Apple does not let this copy of AURORA listen by itself, because it is installed with a free Apple ID. The Shortcuts app on your iPhone will listen for it. Make a shortcut once:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple не разрешает этой копии AURORA слушать самой, потому что она установлена с бесплатным Apple ID. Вместо неё послушает приложение «Команды» (Shortcuts) на вашем iPhone. Один раз создайте команду:"
+          }
+        }
+      }
+    },
+    "Apple says: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ Apple: %@"
+          }
+        }
+      }
+    },
     "Artist": {
       "localizations": {
         "ru": {
@@ -453,16 +493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть плеер"
-          }
-        }
-      }
-    },
-    "Come back here and tap the round button. Allow the microphone when asked.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вернитесь сюда и нажмите круглую кнопку. Разрешите микрофон, если iPhone спросит."
           }
         }
       }
@@ -617,16 +647,6 @@
         }
       }
     },
-    "Done, it works": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Готово, работает"
-          }
-        }
-      }
-    },
     "Electronic": {
       "localizations": {
         "ru": {
@@ -663,6 +683,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эквалайзер"
+          }
+        }
+      }
+    },
+    "Excerpt provided courtesy of iTunes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отрывок предоставлен iTunes"
           }
         }
       }
@@ -767,6 +797,16 @@
         }
       }
     },
+    "Free to listen and save": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно слушать и скачать"
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "ru": {
@@ -783,6 +823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как настроить"
+          }
+        }
+      }
+    },
+    "I made it, listen": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Команда готова, слушать"
           }
         }
       }
@@ -857,6 +907,16 @@
         }
       }
     },
+    "In your library": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У вас в медиатеке"
+          }
+        }
+      }
+    },
     "Its audio layout is not supported.": {
       "localizations": {
         "ru": {
@@ -907,6 +967,26 @@
         }
       }
     },
+    "Listen on Apple Music": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слушать в Apple Music"
+          }
+        }
+      }
+    },
+    "Listening… Tap to stop": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слушаю… Нажмите, чтобы остановить"
+          }
+        }
+      }
+    },
     "Live": {
       "localizations": {
         "ru": {
@@ -943,6 +1023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Больше баса"
+          }
+        }
+      }
+    },
+    "More free songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё бесплатные песни"
           }
         }
       }
@@ -1127,6 +1217,16 @@
         }
       }
     },
+    "One small setup is needed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужна одна небольшая настройка"
+          }
+        }
+      }
+    },
     "Online": {
       "localizations": {
         "ru": {
@@ -1157,22 +1257,22 @@
         }
       }
     },
+    "Open iPhone settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки iPhone"
+          }
+        }
+      }
+    },
     "Open in Apple Music": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Открыть в Apple Music"
-          }
-        }
-      }
-    },
-    "Open the Shortcuts app and tap +.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Откройте приложение «Команды» (Shortcuts) и нажмите +."
           }
         }
       }
@@ -1333,6 +1433,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Плейлисты"
+          }
+        }
+      }
+    },
+    "Plays an excerpt of half a minute": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Играет отрывок на полминуты"
           }
         }
       }
@@ -1507,6 +1617,16 @@
         }
       }
     },
+    "Return to AURORA and tap I made it, listen.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернитесь в AURORA и нажмите «Команда готова, слушать»."
+          }
+        }
+      }
+    },
     "Right %lld%%": {
       "localizations": {
         "ru": {
@@ -1577,16 +1697,6 @@
         }
       }
     },
-    "Set up once": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настройте один раз"
-          }
-        }
-      }
-    },
     "Settings": {
       "localizations": {
         "ru": {
@@ -1597,12 +1707,22 @@
         }
       }
     },
-    "Shortcuts could not listen. Check that the shortcut is named exactly Aurora.": {
+    "Shortcuts could not run the Aurora shortcut. Most often it does not exist yet or has another name. Go through the steps below.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Приложение «Команды» не смогло послушать. Проверьте, что команда называется точно Aurora."
+            "value": "«Команды» не смогли запустить команду Aurora. Чаще всего её ещё нет или она названа иначе. Пройдите шаги ниже."
+          }
+        }
+      }
+    },
+    "Shortcuts says: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Команды» сообщают: %@"
           }
         }
       }
@@ -1767,6 +1887,16 @@
         }
       }
     },
+    "Stop listening": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перестать слушать"
+          }
+        }
+      }
+    },
     "Storage": {
       "localizations": {
         "ru": {
@@ -1777,12 +1907,22 @@
         }
       }
     },
-    "Tap Search Actions, type Shazam and choose Recognize Music.": {
+    "Tap Open Shortcuts below. An empty shortcut opens.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите на поиск действий (Search Actions), введите Shazam и выберите «Распознать музыку» (Recognize Music)."
+            "value": "Нажмите ниже «Открыть «Команды»». Откроется пустая команда."
+          }
+        }
+      }
+    },
+    "Tap Search Actions, type Recognize Music and tap the action that appears.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на поиск действий (Search Actions), введите «Распознать музыку» (Recognize Music) и выберите найденное действие."
           }
         }
       }
@@ -1807,12 +1947,12 @@
         }
       }
     },
-    "Tap the name at the top, choose Rename and type Aurora.": {
+    "Tap the name at the top, choose Rename, type Aurora and tap Done.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите на название вверху, выберите «Переименовать» (Rename) и введите Aurora."
+            "value": "Нажмите на название вверху, выберите «Переименовать» (Rename), введите Aurora и нажмите «Готово» (Done)."
           }
         }
       }
@@ -1853,6 +1993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось подготовить файл к воспроизведению."
+          }
+        }
+      }
+    },
+    "The microphone is busy. End the call or the recording and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Микрофон занят. Завершите звонок или запись и попробуйте ещё раз."
           }
         }
       }
@@ -1903,16 +2053,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет подключения к интернету."
-          }
-        }
-      }
-    },
-    "These songs open in services that have the right to play them.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эти песни открываются в сервисах, у которых есть на них права."
           }
         }
       }
@@ -1993,6 +2133,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Try without Shortcuts again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробовать ещё раз без «Команд»"
           }
         }
       }
@@ -2117,12 +2267,12 @@
         }
       }
     },
-    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple.": {
+    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, not the recording.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple."
+            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука, а не запись."
           }
         }
       }
