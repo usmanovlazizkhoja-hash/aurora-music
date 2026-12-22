@@ -11,7 +11,12 @@ final class AudioGraphEngine: PlaybackEngine {
     var onEvent: (@MainActor (PlaybackEngineEvent) -> Void)?
 
     var rate: Float = 1 {
-        didSet { effects.setRate(rate) }
+        didSet {
+            effects.setRate(rate)
+            guard (rate == 1) != (oldValue == 1) else { return }
+            needsReconnect = true
+            if wantsPlayback { continueAfterGraphChange() }
+        }
     }
 
     var audioSettings = AudioSettings() {
@@ -98,8 +103,8 @@ final class AudioGraphEngine: PlaybackEngine {
     private static let maximumScheduledBlocks = 10
     /// Starting with less risks an audible dropout right after play or seek.
     private static let blocksNeededToStart = 2
-    /// The effects hold about 75 ms of audio, measured in the simulator, and a volume change
-    /// takes about 25 ms plus one output buffer. Stopping earlier would cut the sound off.
+    /// A volume change takes about 25 ms plus one output buffer, and the speed unit, when
+    /// used, holds another 75 ms. Stopping earlier would cut the sound off.
     private static let fadeOutTime: Duration = .milliseconds(200)
 
     /// Runs on each new `AVAudioEngine` before it is used. Tests switch it to manual rendering.
@@ -176,6 +181,8 @@ final class AudioGraphEngine: PlaybackEngine {
     func play() -> Bool {
         guard renderer != nil else { return false }
         if needsReconnect, let format = connectedFormat {
+            _ = playedFrames()
+            needsRestart = true
             engine.stop()
             connectedFormat = nil
             connect(format: format)
@@ -294,11 +301,14 @@ final class AudioGraphEngine: PlaybackEngine {
         // before that would play through the speaker for a moment.
         try? await Task.sleep(for: .milliseconds(300))
         guard wantsPlayback, !engine.isRunning, renderer != nil else { return }
+        continueAfterGraphChange()
+    }
+
+    private func continueAfterGraphChange() {
         needsRestart = true
-        if !play() {
-            wantsPlayback = false
-            onEvent?(.decodeError(reason: String(localized: "The audio output changed and playback could not continue.")))
-        }
+        guard !play() else { return }
+        wantsPlayback = false
+        onEvent?(.decodeError(reason: String(localized: "The audio output changed and playback could not continue.")))
     }
 
     // MARK: - Stream
@@ -392,7 +402,10 @@ final class AudioGraphEngine: PlaybackEngine {
         if block.buffer.frameLength > 0 {
             scheduledBlocks += 1
             scheduledFrames += Int64(block.buffer.frameLength)
-            player.scheduleBuffer(block.buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            // Without a device (tests), nothing is ever reported as played back.
+            let callbackType: AVAudioPlayerNodeCompletionCallbackType =
+                engine.isInManualRenderingMode ? .dataRendered : .dataPlayedBack
+            player.scheduleBuffer(block.buffer, completionCallbackType: callbackType) { [weak self] _ in
                 Task { @MainActor [weak self] in self?.blockPlayed(epoch: epoch) }
             }
         }

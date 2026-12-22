@@ -290,6 +290,32 @@ final class MeasuredPlaybackTests: XCTestCase {
         controller.stop()
     }
 
+    func testSpeedChangesKeepPitchAndPosition() async throws {
+        let recorder = try OutputRecorder()
+        let engine = recorder.engine
+        let controller = makeController(engine)
+        await controller.play(try tone(200, seconds: 30))
+        controller.seek(to: 10)
+        try await Task.sleep(for: .milliseconds(500))
+        controller.setSpeed(2)
+        let start = engine.currentTime
+        XCTAssertEqual(start, 10.5, accuracy: 0.3)
+        let clock = ContinuousClock.now
+        try await Task.sleep(for: .seconds(2))
+        let elapsed = ContinuousClock.now - clock
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        let advanced = engine.currentTime - start
+        let window = recorder.samples.suffix(24_000)
+        let level = StereoSamples.amplitude(of: 200, in: window, sampleRate: recorder.sampleRate)
+        print("MEASURED speed 2x: \(advanced) s of the song in \(seconds) s, level at the original pitch \(level)")
+        XCTAssertEqual(advanced / seconds, 2, accuracy: 0.15)
+        XCTAssertEqual(level, 0.3, accuracy: 0.05)
+        controller.setSpeed(1)
+        XCTAssertEqual(engine.currentTime, start + advanced, accuracy: 0.2)
+        XCTAssertTrue(engine.isPlaying)
+        controller.stop()
+    }
+
     // MARK: - Endurance
 
     private func memoryInUse() -> Double {
