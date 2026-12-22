@@ -49,9 +49,12 @@ final class OutputRecorder {
         samples += UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))
     }
 
+    var recording: Recording { Recording(samples: samples, sampleRate: sampleRate) }
+
+    /// Stops the output: nothing plays any more after this.
     func stop() -> Recording {
         task?.cancel()
-        return Recording(samples: samples, sampleRate: sampleRate)
+        return recording
     }
 }
 
