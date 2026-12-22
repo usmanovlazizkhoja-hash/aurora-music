@@ -164,7 +164,9 @@ struct SoundSearchView: View {
         silencePlayers()
         recognition.outcome = nil
         openURL(url) { accepted in
-            if !accepted { recognition.outcome = .failed("") }
+            guard !accepted else { return }
+            recognition.hasShortcut = false
+            recognition.outcome = .failed("")
         }
     }
 
