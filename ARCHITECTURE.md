@@ -1,7 +1,7 @@
 # Architecture decisions — initial
 
 1. **Native iOS:** Swift + SwiftUI, because audio-session, background playback and Apple integrations are first-class requirements.
-2. **Offline-first:** the library database and imported files live locally. No account or backend is required for core playback.
+2. **Offline-first:** the library database and imported files live locally. No account or backend is required. The Online tab is an addition that asks public services directly.
 3. **Persistence:** SwiftData for track metadata; audio bytes are stored as files, not blobs in the database.
 4. **Playback:** the app renders its own PCM stream (see Sound engine). `AVAudioPlayer` remains as a fallback the user can choose.
 5. **Pro entitlements:** StoreKit 2 will be isolated behind an entitlement service; purchase state must never be mixed into audio playback logic.
@@ -48,6 +48,16 @@ A pause can outlive the audio graph (interruptions, output changes), so resuming
 Audio that is discarded while it plays (next, seek, pause) fades out on one player node while the new audio starts on another, each with its own volume mixer; new audio that starts inside a track fades in over 256 frames. The engine is paused and the end of the queue reported only 200 ms later, when the effects have played out. The speed unit is part of the graph only at speeds other than 1×: even bypassed it delayed the sound by 75 ms. Crossing 1× therefore rebuilds the graph, which is heard as a short break. A track that becomes unreadable part-way is skipped if another follows; otherwise the error is reported after everything decoded was heard.
 
 The earlier `AudioRenderPipeline` groundwork was removed: it had no seeking, and its settings were fixed when playback started.
+
+## Online playback
+
+`OnlinePlayer` plays streams through `StreamEngine` (`AVPlayerStreamEngine`), apart from `PlayerController`, which plays library files. Both need the audio session, the lock screen and the headphone buttons, so `PlaybackFocus` stands between them and the system: each player gets its own port, activating the session takes the focus, and the player that loses it falls silent. `PlayerController` does not know that the online player exists.
+
+`OnlineBrowser` holds what the Online tab shows. The catalogues (`AudiusCatalog`, `ArchiveCatalog`, `RadioCatalog`, `AppleCatalog`) turn answers into `OnlineTrack`, `OnlineAlbum` and `CatalogSong`; an entry that cannot be read is left out, and a source that fails does not affect the others. All requests go through `HTTPClient`, which tests replace. Requests carry a general program name and nothing about the user.
+
+`OnlineTrack.downloadURL` is set only when the author or the licence permits a copy, and `DownloadManager` ignores songs without it. A download passes through the same import as the user's own files, so it is checked to be audio and compared with the library.
+
+`SongRecognition` opens the Shortcuts app with an x-callback-url and reads the answer from the app's own URL scheme.
 
 ## Sound settings and loudness
 

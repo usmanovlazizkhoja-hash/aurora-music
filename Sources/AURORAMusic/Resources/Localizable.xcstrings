@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ is not responding. Try again later.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не отвечает. Попробуйте позже."
+          }
+        }
+      }
+    },
     "%lld hertz": {
       "localizations": {
         "en": {
@@ -307,12 +317,32 @@
         }
       }
     },
+    "Albums to keep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Альбомы, которые можно сохранить"
+          }
+        }
+      }
+    },
     "All selected tracks are already in your library.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Все выбранные песни уже есть в медиатеке."
+          }
+        }
+      }
+    },
+    "All song names look good": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все названия в порядке"
           }
         }
       }
@@ -387,12 +417,52 @@
         }
       }
     },
+    "Clear": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить"
+          }
+        }
+      }
+    },
     "Close player": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть плеер"
+          }
+        }
+      }
+    },
+    "Come back here and tap the round button. Allow the microphone when asked.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернитесь сюда и нажмите круглую кнопку. Разрешите микрофон, если iPhone спросит."
+          }
+        }
+      }
+    },
+    "Could not open the album": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть альбом"
+          }
+        }
+      }
+    },
+    "Could not play this. Check the internet connection and press play again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось включить. Проверьте интернет и нажмите ещё раз."
           }
         }
       }
@@ -527,6 +597,16 @@
         }
       }
     },
+    "Done, it works": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово, работает"
+          }
+        }
+      }
+    },
     "Electronic": {
       "localizations": {
         "ru": {
@@ -587,12 +667,72 @@
         }
       }
     },
+    "Find a song by its sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти песню по звуку"
+          }
+        }
+      }
+    },
+    "Find music in the Online tab or import your own files in the Library tab.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдите музыку на вкладке «Онлайн» или добавьте свои файлы на вкладке «Медиатека»."
+          }
+        }
+      }
+    },
+    "Find on Spotify": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти в Spotify"
+          }
+        }
+      }
+    },
+    "Find on YouTube": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти на YouTube"
+          }
+        }
+      }
+    },
     "Flat": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Ровно"
+          }
+        }
+      }
+    },
+    "Found earlier": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдено раньше"
+          }
+        }
+      }
+    },
+    "Free songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бесплатные песни"
           }
         }
       }
@@ -607,6 +747,16 @@
         }
       }
     },
+    "How to set up": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как настроить"
+          }
+        }
+      }
+    },
     "If boosted sound becomes distorted, lower the preamp.": {
       "localizations": {
         "ru": {
@@ -617,12 +767,12 @@
         }
       }
     },
-    "Import audio files from the Library tab to get started.": {
+    "If you found a song with Shazam, copy its name or link and paste it here.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавьте музыку на вкладке «Медиатека»."
+            "value": "Если вы нашли песню через Shazam, скопируйте название или ссылку и вставьте сюда."
           }
         }
       }
@@ -707,6 +857,36 @@
         }
       }
     },
+    "License: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лицензия: %@"
+          }
+        }
+      }
+    },
+    "Listen": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слушать звук"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прямой эфир"
+          }
+        }
+      }
+    },
     "Loading…": {
       "localizations": {
         "ru": {
@@ -757,6 +937,16 @@
         }
       }
     },
+    "Music": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Музыка"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "ru": {
@@ -787,6 +977,16 @@
         }
       }
     },
+    "No connection to the source": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет связи с источником"
+          }
+        }
+      }
+    },
     "No favorites yet": {
       "localizations": {
         "ru": {
@@ -813,6 +1013,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пока нет песен"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не найдено"
           }
         }
       }
@@ -887,12 +1097,72 @@
         }
       }
     },
+    "Online": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Онлайн"
+          }
+        }
+      }
+    },
+    "Open Shortcuts": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть «Команды»"
+          }
+        }
+      }
+    },
+    "Open in Apple Music": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в Apple Music"
+          }
+        }
+      }
+    },
+    "Open the Shortcuts app and tap +.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте приложение «Команды» (Shortcuts) и нажмите +."
+          }
+        }
+      }
+    },
+    "Open the source page": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть страницу источника"
+          }
+        }
+      }
+    },
     "Opens the player": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Открывает плеер"
+          }
+        }
+      }
+    },
+    "Or paste a name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Или вставьте название"
           }
         }
       }
@@ -1017,6 +1287,26 @@
         }
       }
     },
+    "Popular stations": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярные станции"
+          }
+        }
+      }
+    },
+    "Popular this week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное за неделю"
+          }
+        }
+      }
+    },
     "Preamp": {
       "localizations": {
         "ru": {
@@ -1053,6 +1343,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тихая музыка"
+          }
+        }
+      }
+    },
+    "Radio": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Радио"
+          }
+        }
+      }
+    },
+    "Radio stations": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Радиостанции"
           }
         }
       }
@@ -1187,12 +1497,62 @@
         }
       }
     },
+    "Save to the library": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить в медиатеку"
+          }
+        }
+      }
+    },
+    "Saved to the library": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранено в медиатеку"
+          }
+        }
+      }
+    },
+    "Saving": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняется"
+          }
+        }
+      }
+    },
+    "Set up once": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте один раз"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Настройки"
+          }
+        }
+      }
+    },
+    "Shortcuts could not listen. Check that the shortcut is named exactly Aurora.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение «Команды» не смогло послушать. Проверьте, что команда называется точно Aurora."
           }
         }
       }
@@ -1277,6 +1637,16 @@
         }
       }
     },
+    "Songs and artists": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песни и артисты"
+          }
+        }
+      }
+    },
     "Songs, artists, albums": {
       "localizations": {
         "ru": {
@@ -1287,12 +1657,12 @@
         }
       }
     },
-    "Sort songs": {
+    "Sort and tidy": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сортировка"
+            "value": "Сортировка и порядок"
           }
         }
       }
@@ -1317,12 +1687,32 @@
         }
       }
     },
+    "Source: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источник: %@"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Скорость"
+          }
+        }
+      }
+    },
+    "Stations": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Станции"
           }
         }
       }
@@ -1337,12 +1727,52 @@
         }
       }
     },
+    "Tap Search Actions, type Shazam and choose Recognize Music.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на поиск действий (Search Actions), введите Shazam и выберите «Распознать музыку» (Recognize Music)."
+          }
+        }
+      }
+    },
+    "Tap and hold the iPhone near the music": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите и поднесите iPhone к музыке"
+          }
+        }
+      }
+    },
     "Tap the heart in the player to keep a song here.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите на сердечко в плеере, и песня появится здесь."
+          }
+        }
+      }
+    },
+    "Tap the name at the top, choose Rename and type Aurora.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на название вверху, выберите «Переименовать» (Rename) и введите Aurora."
+          }
+        }
+      }
+    },
+    "The arrow saves a song to your library. It is shown when the author allows it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стрелка сохраняет песню в медиатеку. Она видна, если автор это разрешил."
           }
         }
       }
@@ -1377,6 +1807,16 @@
         }
       }
     },
+    "The service sent something that is not music.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервис прислал не музыку."
+          }
+        }
+      }
+    },
     "The song and its file will be removed from AURORA.": {
       "localizations": {
         "ru": {
@@ -1387,12 +1827,82 @@
         }
       }
     },
+    "The song was not recognized. Hold the iPhone closer to the sound and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песню не удалось узнать. Поднесите iPhone ближе к звуку и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "The song was not saved": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песня не сохранена"
+          }
+        }
+      }
+    },
+    "There is no internet connection.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет подключения к интернету."
+          }
+        }
+      }
+    },
+    "These songs open in services that have the right to play them.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти песни открываются в сервисах, у которых есть на них права."
+          }
+        }
+      }
+    },
+    "This album has no songs that can be played.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом альбоме нет песен, которые можно включить."
+          }
+        }
+      }
+    },
     "This file could not be opened by the current playback engine. %@": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось открыть этот файл. %@"
+          }
+        }
+      }
+    },
+    "Tidy song names": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порядок в названиях"
+          }
+        }
+      }
+    },
+    "Tidy song names…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привести названия в порядок…"
           }
         }
       }
@@ -1423,6 +1933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Конец песни"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
           }
         }
       }
@@ -1497,6 +2017,36 @@
         }
       }
     },
+    "Well-known songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Известные песни"
+          }
+        }
+      }
+    },
+    "What is playing?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что играет?"
+          }
+        }
+      }
+    },
+    "Whole world": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь мир"
+          }
+        }
+      }
+    },
     "Without crossfade, songs follow each other without a pause. Songs of one album are never crossfaded.": {
       "localizations": {
         "ru": {
@@ -1517,12 +2067,12 @@
         }
       }
     },
-    "Your music stays on this device. AURORA has no account and collects no data.": {
+    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные."
+            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple."
           }
         }
       }

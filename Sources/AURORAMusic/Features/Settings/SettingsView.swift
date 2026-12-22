@@ -41,7 +41,7 @@ struct SettingsView: View {
                 } header: {
                     Text("AURORA")
                 } footer: {
-                    Text("Your music stays on this device. AURORA has no account and collects no data.")
+                    Text("Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple.")
                 }
             }
             .scrollContentBackground(.hidden)

@@ -92,6 +92,14 @@ struct TrackRow: View {
         ) {
             track.toggleFavorite(in: modelContext)
         }
+        if let page = URL(secure: track.sourcePage) {
+            Link(destination: page) { Label("Open the source page", systemImage: "globe") }
+        }
+        if let license = track.license, let address = LicenseLabel.address(license) {
+            Link(destination: address) {
+                Label("License: \(LicenseLabel.name(license))", systemImage: "c.circle")
+            }
+        }
         if let onDelete {
             Divider()
             Button("Delete from Library", systemImage: "trash", role: .destructive, action: onDelete)

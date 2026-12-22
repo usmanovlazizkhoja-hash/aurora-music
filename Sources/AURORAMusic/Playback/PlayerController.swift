@@ -78,6 +78,8 @@ final class PlayerController {
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
     /// Called with the track's id each time a track starts from its beginning.
     @ObservationIgnored var onTrackStarted: (@MainActor (UUID) -> Void)?
+    /// Called when the sleep timer runs out, to stop playback this controller does not own.
+    @ObservationIgnored var onSleepTimerFired: (@MainActor () -> Void)?
     /// The task started by the most recent asynchronous remote command or automatic
     /// advance. Exposed for tests.
     @ObservationIgnored private(set) var lastRemoteCommandTask: Task<Void, Never>?
@@ -498,6 +500,18 @@ final class PlayerController {
         queueDidChange()
     }
 
+    /// Shows a corrected name for a queued track.
+    func updateDetails(title: String, artist: String, for trackID: UUID) {
+        guard let index = queue.firstIndex(where: { $0.id == trackID }) else { return }
+        queue[index].title = title
+        queue[index].artist = artist
+        if currentTrack?.id == trackID {
+            currentTrack = queue[index]
+            publishNowPlaying()
+        }
+        queueDidChange()
+    }
+
     // MARK: - Sleep timer
 
     func startSleepTimer(minutes: Int) {
@@ -529,7 +543,14 @@ final class PlayerController {
 
     private func sleepTimerFired() {
         cancelSleepTimer()
-        // A track that is still loading would otherwise start after the timer fired.
+        onSleepTimerFired?()
+        yieldPlayback()
+    }
+
+    /// Falls silent because something else is about to play. The track stays available
+    /// unless it was still loading.
+    func yieldPlayback() {
+        // A track that is still loading would otherwise start all the same.
         if status == .loading { stop() } else { pause() }
     }
 

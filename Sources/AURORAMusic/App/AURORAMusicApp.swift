@@ -9,6 +9,12 @@ struct AURORAMusicApp: App {
     @State private var audioSettings: AudioSettingsStore
     @State private var loudnessAnalyzer: LoudnessAnalyzer
 
+    @State private var onlinePlayer: OnlinePlayer
+    @State private var onlineBrowser: OnlineBrowser
+    @State private var downloads: DownloadManager
+    @State private var recognition = SongRecognition()
+    @State private var favoriteStations = FavoriteStations()
+
     init() {
         do {
             modelContainer = try ModelContainer(for: Track.self, Playlist.self)
@@ -22,6 +28,9 @@ struct AURORAMusicApp: App {
         _playerController = State(initialValue: dependencies.playerController)
         _audioSettings = State(initialValue: dependencies.audioSettings)
         _loudnessAnalyzer = State(initialValue: dependencies.loudnessAnalyzer)
+        _onlinePlayer = State(initialValue: dependencies.onlinePlayer)
+        _onlineBrowser = State(initialValue: dependencies.onlineBrowser)
+        _downloads = State(initialValue: dependencies.downloads)
     }
 
     var body: some Scene {
@@ -31,6 +40,11 @@ struct AURORAMusicApp: App {
                 .environment(playerController)
                 .environment(audioSettings)
                 .environment(loudnessAnalyzer)
+                .environment(onlinePlayer)
+                .environment(onlineBrowser)
+                .environment(downloads)
+                .environment(recognition)
+                .environment(favoriteStations)
                 .task { await loudnessAnalyzer.analyzeMissing() }
                 .environment(\.libraryStore, libraryStore)
         }

@@ -32,6 +32,7 @@ struct LibraryView: View {
     @State private var isAlertPresented = false
     @State private var searchText = ""
     @State private var trackToDelete: Track?
+    @State private var isTitleCleanupPresented = false
 
     private var filteredTracks: [Track] {
         guard !searchText.isEmpty else { return tracks }
@@ -81,6 +82,9 @@ struct LibraryView: View {
             } message: {
                 Text(alertMessage)
             }
+            .sheet(isPresented: $isTitleCleanupPresented) {
+                TitleCleanupView(suggestions: TitleCleanupView.suggestions(for: tracks))
+            }
             .confirmationDialog(
                 "Delete this song?",
                 isPresented: Binding(get: { trackToDelete != nil }, set: { if !$0 { trackToDelete = nil } }),
@@ -115,10 +119,12 @@ struct LibraryView: View {
                 Picker("Sort songs by", selection: $sortOrder) {
                     ForEach(TrackSortOrder.allCases) { Text($0.title).tag($0) }
                 }
+                Divider()
+                Button("Tidy song names…", systemImage: "wand.and.stars") { isTitleCleanupPresented = true }
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
             }
-            .accessibilityLabel("Sort songs")
+            .accessibilityLabel("Sort and tidy")
         }
         ToolbarItem(placement: .topBarTrailing) {
             if isImporting {

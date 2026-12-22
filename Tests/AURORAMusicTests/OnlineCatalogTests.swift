@@ -1,0 +1,144 @@
+import XCTest
+@testable import AURORAMusic
+
+final class OnlineCatalogTests: XCTestCase {
+    private let client = FakeHTTPClient()
+
+    func testAudiusOffersDownloadsOnlyWhenTheAuthorAllowsThem() async throws {
+        client.answer("tracks/search", """
+        {"data":[
+          {"id":"a1","title":"Open","user":{"name":"Anna"},"duration":125,"permalink":"/anna/open",
+           "artwork":{"150x150":"https://c.example/s.jpg","480x480":"https://c.example/m.jpg","mirrors":["https://x.example"]},
+           "is_streamable":true,"is_downloadable":true,"license":"Attribution CC BY"},
+          {"id":"b2","title":"Listen only","user":{"name":"Boris"},"duration":60,"is_downloadable":false},
+          {"id":"c3","title":"Followers download","user":{"name":"C"},"is_downloadable":true,"is_download_gated":true},
+          {"id":"d4","title":"Paid","user":{"name":"D"},"is_stream_gated":true},
+          {"title":"No identifier"}
+        ]}
+        """)
+        let songs = try await AudiusCatalog(client: client).search("night & day")
+
+        XCTAssertEqual(songs.map(\.title), ["Open", "Listen only", "Followers download"])
+        XCTAssertEqual(songs[0].artworkURL?.absoluteString, "https://c.example/m.jpg")
+        XCTAssertEqual(songs[0].pageURL?.absoluteString, "https://audius.co/anna/open")
+        XCTAssertEqual(songs[0].downloadURL?.path(), "/v1/tracks/a1/download")
+        XCTAssertEqual(songs[0].streamURL.path(), "/v1/tracks/a1/stream")
+        XCTAssertNil(songs[1].downloadURL)
+        XCTAssertNil(songs[2].downloadURL)
+        let request = try XCTUnwrap(client.requests.first?.absoluteString)
+        XCTAssertTrue(request.contains("query=night%20%26%20day"), request)
+    }
+
+    func testArchiveAlbumsNameTheirLicence() async throws {
+        client.answer("advancedsearch", """
+        {"response":{"docs":[
+          {"identifier":"rel-01","title":"First","creator":["One","Two"],"licenseurl":"http://creativecommons.org/licenses/by-nc-sa/3.0/"},
+          {"identifier":"rel-02","title":1984}
+        ]}}
+        """)
+        let albums = try await ArchiveCatalog(client: client).albums(matching: "ambient: (night)")
+
+        XCTAssertEqual(albums.map(\.title), ["First", "1984"])
+        XCTAssertEqual(albums.map(\.artist), ["One, Two", Track.unknownArtist])
+        let query = URLComponents(url: try XCTUnwrap(client.requests.first), resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "q" }?.value
+        XCTAssertEqual(query?.contains("title:(ambient night)"), true, query ?? "")
+        XCTAssertEqual(query?.contains("creativecommons"), true)
+    }
+
+    func testArchiveKeepsTheBestMP3OfEachSongInOrder() async throws {
+        client.answer("metadata/rel-01", """
+        {"files":[
+          {"name":"b two.flac","format":"Flac","source":"original"},
+          {"name":"b two.mp3","format":"VBR MP3","original":"b two.flac","title":"Two","track":"2/2","length":"3:35"},
+          {"name":"b two_64kb.mp3","format":"64Kbps MP3","original":"b two.flac","track":"2"},
+          {"name":"a.mp3","format":"VBR MP3","title":"One","track":1,"length":"61.5"},
+          {"name":"hidden.mp3","format":"VBR MP3","private":"true"},
+          {"name":"cover.jpg","format":"JPEG"}
+        ]}
+        """)
+        let album = OnlineAlbum(id: "rel-01", title: "First", artist: "One", artworkURL: nil, license: nil)
+        let tracks = try await ArchiveCatalog(client: client).tracks(of: album)
+
+        XCTAssertEqual(tracks.map(\.title), ["One", "Two"])
+        XCTAssertEqual(tracks.map(\.duration), [61.5, 215])
+        XCTAssertEqual(tracks[1].downloadURL?.absoluteString, "https://archive.org/download/rel-01/b%20two.mp3")
+        XCTAssertEqual(tracks[1].artist, "One")
+    }
+
+    func testAnAlbumWithoutMusicIsAnError() async {
+        client.answer("metadata", #"{"files":[{"name":"cover.jpg"}]}"#)
+        let album = OnlineAlbum(id: "x", title: "X", artist: "X", artworkURL: nil, license: nil)
+        do {
+            _ = try await ArchiveCatalog(client: client).tracks(of: album)
+            XCTFail("An error was expected")
+        } catch {
+            XCTAssertEqual(error as? OnlineError, .nothingPlayable)
+        }
+    }
+
+    func testRadioSkipsStationsIOSCannotPlayAndTriesTheNextServer() async throws {
+        client.fail("de1.api", .unavailable(service: "de1"))
+        client.answer("de2.api", """
+        [{"stationuuid":"1","name":" Jazz ","url_resolved":"https://r.example/jazz","country":"Uzbekistan","codec":"MP3","bitrate":128},
+         {"stationuuid":"2","name":"Same stream","url_resolved":"https://r.example/jazz","codec":"MP3"},
+         {"stationuuid":"3","name":"Plain http","url_resolved":"http://r.example/a","codec":"MP3"},
+         {"stationuuid":"4","name":"Ogg","url_resolved":"https://r.example/o","codec":"OGG"}]
+        """)
+        let stations = try await RadioCatalog(client: client).stations(named: "jazz", country: "UZ")
+
+        XCTAssertEqual(stations.map(\.title), ["Jazz"])
+        XCTAssertEqual(stations.first?.artist, "Uzbekistan · MP3 128")
+        XCTAssertEqual(stations.first?.isLive, true)
+        XCTAssertEqual(client.requests.last?.absoluteString.contains("countrycode=UZ"), true)
+    }
+
+    func testWithoutInternetRadioDoesNotAskEveryServer() async {
+        client.fail("radio-browser", .noConnection)
+        do {
+            _ = try await RadioCatalog(client: client).stations()
+            XCTFail("An error was expected")
+        } catch {
+            XCTAssertEqual(error as? OnlineError, .noConnection)
+        }
+        XCTAssertEqual(client.requests.count, 1)
+    }
+
+    func testWellKnownSongsLinkToServices() async throws {
+        client.answer("itunes.apple.com", """
+        {"resultCount":1,"results":[{"trackId":7,"trackName":"Song","artistName":"A & B",
+         "artworkUrl100":"https://i.example/a.jpg","trackViewUrl":"https://music.apple.com/us/album/song/7"}]}
+        """)
+        let songs = try await AppleCatalog(client: client).songs(matching: "song")
+        let song = try XCTUnwrap(songs.first)
+        XCTAssertEqual(song.appleMusicURL.host(), "music.apple.com")
+        XCTAssertEqual(song.youTubeURL?.absoluteString, "https://www.youtube.com/results?search_query=A%20%26%20B%20Song")
+        XCTAssertEqual(song.spotifyURL?.host(), "open.spotify.com")
+    }
+
+    @MainActor
+    func testOneBrokenSourceDoesNotHideTheOthers() async {
+        client.answer("api.audius.co", #"{"data":[{"id":"a","title":"T","user":{"name":"U"}}]}"#)
+        client.fail("archive.org", .unavailable(service: "archive.org"))
+        client.answer("itunes.apple.com", #"{"results":[]}"#)
+        let browser = OnlineBrowser(client: client)
+        await browser.loadMusic(matching: "Artist – Title")
+
+        XCTAssertEqual(browser.songs.items.map(\.title), ["T"])
+        guard case .failed = browser.albums else { return XCTFail("The error must be shown") }
+        XCTAssertEqual(browser.famousSongs, .loaded([]))
+        XCTAssertTrue(client.requests.contains { $0.absoluteString.contains("query=Artist%20Title") })
+
+        let count = client.requests.count
+        await browser.loadMusic(matching: "Artist – Title")
+        XCTAssertEqual(client.requests.count, count, "The same search must not be repeated")
+        await browser.loadMusic(matching: "Artist – Title", force: true)
+        XCTAssertGreaterThan(client.requests.count, count)
+    }
+
+    func testLicenceNames() {
+        XCTAssertEqual(LicenseLabel.name("http://creativecommons.org/licenses/by-nc-sa/3.0/"), "CC BY-NC-SA")
+        XCTAssertEqual(LicenseLabel.name("https://creativecommons.org/publicdomain/zero/1.0/"), "Public Domain")
+        XCTAssertNil(LicenseLabel.address("All rights reserved"))
+    }
+}

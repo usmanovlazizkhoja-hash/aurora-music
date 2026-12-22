@@ -1,0 +1,106 @@
+import Foundation
+
+/// Audius, where musicians publish their own songs for free listening. A song can be saved
+/// only if its author allows downloads.
+struct AudiusCatalog: Sendable {
+    private static let base = URL(string: "https://api.audius.co/v1/tracks")
+    /// Audius asks every program to name itself.
+    private static let application = URLQueryItem(name: "app_name", value: "OfflineMusicPlayer")
+
+    let client: any HTTPClient
+
+    func search(_ text: String) async throws -> [OnlineTrack] {
+        try await tracks("search", [URLQueryItem(name: "query", value: text)])
+    }
+
+    func trending() async throws -> [OnlineTrack] {
+        try await tracks("trending", [URLQueryItem(name: "time", value: "week")])
+    }
+
+    private func tracks(_ path: String, _ query: [URLQueryItem]) async throws -> [OnlineTrack] {
+        guard let url = Self.address(path, query) else { return [] }
+        let answer = try await client.json(Answer.self, from: url)
+        return (answer.data?.elements ?? []).compactMap(\.track)
+    }
+
+    private static func address(_ path: String, _ query: [URLQueryItem] = []) -> URL? {
+        base?.appending(path: path).appending(queryItems: query + [application])
+    }
+
+    private struct Answer: Decodable {
+        let data: LossyArray<Song>?
+    }
+
+    private struct Song: Decodable {
+        struct User: Decodable { let name: String }
+        struct Access: Decodable { let stream: Bool?; let download: Bool? }
+
+        let id: String
+        let title: String
+        let user: User
+        let duration: Double?
+        let artwork: [String: String]?
+        let permalink: String?
+        let license: String?
+        let isStreamable: Bool?
+        let isDownloadable: Bool?
+        let isStreamGated: Bool?
+        let isDownloadGated: Bool?
+        let isDelete: Bool?
+        let access: Access?
+
+        enum CodingKeys: String, CodingKey {
+            case id, title, user, duration, permalink, license, access
+            case artwork
+            case isStreamable = "is_streamable"
+            case isDownloadable = "is_downloadable"
+            case isStreamGated = "is_stream_gated"
+            case isDownloadGated = "is_download_gated"
+            case isDelete = "is_delete"
+        }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            id = try values.decode(String.self, forKey: .id)
+            title = try values.decode(String.self, forKey: .title)
+            user = try values.decode(User.self, forKey: .user)
+            // The rest is optional: a surprise in it must not hide the song.
+            duration = try? values.decode(Double.self, forKey: .duration)
+            let covers = try? values.decode([String: CoverValue].self, forKey: .artwork)
+            artwork = covers?.compactMapValues(\.address)
+            permalink = try? values.decode(String.self, forKey: .permalink)
+            license = try? values.decode(String.self, forKey: .license)
+            isStreamable = try? values.decode(Bool.self, forKey: .isStreamable)
+            isDownloadable = try? values.decode(Bool.self, forKey: .isDownloadable)
+            isStreamGated = try? values.decode(Bool.self, forKey: .isStreamGated)
+            isDownloadGated = try? values.decode(Bool.self, forKey: .isDownloadGated)
+            isDelete = try? values.decode(Bool.self, forKey: .isDelete)
+            access = try? values.decode(Access.self, forKey: .access)
+        }
+
+        /// `artwork` mixes addresses with a list of mirrors.
+        private struct CoverValue: Decodable {
+            let address: String?
+            init(from decoder: Decoder) { address = try? decoder.singleValueContainer().decode(String.self) }
+        }
+
+        /// `nil` for songs that are deleted, paid or limited to followers.
+        var track: OnlineTrack? {
+            guard isStreamable != false, isStreamGated != true, isDelete != true, access?.stream != false,
+                  let stream = AudiusCatalog.address("\(id)/stream") else { return nil }
+            let mayDownload = isDownloadable == true && isDownloadGated != true && access?.download != false
+            return OnlineTrack(
+                id: "audius:\(id)",
+                source: .audius,
+                title: title,
+                artist: user.name,
+                duration: duration ?? 0,
+                artworkURL: URL(secure: artwork?["480x480"] ?? artwork?["1000x1000"] ?? artwork?["150x150"]),
+                streamURL: stream,
+                downloadURL: mayDownload ? AudiusCatalog.address("\(id)/download") : nil,
+                pageURL: permalink.flatMap { URL(string: "https://audius.co")?.appending(path: $0) },
+                license: license
+            )
+        }
+    }
+}

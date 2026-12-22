@@ -35,6 +35,21 @@ Native SwiftUI starter for iPhone and iPad. The repository can be edited on Wind
 - XcodeGen project specification (`project.yml`)
 - App icon
 
+## Online
+The Online tab needs the internet; everything else works without it. There is no AURORA server: the app asks these services directly.
+
+| Source | Used for | Saving to the library |
+|---|---|---|
+| [Audius](https://audius.co) | Songs musicians publish themselves | Only songs whose author allows downloads |
+| [Internet Archive, netlabels](https://archive.org/details/netlabels) | Albums that name a Creative Commons licence | Yes |
+| [Radio Browser](https://www.radio-browser.info) | Radio stations (https streams only) | No |
+| Apple's search | Names and links of well-known songs, opened in Apple Music, YouTube or Spotify | No, and AURORA does not play them |
+
+- The source page and licence of a saved song are kept with it and shown in its menu.
+- The equalizer, crossfade, speed and volume levelling apply to saved songs, not to streams.
+- **Search by sound** runs a shortcut named `Aurora` that the user makes once from the "Recognize Music" action of the Shortcuts app. Shortcuts returns the text to `auroramusic://recognized`. ShazamKit is not used: its entitlement cannot be relied on when the app is signed with a free Apple ID.
+- **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)". The user confirms them; the files are not changed.
+
 ## Sound engine
 `AudioGraphEngine` plays the library. `TrackRenderer` decodes tracks into one continuous stereo PCM stream away from the main actor, so consecutive tracks are joined on the sample or overlapped for a crossfade. `EffectsChain` then applies speed, a ten-band equalizer with preamp, a peak limiter and balance. `LoudnessAnalyzer` measures each song once (ITU-R BS.1770) so that songs play at a similar volume.
 
@@ -94,7 +109,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.2.1`, `CFBundleVersion` is `3`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.3.0`, `CFBundleVersion` is `4`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -102,8 +117,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.2.1` | `MARKETING_VERSION` |
-| Build number | `3` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.3.0` | `MARKETING_VERSION` |
+| Build number | `4` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

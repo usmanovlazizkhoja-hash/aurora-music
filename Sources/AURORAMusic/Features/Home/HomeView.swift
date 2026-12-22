@@ -29,7 +29,7 @@ struct HomeView: View {
                         ContentUnavailableView(
                             "Your library is waiting",
                             systemImage: "music.note",
-                            description: Text("Import audio files from the Library tab to get started.")
+                            description: Text("Find music in the Online tab or import your own files in the Library tab.")
                         )
                         .frame(minHeight: 300)
                     } else {
