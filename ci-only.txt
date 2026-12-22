@@ -1,1 +1,1 @@
--only-testing:AURORAMusicTests/MeasuredPlaybackTests
+-only-testing:AURORAMusicTests/MeasuredPlaybackTests/testCrossfadeWithShuffle -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testRenderedCrossfadesAreSmoothInEveryOrder -only-testing:AURORAMusicTests/MeasuredPlaybackTests/testSwitchingSeekingAndPausingDoNotClick -test-iterations 10
