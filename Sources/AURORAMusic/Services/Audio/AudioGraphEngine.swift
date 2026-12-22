@@ -102,7 +102,11 @@ final class AudioGraphEngine: PlaybackEngine {
     /// takes about 25 ms plus one output buffer. Stopping earlier would cut the sound off.
     private static let fadeOutTime: Duration = .milliseconds(200)
 
-    init() {
+    /// Runs on each new `AVAudioEngine` before it is used. Tests switch it to manual rendering.
+    private let prepareEngine: ((AVAudioEngine) -> Void)?
+
+    init(prepareEngine: ((AVAudioEngine) -> Void)? = nil) {
+        self.prepareEngine = prepareEngine
         buildGraph()
     }
 
@@ -245,6 +249,7 @@ final class AudioGraphEngine: PlaybackEngine {
     private func buildGraph() {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         engine = AVAudioEngine()
+        prepareEngine?(engine)
         voice = Voice()
         retiredVoice = Voice()
         voiceMixer = AVAudioMixerNode()

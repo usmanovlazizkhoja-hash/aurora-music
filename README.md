@@ -58,7 +58,7 @@ Settings > Simple player switches to the previous `AVAudioPlayerEngine` after a 
 - WavPack, APE, Ogg and CUE sheets are not supported.
 - Do not describe the app as bit-perfect or Hi-Res: the audio passes through the effects chain and the system mixer, and the output of a physical device has not been measured.
 
-`MeasuredPlaybackTests` records the engine's output in the Simulator and measures gaps, clicks, crossfade length, position and memory. The output of a physical device has not been measured.
+`MeasuredPlaybackTests` records what the engine outputs, sample by sample, and measures gaps, clicks, crossfade length, position and memory. The output of a physical device has not been measured.
 
 ## Requirements on Mac
 - **Xcode 16 or later.** The code relies on the iOS 18 SDK annotation that makes SwiftUI `View` main-actor isolated (views call `@MainActor` services). Older Xcode versions are not supported.
