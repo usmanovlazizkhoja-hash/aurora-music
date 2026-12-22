@@ -2,56 +2,56 @@ import AVFoundation
 import XCTest
 @testable import AURORAMusic
 
-/// Records what `AudioGraphEngine` sends to the device, after every effect.
+/// Plays `AudioGraphEngine` at normal speed without an audio device and keeps every sample
+/// it outputs. Unlike a tap on the device output, this neither loses samples when the
+/// engine pauses nor records dropouts of an overloaded test machine.
 @MainActor
 final class OutputRecorder {
-    /// `@unchecked Sendable`: every access holds the lock.
-    private final class Storage: @unchecked Sendable {
-        private let lock = NSLock()
-        private var samples: [Float] = []
-        private var rate = 0.0
+    let engine: AudioGraphEngine
+    let sampleRate = 48_000.0
+    private(set) var samples: [Float] = []
+    private var task: Task<Void, Never>?
+    private static let slice: AVAudioFrameCount = 512
 
-        func append(_ buffer: AVAudioPCMBuffer) {
-            guard let data = buffer.floatChannelData else { return }
-            lock.lock()
-            defer { lock.unlock() }
-            rate = buffer.format.sampleRate
-            samples += UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))
+    init() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+        engine = AudioGraphEngine { engine in
+            do {
+                try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: Self.slice)
+            } catch {
+                XCTFail("Manual rendering is unavailable: \(error)")
+            }
         }
-
-        /// Known once audio arrived: the output rate can change when the engine starts.
-        var sampleRate: Double {
-            lock.lock()
-            defer { lock.unlock() }
-            return rate
-        }
-
-        var all: [Float] {
-            lock.lock()
-            defer { lock.unlock() }
-            return samples
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: Self.slice))
+        task = Task { [weak self] in
+            let start = ContinuousClock.now
+            var rendered = 0.0
+            while !Task.isCancelled {
+                guard let self else { return }
+                let elapsed = ContinuousClock.now - start
+                let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+                while rendered < seconds {
+                    self.renderSlice(into: buffer)
+                    rendered += Double(Self.slice) / self.sampleRate
+                    // Lets the engine schedule more audio if the machine fell behind.
+                    await Task.yield()
+                }
+                try? await Task.sleep(for: .milliseconds(4))
+            }
         }
     }
 
-    private let storage = Storage()
-    private let node: AVAudioNode
-
-    /// Call after the first track was loaded: the output format is known only then.
-    init(_ engine: AudioGraphEngine) {
-        node = engine.engine.mainMixerNode
-        node.installTap(onBus: 0, bufferSize: 4_096, format: nil, block: Self.block(for: storage))
+    private func renderSlice(into buffer: AVAudioPCMBuffer) {
+        // A paused engine outputs nothing.
+        guard engine.engine.isRunning,
+              (try? engine.engine.renderOffline(Self.slice, to: buffer)) == .success,
+              let data = buffer.floatChannelData else { return }
+        samples += UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))
     }
-
-    /// Made outside the main actor, because the tap runs on an audio thread.
-    private nonisolated static func block(for storage: Storage) -> AVAudioNodeTapBlock {
-        { buffer, _ in storage.append(buffer) }
-    }
-
-    var samples: [Float] { storage.all }
 
     func stop() -> Recording {
-        node.removeTap(onBus: 0)
-        return Recording(samples: storage.all, sampleRate: storage.sampleRate)
+        task?.cancel()
+        return Recording(samples: samples, sampleRate: sampleRate)
     }
 }
 
