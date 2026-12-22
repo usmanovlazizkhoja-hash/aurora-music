@@ -3,12 +3,12 @@
 1. **Native iOS:** Swift + SwiftUI, because audio-session, background playback and Apple integrations are first-class requirements.
 2. **Offline-first:** the library database and imported files live locally. No account or backend is required for core playback.
 3. **Persistence:** SwiftData for track metadata; audio bytes are stored as files, not blobs in the database.
-4. **Playback foundation:** AVAudioPlayer is used only for the first vertical slice. A dedicated decoder/PCM pipeline is required before claiming broad FLAC/Hi-Res/bit-perfect support.
+4. **Playback:** the app renders its own PCM stream (see Sound engine). `AVAudioPlayer` remains as a fallback the user can choose.
 5. **Pro entitlements:** StoreKit 2 will be isolated behind an entitlement service; purchase state must never be mixed into audio playback logic.
 6. **Platform constraint:** source can be authored on Windows, but Xcode builds, simulator testing, signing and App Store submission require macOS.
 7. **Project generation:** `project.yml` (XcodeGen) is the single source of truth for targets, build settings and Info.plist properties. The `.xcodeproj` and the generated Info.plist are build artefacts and are not committed.
 8. **Concurrency:** strict concurrency checking is `complete` (warnings in Swift 5 mode). Services that touch UI-observed state or `AVAudioSession` are `@MainActor`; heavier work must move off the main actor explicitly rather than by accident.
-9. **Playback layering:** `PlayerController` (`@MainActor @Observable`) is the only UI-facing playback state and the single coordinator of six injected dependencies: `PlaybackEngine` (decoding/output of one item), `AudioSessionControlling`, `AudioSessionEventSource` (interruptions, route changes, media-services resets) and `NowPlayingInfoPublishing` / `RemoteCommandRegistering` (lock screen and remote commands), and `PlaybackQueuePersisting` (versioned local queue snapshot). Protocols live in `Playback/`; AVFoundation/MediaPlayer implementations live in `Services/`. The engine receives immutable `PlayableTrack` snapshots, never SwiftData models. `AVAudioPlayerEngine` is the first engine; an AVAudioEngine-based engine will implement the same protocol.
+9. **Playback layering:** `PlayerController` (`@MainActor @Observable`) is the only UI-facing playback state and the single coordinator of six injected dependencies: `PlaybackEngine` (decoding and output), `AudioSessionControlling`, `AudioSessionEventSource` (interruptions, route changes, media-services resets) and `NowPlayingInfoPublishing` / `RemoteCommandRegistering` (lock screen and remote commands), and `PlaybackQueuePersisting` (versioned local queue snapshot). Protocols live in `Playback/`; AVFoundation/MediaPlayer implementations live in `Services/`. The engine receives immutable `PlayableTrack` snapshots, never SwiftData models. `AudioGraphEngine` is the default engine and `AVAudioPlayerEngine` the fallback.
 10. **Composition root:** `AppDependencies.live()` is the only place concrete services are created. Views receive `PlayerController` and `LibraryStore` through the SwiftUI environment; there are no global singletons.
 
 
@@ -32,25 +32,24 @@ Library track deletion is coordinated by `LibraryStore`: the SwiftData record is
 
 `PlaybackQueuePersisting` is a narrow storage boundary. The current `UserDefaultsPlaybackQueuePersistence` implementation stores a versioned Codable snapshot containing track metadata and file URLs, current track identity, queue position, shuffle/repeat settings and the last saved playback position. Audio bytes are never copied into preferences. File URLs are resolved again by name inside the current music folder on launch, because iOS may move the app container on update. On launch, stale file entries are discarded; a valid current item is restored in a paused state and reloaded by the engine only when the user resumes. This is intentionally a metadata snapshot, not cloud sync or a guarantee that an externally moved file can be recovered.
 
-## Future audio-rendering pipeline
+## Sound engine
 
-Do not replace `AVAudioPlayerEngine` in-place with an increasingly complex implementation. Keep `PlaybackEngine` as the transport-facing boundary and introduce separate decoder, PCM render graph and output-device responsibilities when the AVAudioEngine stage begins. Gapless scheduling, crossfade and DSP must be implemented against decoded PCM buffers and measured on real devices; the current AVAudioPlayer implementation does not provide those guarantees.
+`PlaybackEngine` stays the transport boundary. `AudioGraphEngine` implements it with separate responsibilities:
 
+- `PCMFileReader` decodes one file and converts it to stereo Float32 at the stream's sample rate.
+- `TrackRenderer` (an actor) turns the current and the next track into one stream of blocks. Gapless joins, equal-power crossfades and per-track loudness gain happen here, on samples. The stream keeps the sample rate of the track it was loaded with; following tracks are resampled to it.
+- `EffectsChain` holds the nodes for speed, equalizer, limiter and balance. Tests render it offline.
+- `AudioGraphEngine` keeps about two seconds scheduled and maps the played frame count to a track and position. Every seek, resume or queue change that affects scheduled audio starts a new epoch; callbacks from older epochs are ignored.
 
-## PCM rendering foundation
+`PlayerController` decides what comes next and announces it with `setUpcoming(_:)` after every change of queue, shuffle, repeat or sleep timer. When the new track becomes audible, the engine sends `.advanced(to:)` and the controller follows without loading. A random choice is kept from announcement to playback. An engine that ignores `setUpcoming(_:)` still works: it sends `.finished` and the controller loads the next track.
 
-The audio-rendering stage now has a separate PCM boundary. `AudioDecoding` emits bounded planar Float32 `PCMBuffer` chunks; `AudioBufferProcessing` transforms each block away from the main actor; `AudioOutputRendering` schedules PCM into an output graph. `AudioRenderPipeline` coordinates these responsibilities without making the UI-facing `PlayerController` aware of decoder or render-graph details.
+A pause can outlive the audio graph (interruptions, output changes), so resuming always renders again from the paused position. A crossfade that was paused resumes with the incoming track only.
 
-`AVAudioFilePCMDecoder` is the first system-codec adapter and `AVAudioEnginePCMOutput` is the first AVAudioEngine render sink. A stateful `BiquadAudioBufferProcessor` now applies preamp and parametric EQ in the PCM domain using Direct Form II Transposed biquads. Its filter state persists across PCM blocks, preventing each decoder chunk from restarting the filters. The output sink owns device rendering and stereo balance only, so preamp/EQ are not applied twice. PCM scheduling has a four-buffer in-flight limit: when the render graph is full, the producer suspends until AVAudioPlayerNode reports that a queued buffer has actually played back. The pipeline has an explicit draining phase and does not report completion merely because decoding reached end-of-file; it waits for scheduled output to finish. Stop and format changes invalidate the scheduling generation and release suspended producers and drain waiters, preventing stale blocks from entering a new render session. This is bounded render-queue backpressure, not a complete end-to-end memory or latency guarantee.
+The earlier `AudioRenderPipeline` groundwork was removed: it had no seeking, and its settings were fixed when playback started.
 
-This foundation is not yet the app's active `PlaybackEngine`: the existing `AVAudioPlayerEngine` remains the production composition until the new path has been integrated with transport events, interruption handling, real-device tests and format verification. The Biquad processor has focused tests for preamp gain, flat response and filter-state continuity across block boundaries. Crossfade, stereo-width processing, gapless scheduling and decoder format coverage remain unimplemented.
+## Sound settings and loudness
 
-
-## Audio DSP preference persistence
-
-`AudioDSPSettingsPersisting` is a dedicated storage boundary for preamp, stereo balance and equalizer configuration. `UserDefaultsAudioDSPSettingsPersistence` stores a versioned Codable snapshot independently from playback queue state. Missing, corrupted or unknown-version snapshots resolve to neutral settings, so preference corruption cannot block application startup. Five focused tests cover defaults, round-trip persistence, corrupted data, schema-version rejection and reset. This storage service is not yet connected to a Settings screen or the active transport engine.
-
-The render output applies bounded backpressure through an asynchronous scheduling contract. At most four PCM buffers may be in flight; additional decoded blocks wait for a playback-completion callback before being submitted. End-of-stream enters a draining phase and waits until all scheduled audio has played, rather than treating decoder completion as audible completion. A generation token invalidates old callbacks, pending submissions and drain waiters after stop or output-format replacement. This behaviour has passed platform-independent pipeline tests and syntax parsing, but still requires an iOS/AVFoundation build and device-level stress testing.
+`AudioSettingsStore` saves `AudioSettings` and passes each change to the controller. Missing or out-of-range saved values fall back to defaults or are clamped. `LoudnessAnalyzer` measures songs one at a time at launch and after an import, and stores loudness and peak in `Track`. The gain aims at -14 LUFS and never lifts the loudest sample above full scale. A song that is already playing keeps its volume when its measurement arrives.
 
 
 ## Shuffle navigation semantics

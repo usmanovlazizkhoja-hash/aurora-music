@@ -14,6 +14,7 @@ struct EqualizerView: View {
 
             Section {
                 presets
+                    .listRowSeparator(.hidden)
                 HStack(spacing: 0) {
                     ForEach(AudioSettings.bandFrequencies.indices, id: \.self) { index in
                         BandSlider(

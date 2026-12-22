@@ -96,7 +96,10 @@ final class AudioGraphEngine: PlaybackEngine {
         }.value
         guard token == loadToken else { throw CancellationError() }
 
-        connect(format: renderer.format)
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: renderer.sampleRate, channels: 2) else {
+            throw PlaybackError.playbackStartFailed
+        }
+        connect(format: format)
         self.renderer = renderer
         segment = Segment(track: track, duration: renderer.firstTrackDuration, streamStart: 0, trackStart: 0)
         restartStream(at: 0)

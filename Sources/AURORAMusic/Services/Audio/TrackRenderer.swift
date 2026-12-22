@@ -31,11 +31,13 @@ actor TrackRenderer {
         var remainingFrames: Int64 { max(reader.totalFrames - reader.position, 0) }
     }
 
-    nonisolated let format: AVAudioFormat
+    /// The stream is always stereo Float32 at this rate.
+    nonisolated let sampleRate: Double
     nonisolated let firstTrackDuration: TimeInterval
 
     static let blockFrames = 8_192
 
+    private let format: AVAudioFormat
     private var current: Source
     private var next: Source?
     /// The outgoing track of a crossfade in progress, with the fade's position and length.
@@ -51,6 +53,7 @@ actor TrackRenderer {
             sampleRate: PCMFileReader.preferredSampleRate(for: track.fileURL)
         )
         format = reader.format
+        sampleRate = reader.format.sampleRate
         firstTrackDuration = reader.duration
         current = Source(track: track, reader: reader)
     }
