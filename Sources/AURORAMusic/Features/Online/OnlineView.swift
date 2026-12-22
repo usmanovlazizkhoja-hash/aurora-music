@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Music and radio from the internet, and the search by sound.
 struct OnlineView: View {
+    /// Set by other screens to begin a search here; cleared once it has begun.
+    @Binding var requestedSearch: SearchWay?
+
     private enum Section: Hashable { case music, radio }
 
     @Environment(OnlineBrowser.self) private var browser
@@ -10,12 +13,15 @@ struct OnlineView: View {
     @State private var searchText = ""
     @State private var country: String?
     @State private var isSoundSearchPresented = false
+    @State private var isSearchFieldActive = false
+    @AppStorage("aurora.online.only-savable") private var onlySavable = false
 
     /// Restarts loading when it changes; `retry` repeats a failed request.
     private struct Request: Equatable {
         let section: Section
         let text: String
         let country: String?
+        let onlySavable: Bool
         let retry: Int
     }
 
@@ -23,12 +29,16 @@ struct OnlineView: View {
     @State private var handledRetry = 0
 
     private var request: Request {
-        Request(section: section, text: searchText, country: country, retry: retry)
+        Request(section: section, text: searchText, country: country, onlySavable: onlySavable, retry: retry)
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                SearchWays(
+                    onSound: { isSoundSearchPresented = true },
+                    onName: { section = .music; isSearchFieldActive = true }
+                )
                 Picker("Show", selection: $section) {
                     Text("Music").tag(Section.music)
                     Text("Radio").tag(Section.radio)
@@ -37,7 +47,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(isSearching: !searchText.isEmpty) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, onlySavable: $onlySavable) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -47,21 +57,22 @@ struct OnlineView: View {
             .navigationDestination(for: OnlineAlbum.self) { OnlineAlbumView(album: $0) }
             .searchable(
                 text: $searchText,
+                isPresented: $isSearchFieldActive,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: section == .music ? "Songs and artists" : "Radio stations"
+                prompt: section == .music ? "Song or artist" : "Radio stations"
             )
             .autocorrectionDisabled()
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { isSoundSearchPresented = true } label: {
-                        Image(systemName: "waveform.badge.magnifyingglass").font(.title3)
-                    }
-                    .accessibilityLabel("Find a song by its sound")
-                }
-            }
         }
         .task(id: request) { await load() }
         .sheet(isPresented: $isSoundSearchPresented) { SoundSearchView() }
+        .onChange(of: requestedSearch, initial: true) { _, way in
+            guard let way else { return }
+            requestedSearch = nil
+            switch way {
+            case .sound: isSoundSearchPresented = true
+            case .name: section = .music; isSearchFieldActive = true
+            }
+        }
         .onChange(of: recognition.outcome, initial: true) { _, outcome in
             switch outcome {
             case let .found(song):
@@ -87,36 +98,80 @@ struct OnlineView: View {
             guard !Task.isCancelled else { return }
         }
         switch section {
-        case .music: await browser.loadMusic(matching: searchText, force: force)
+        case .music: await browser.loadMusic(matching: searchText, savable: onlySavable, force: force)
         case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
         }
     }
 }
 
+enum SearchWay: Hashable { case sound, name }
+
+/// The two ways to find a song, side by side. Both lead to the same results.
+struct SearchWays: View {
+    let onSound: () -> Void
+    let onName: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            button("By sound", symbol: "waveform", action: onSound)
+                .background(
+                    LinearGradient(colors: [AuroraTheme.violet, AuroraTheme.blue], startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+                .accessibilityLabel("Find a song by its sound")
+            button("By name", symbol: "magnifyingglass", action: onName)
+                .background(AuroraTheme.elevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityLabel("Find a song by its name")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+    }
+
+    private func button(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
-    let isSearching: Bool
+    let searchText: String
+    @Binding var onlySavable: Bool
     let onRetry: () -> Void
+
+    private var isSearching: Bool { !searchText.isEmpty }
 
     var body: some View {
         List {
-            Section {
-                ContentRows(content: browser.songs, onRetry: onRetry) { song, songs in
-                    OnlineTrackRow(track: song, queue: songs)
-                }
-            } header: {
-                SectionTitle(isSearching ? "Free songs" : "Popular this week")
-            }
             if isSearching {
                 Section {
                     ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
                         CatalogSongRow(song: song)
                     }
+                    SearchElsewhereRow(text: OnlineBrowser.query(searchText))
+                        .listRowBackground(Color.clear)
                 } header: {
                     SectionTitle("Well-known songs")
                 } footer: {
                     Text("These songs open in services that have the right to play them.")
                 }
+            }
+            Section {
+                Toggle("Only songs I can save", isOn: $onlySavable)
+                    .listRowBackground(Color.clear)
+                ContentRows(content: browser.songs, onRetry: onRetry) { song, songs in
+                    OnlineTrackRow(track: song, queue: songs)
+                }
+            } header: {
+                SectionTitle(isSearching ? "Play here for free" : "Popular and free")
             }
             Section {
                 ContentRows(content: browser.albums, onRetry: onRetry) { album, _ in

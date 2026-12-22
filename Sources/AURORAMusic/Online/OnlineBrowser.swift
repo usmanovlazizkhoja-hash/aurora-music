@@ -26,8 +26,13 @@ final class OnlineBrowser {
     @ObservationIgnored private let radio: RadioCatalog
     @ObservationIgnored private let apple: AppleCatalog
     /// The request whose results are shown or awaited; `nil` before the first one.
-    @ObservationIgnored private var musicRequest: String?
+    @ObservationIgnored private var musicRequest: MusicRequest?
     @ObservationIgnored private var radioRequest: [String?]?
+
+    private struct MusicRequest: Equatable {
+        let text: String
+        let savable: Bool
+    }
 
     init(client: any HTTPClient) {
         audius = AudiusCatalog(client: client)
@@ -38,24 +43,25 @@ final class OnlineBrowser {
 
     /// Searches for `text`, or loads suggestions when it is empty. Repeating a request that
     /// has succeeded does nothing unless `force` is set.
-    func loadMusic(matching text: String, force: Bool = false) async {
+    func loadMusic(matching text: String, savable: Bool = false, force: Bool = false) async {
         let text = Self.query(text)
-        if !force && musicRequest == text { return }
-        musicRequest = text
+        let request = MusicRequest(text: text, savable: savable)
+        if !force && musicRequest == request { return }
+        musicRequest = request
         songs = .loading
         albums = .loading
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         async let songs = Self.content { [audius] in
-            try await text.isEmpty ? audius.trending() : audius.search(text)
+            try await text.isEmpty ? audius.trending(savable: savable) : audius.search(text, savable: savable)
         }
         async let albums = Self.content { [archive] in try await archive.albums(matching: text) }
         async let famous = Self.content { [apple] in
             text.isEmpty ? [] : try await apple.songs(matching: text)
         }
-        show(await songs, in: \.songs, for: text)
-        show(await albums, in: \.albums, for: text)
-        show(await famous, in: \.famousSongs, for: text)
+        show(await songs, in: \.songs, for: request)
+        show(await albums, in: \.albums, for: request)
+        show(await famous, in: \.famousSongs, for: request)
     }
 
     func loadStations(named name: String, country: String?, force: Bool = false) async {
@@ -76,7 +82,7 @@ final class OnlineBrowser {
     private func show<Item>(
         _ content: Content<Item>?,
         in target: ReferenceWritableKeyPath<OnlineBrowser, Content<Item>>,
-        for request: String
+        for request: MusicRequest
     ) {
         // A newer search has started in the meantime.
         guard musicRequest == request else { return }

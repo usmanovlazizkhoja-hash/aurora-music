@@ -41,6 +41,9 @@ targets:
         CFBundleLocalizations: [en, ru]
         UIBackgroundModes:
           - audio
+        # Many radio stations have no https address. Applies to audio and video streams only.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsForMedia: true
         # Shortcuts returns the name of a recognised song to this address.
         CFBundleURLTypes:
           - CFBundleURLName: io.github.usmanovlazizkhoja-hash.auroramusic

@@ -160,10 +160,10 @@ struct CatalogSongRow: View {
     var body: some View {
         Menu {
             Button("Open in Apple Music", systemImage: "music.note") { openURL(song.appleMusicURL) }
-            if let url = song.youTubeURL {
+            if let url = ServiceLinks.youTube(song.searchText) {
                 Button("Find on YouTube", systemImage: "play.rectangle") { openURL(url) }
             }
-            if let url = song.spotifyURL {
+            if let url = ServiceLinks.spotify(song.searchText) {
                 Button("Find on Spotify", systemImage: "magnifyingglass") { openURL(url) }
             }
         } label: {
@@ -182,5 +182,37 @@ struct CatalogSongRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Looks for the same words in other services, also when Apple's catalogue has no match.
+struct SearchElsewhereRow: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            link("YouTube", to: ServiceLinks.youTube(text))
+            link("Apple Music", to: ServiceLinks.appleMusic(text))
+            link("Spotify", to: ServiceLinks.spotify(text))
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func link(_ name: String, to url: URL?) -> some View {
+        if let url {
+            Link(destination: url) {
+                Text(verbatim: name)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .padding(.horizontal, 6)
+                    .background(AuroraTheme.elevated, in: Capsule())
+            }
+            // Without a style of its own, a tap anywhere in the row would open every link.
+            .buttonStyle(.borderless)
+        }
     }
 }

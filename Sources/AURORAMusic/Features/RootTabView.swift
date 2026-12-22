@@ -8,6 +8,7 @@ struct RootTabView: View {
     @State private var isPlayerPresented = false
     @State private var isOnlinePlayerPresented = false
     @State private var tab = Tab.home
+    @State private var requestedSearch: SearchWay?
 
     private enum Tab: Hashable {
         case home, online, library, playlists, settings
@@ -15,10 +16,13 @@ struct RootTabView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            withMiniPlayer(HomeView())
+            withMiniPlayer(HomeView { way in
+                requestedSearch = way
+                tab = .online
+            })
                 .tabItem { Label("Home", systemImage: "sparkles") }
                 .tag(Tab.home)
-            withMiniPlayer(OnlineView())
+            withMiniPlayer(OnlineView(requestedSearch: $requestedSearch))
                 .tabItem { Label("Online", systemImage: "globe") }
                 .tag(Tab.online)
             withMiniPlayer(LibraryView())

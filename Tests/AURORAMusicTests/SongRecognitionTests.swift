@@ -23,6 +23,12 @@ final class SongRecognitionTests: XCTestCase {
         XCTAssertEqual(schemes, [SongRecognition.scheme])
     }
 
+    /// Plain http is allowed for radio streams and nothing else.
+    func testInsecureAddressesAreAllowedForMediaOnly() throws {
+        let rules = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any])
+        XCTAssertEqual(rules as? [String: Bool], ["NSAllowsArbitraryLoadsForMedia": true])
+    }
+
     func testAnswersOfShortcuts() throws {
         let recognition = try makeRecognition()
         XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://recognized?result=Cadillac%0AMORGENSHTERN"))))

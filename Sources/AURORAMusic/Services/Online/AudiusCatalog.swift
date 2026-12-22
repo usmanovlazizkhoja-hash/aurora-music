@@ -9,12 +9,20 @@ struct AudiusCatalog: Sendable {
 
     let client: any HTTPClient
 
-    func search(_ text: String) async throws -> [OnlineTrack] {
-        try await tracks("search", [URLQueryItem(name: "query", value: text)])
+    /// - Parameter savable: Returns only songs whose author allows downloads. The service also
+    ///   counts paid downloads, so its answer is narrowed here.
+    func search(_ text: String, savable: Bool = false) async throws -> [OnlineTrack] {
+        var query = [URLQueryItem(name: "query", value: text), URLQueryItem(name: "limit", value: savable ? "100" : "30")]
+        if savable { query.append(URLQueryItem(name: "has_downloads", value: "true")) }
+        let found = try await tracks("search", query)
+        return savable ? found.filter { $0.downloadURL != nil } : found
     }
 
-    func trending() async throws -> [OnlineTrack] {
-        try await tracks("trending", [URLQueryItem(name: "time", value: "week")])
+    func trending(savable: Bool = false) async throws -> [OnlineTrack] {
+        // About one popular song in ten can be saved, and "allTime" has the most of them.
+        let query = savable ? ["time": "allTime", "limit": "100"] : ["time": "week", "limit": "30"]
+        let found = try await tracks("trending", query.map { URLQueryItem(name: $0.key, value: $0.value) })
+        return savable ? found.filter { $0.downloadURL != nil } : found
     }
 
     private func tracks(_ path: String, _ query: [URLQueryItem]) async throws -> [OnlineTrack] {
@@ -97,7 +105,9 @@ struct AudiusCatalog: Sendable {
                 duration: duration ?? 0,
                 artworkURL: URL(secure: artwork?["480x480"] ?? artwork?["1000x1000"] ?? artwork?["150x150"]),
                 streamURL: stream,
-                downloadURL: mayDownload ? AudiusCatalog.address("\(id)/download") : nil,
+                // The MP3 that is also played. The "download" address often gives a WAV file
+                // ten times as large.
+                downloadURL: mayDownload ? stream : nil,
                 pageURL: permalink.flatMap { URL(string: "https://audius.co")?.appending(path: $0) },
                 license: license
             )

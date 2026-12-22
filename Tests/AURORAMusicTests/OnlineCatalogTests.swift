@@ -21,12 +21,23 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(songs.map(\.title), ["Open", "Listen only", "Followers download"])
         XCTAssertEqual(songs[0].artworkURL?.absoluteString, "https://c.example/m.jpg")
         XCTAssertEqual(songs[0].pageURL?.absoluteString, "https://audius.co/anna/open")
-        XCTAssertEqual(songs[0].downloadURL?.path(), "/v1/tracks/a1/download")
+        XCTAssertEqual(songs[0].downloadURL, songs[0].streamURL)
         XCTAssertEqual(songs[0].streamURL.path(), "/v1/tracks/a1/stream")
         XCTAssertNil(songs[1].downloadURL)
         XCTAssertNil(songs[2].downloadURL)
         let request = try XCTUnwrap(client.requests.first?.absoluteString)
         XCTAssertTrue(request.contains("query=night%20%26%20day"), request)
+    }
+
+    func testOnlySavableSongsAreShownOnRequest() async throws {
+        client.answer("has_downloads=true", """
+        {"data":[
+          {"id":"a","title":"Open","user":{"name":"A"},"is_downloadable":true,"access":{"stream":true,"download":true}},
+          {"id":"b","title":"Paid","user":{"name":"B"},"is_downloadable":true,"access":{"stream":true,"download":false}}
+        ]}
+        """)
+        let songs = try await AudiusCatalog(client: client).search("x", savable: true)
+        XCTAssertEqual(songs.map(\.title), ["Open"])
     }
 
     func testArchiveAlbumsNameTheirLicence() async throws {
@@ -79,10 +90,10 @@ final class OnlineCatalogTests: XCTestCase {
 
     func testRadioSkipsStationsIOSCannotPlayAndTriesTheNextServer() async throws {
         client.fail("de1.api", .unavailable(service: "de1"))
-        client.answer("de2.api", """
+        client.answer("fi1.api", """
         [{"stationuuid":"1","name":" Jazz ","url_resolved":"https://r.example/jazz","country":"Uzbekistan","codec":"MP3","bitrate":128},
          {"stationuuid":"2","name":"Same stream","url_resolved":"https://r.example/jazz","codec":"MP3"},
-         {"stationuuid":"3","name":"Plain http","url_resolved":"http://r.example/a","codec":"MP3"},
+         {"stationuuid":"3","name":"Not a web address","url_resolved":"rtsp://r.example/a","codec":"MP3"},
          {"stationuuid":"4","name":"Ogg","url_resolved":"https://r.example/o","codec":"OGG"}]
         """)
         let stations = try await RadioCatalog(client: client).stations(named: "jazz", country: "UZ")
@@ -112,8 +123,8 @@ final class OnlineCatalogTests: XCTestCase {
         let songs = try await AppleCatalog(client: client).songs(matching: "song")
         let song = try XCTUnwrap(songs.first)
         XCTAssertEqual(song.appleMusicURL.host(), "music.apple.com")
-        XCTAssertEqual(song.youTubeURL?.absoluteString, "https://www.youtube.com/results?search_query=A%20%26%20B%20Song")
-        XCTAssertEqual(song.spotifyURL?.host(), "open.spotify.com")
+        XCTAssertEqual(ServiceLinks.youTube(song.searchText)?.absoluteString, "https://www.youtube.com/results?search_query=A%20%26%20B%20Song")
+        XCTAssertEqual(ServiceLinks.spotify("AC/DC")?.host(), "open.spotify.com")
     }
 
     @MainActor

@@ -87,12 +87,14 @@ extension AVPlayerStreamEngine: AVPlayerItemMetadataOutputPushDelegate {
         didOutputTimedMetadataGroups groups: [AVTimedMetadataGroup],
         from track: AVPlayerItemTrack?
     ) {
-        guard let item = groups.last?.items.first(where: { $0.commonKey == .commonKeyTitle }) else { return }
+        // Metadata items do not change once delivered.
+        nonisolated(unsafe) let found = groups.last?.items.first { $0.commonKey == .commonKeyTitle }
+        guard found != nil else { return }
         // The delegate queue is the main queue.
         MainActor.assumeIsolated {
             let current = generation
             Task {
-                guard let title = try? await item.load(.stringValue) else { return }
+                guard let title = try? await found?.load(.stringValue) else { return }
                 report(.announcement(title), from: current)
             }
         }
