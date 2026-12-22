@@ -12,8 +12,8 @@ struct LibraryStore: Sendable {
     struct ImportedFile: Equatable, Sendable {
         let fileName: String
         let title: String
-        var artist: String = "Unknown Artist"
-        var album: String = "Unknown Album"
+        var artist: String = Track.unknownArtist
+        var album: String = Track.unknownAlbum
         var duration: Double = 0
         var contentHash: String? = nil
         var trackNumber: Int? = nil
@@ -39,7 +39,7 @@ struct LibraryStore: Sendable {
         var errorDescription: String? {
             switch self {
             case let .unreadableAudio(name):
-                return "\(name) could not be read as a playable audio file."
+                return String(localized: "\(name) could not be read as a playable audio file.")
             }
         }
     }
@@ -209,8 +209,8 @@ struct LibraryStore: Sendable {
             return ImportedFile(
                 fileName: destinationName,
                 title: metadata.title?.nonEmpty ?? sourceURL.deletingPathExtension().lastPathComponent,
-                artist: metadata.artist?.nonEmpty ?? "Unknown Artist",
-                album: metadata.album?.nonEmpty ?? "Unknown Album",
+                artist: metadata.artist?.nonEmpty ?? Track.unknownArtist,
+                album: metadata.album?.nonEmpty ?? Track.unknownAlbum,
                 duration: metadata.duration,
                 contentHash: hash,
                 trackNumber: metadata.trackNumber,
@@ -241,13 +241,20 @@ struct LibraryStore: Sendable {
         let seconds = CMTimeGetSeconds(try await asset.load(.duration))
         // A missing track number or cover must not prevent the import.
         let all = (try? await asset.load(.metadata)) ?? []
+        // The system does not reliably expose the tags of FLAC files, so they are read directly.
+        let flac = FLACTags(contentsOf: url)
+        let title = await stringValue(for: .commonKeyTitle, in: common)
+        let artist = await stringValue(for: .commonKeyArtist, in: common)
+        let album = await stringValue(for: .commonKeyAlbumName, in: common)
+        let number = await trackNumber(in: all)
+        let artwork = await artworkData(in: common)
         return AudioMetadata(
-            title: await stringValue(for: .commonKeyTitle, in: common),
-            artist: await stringValue(for: .commonKeyArtist, in: common),
-            album: await stringValue(for: .commonKeyAlbumName, in: common),
+            title: title ?? flac?.comments["TITLE"],
+            artist: artist ?? flac?.comments["ARTIST"],
+            album: album ?? flac?.comments["ALBUM"],
             duration: seconds.isFinite && seconds >= 0 ? seconds : 0,
-            trackNumber: await trackNumber(in: all),
-            artwork: await artworkData(in: common)
+            trackNumber: number ?? flac?.comments["TRACKNUMBER"].flatMap(parseTrackNumber),
+            artwork: artwork ?? flac?.picture
         )
     }
 

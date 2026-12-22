@@ -1,12 +1,15 @@
 import AVFoundation
 import Foundation
 
-/// `PlaybackEngine` backed by `AVAudioPlayer`. This is the initial engine; it plays
-/// whatever the system's `AVAudioPlayer` can open, and no specific format is claimed as
-/// supported until verified by tests.
+/// `PlaybackEngine` backed by `AVAudioPlayer`: the "simple player" users can switch to if
+/// `AudioGraphEngine` misbehaves on their device. It plays one track at a time and ignores
+/// the sound settings.
 @MainActor
 final class AVAudioPlayerEngine: NSObject, PlaybackEngine {
     var onEvent: (@MainActor (PlaybackEngineEvent) -> Void)?
+
+    /// Stored only to satisfy the protocol; this engine has no equalizer or crossfade.
+    var audioSettings = AudioSettings()
 
     private var player: AVAudioPlayer?
     /// Incremented by `load(_:)` and `stop()` so that a superseded load never installs its player.
@@ -57,6 +60,11 @@ final class AVAudioPlayerEngine: NSObject, PlaybackEngine {
         player.currentTime = min(max(time, 0), player.duration)
     }
 
+    /// Not supported: the track finishes and the controller loads the next one.
+    func setUpcoming(_ track: PlayableTrack?) {}
+
+    func reset() { stop() }
+
     private func releasePlayer() {
         guard let player else { return }
         player.delegate = nil
@@ -92,7 +100,7 @@ final class AVAudioPlayerEngine: NSObject, PlaybackEngine {
         guard player.prepareToPlay() else {
             throw PlaybackError.cannotOpenFile(
                 fileName: fileName,
-                reason: "The file could not be prepared for playback."
+                reason: String(localized: "The file could not be prepared for playback.")
             )
         }
         return PreparedPlayer(player: player)

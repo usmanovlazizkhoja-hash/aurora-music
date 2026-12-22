@@ -7,10 +7,10 @@ enum TrackSortOrder: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .title: "Title"
-        case .artist: "Artist"
-        case .recentlyAdded: "Recently added"
-        case .mostPlayed: "Most played"
+        case .title: String(localized: "Title")
+        case .artist: String(localized: "Artist")
+        case .recentlyAdded: String(localized: "Recently added")
+        case .mostPlayed: String(localized: "Most played")
         }
     }
 
@@ -42,23 +42,23 @@ struct TrackGroup: Identifiable {
     /// Groups by album title. Compilations keep their tracks together and are credited
     /// to "Various Artists".
     static func albums(from tracks: [Track]) -> [TrackGroup] {
-        grouped(tracks, by: \.album) { album, members in
-            let artists = Set(members.map(\.artist))
+        grouped(tracks, by: \.displayAlbum) { album, members in
+            let artists = Set(members.map(\.displayArtist))
             return TrackGroup(
                 id: album,
                 title: album,
-                subtitle: artists.count == 1 ? members[0].artist : "Various Artists",
+                subtitle: artists.count == 1 ? members[0].displayArtist : String(localized: "Various Artists"),
                 tracks: albumOrder(members)
             )
         }
     }
 
     static func artists(from tracks: [Track]) -> [TrackGroup] {
-        grouped(tracks, by: \.artist) { artist, members in
+        grouped(tracks, by: \.displayArtist) { artist, members in
             TrackGroup(
                 id: artist,
                 title: artist,
-                subtitle: members.count == 1 ? "1 song" : "\(members.count) songs",
+                subtitle: String(localized: "\(members.count) songs"),
                 tracks: TrackSortOrder.title.sort(members)
             )
         }

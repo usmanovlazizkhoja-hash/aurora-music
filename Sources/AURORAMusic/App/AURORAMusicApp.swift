@@ -6,6 +6,8 @@ struct AURORAMusicApp: App {
     private let modelContainer: ModelContainer
     private let libraryStore: LibraryStore
     @State private var playerController: PlayerController
+    @State private var audioSettings: AudioSettingsStore
+    @State private var loudnessAnalyzer: LoudnessAnalyzer
 
     init() {
         do {
@@ -18,6 +20,8 @@ struct AURORAMusicApp: App {
         let dependencies = AppDependencies.live(modelContext: modelContainer.mainContext)
         libraryStore = dependencies.libraryStore
         _playerController = State(initialValue: dependencies.playerController)
+        _audioSettings = State(initialValue: dependencies.audioSettings)
+        _loudnessAnalyzer = State(initialValue: dependencies.loudnessAnalyzer)
     }
 
     var body: some Scene {
@@ -25,6 +29,9 @@ struct AURORAMusicApp: App {
             RootTabView()
                 .preferredColorScheme(.dark)
                 .environment(playerController)
+                .environment(audioSettings)
+                .environment(loudnessAnalyzer)
+                .task { await loudnessAnalyzer.analyzeMissing() }
                 .environment(\.libraryStore, libraryStore)
         }
         .modelContainer(modelContainer)

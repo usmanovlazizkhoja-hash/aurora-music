@@ -21,15 +21,15 @@ extension PlaybackError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound:
-            return "The audio file for this track could not be found in your library."
+            return String(localized: "The audio file for this track could not be found in your library.")
         case let .cannotOpenFile(_, reason):
-            return "This file could not be opened by the current playback engine. \(reason)"
+            return String(localized: "This file could not be opened by the current playback engine. \(reason)")
         case let .sessionActivationFailed(reason):
-            return "Audio playback could not start because the audio session is unavailable. \(reason)"
+            return String(localized: "Audio playback could not start because the audio session is unavailable. \(reason)")
         case .playbackStartFailed:
-            return "Playback could not be started."
+            return String(localized: "Playback could not be started.")
         case let .decodingFailed(reason):
-            return "Playback stopped because the audio could not be decoded. \(reason)"
+            return String(localized: "Playback stopped because the audio could not be decoded. \(reason)")
         }
     }
 }

@@ -40,7 +40,7 @@ struct TrackRow: View {
                                     .foregroundStyle(AuroraTheme.violet)
                                     .accessibilityLabel("Favorite")
                             }
-                            Text(track.artist)
+                            Text(track.displayArtist)
                                 .font(.subheadline)
                                 .foregroundStyle(AuroraTheme.secondaryText)
                                 .lineLimit(1)

@@ -52,7 +52,7 @@ struct AddToPlaylistSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .alert("Could not update playlist", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) { saveError = nil }
-            } message: { Text(saveError ?? "Please try again.") }
+            } message: { Text(saveError ?? "") }
         }
         .tint(AuroraTheme.violet)
     }

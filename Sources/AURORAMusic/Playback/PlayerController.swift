@@ -72,8 +72,11 @@ final class PlayerController {
     /// Tracks chosen with "Play Next", most recent first. They take precedence over the
     /// random choice while shuffle is on; without shuffle, queue order already covers them.
     @ObservationIgnored private var playNextIDs: [UUID] = []
+    /// The random choice announced to the engine, kept so that the same track is chosen
+    /// when playback actually moves on.
+    @ObservationIgnored private var plannedShuffleID: UUID?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
-    /// Called with the track's id each time a track starts from a fresh load.
+    /// Called with the track's id each time a track starts from its beginning.
     @ObservationIgnored var onTrackStarted: (@MainActor (UUID) -> Void)?
     /// The task started by the most recent asynchronous remote command or automatic
     /// advance. Exposed for tests.
@@ -153,6 +156,7 @@ final class PlayerController {
         let outcome = await loadIntoEngine(track, generation: generation)
         guard outcome == .loaded else { return outcome }
         duration = engine.duration
+        updateUpcoming()
         startPlayback()
         if status == .playing { onTrackStarted?(track.id) }
         return .loaded
@@ -175,7 +179,7 @@ final class PlayerController {
         queue = tracks
         queueIndex = currentTrack.flatMap { current in tracks.firstIndex { $0.id == current.id } }
         resetShuffleHistory(anchoredAt: currentTrack?.id)
-        persistQueue()
+        queueDidChange()
     }
 
     /// Adds `track` to the end of the queue, or moves it there if it is already queued.
@@ -186,7 +190,7 @@ final class PlayerController {
         detachFromQueue([track.id])
         queue.append(track)
         refreshQueueIndex()
-        persistQueue()
+        queueDidChange()
     }
 
     /// Queues `track` directly after the current one. Starts playing it when nothing is loaded.
@@ -197,7 +201,7 @@ final class PlayerController {
         refreshQueueIndex()
         queue.insert(track, at: min((queueIndex ?? -1) + 1, queue.count))
         playNextIDs.insert(track.id, at: 0)
-        persistQueue()
+        queueDidChange()
     }
 
     /// Plays the queued track at `index`.
@@ -215,7 +219,7 @@ final class PlayerController {
         detachFromQueue([id])
         guard wasCurrent else {
             refreshQueueIndex()
-            persistQueue()
+            queueDidChange()
             return
         }
         if wasPlaying, queue.indices.contains(index) {
@@ -232,7 +236,7 @@ final class PlayerController {
             .filter { $0 != currentID }
         detachFromQueue(removedIDs)
         refreshQueueIndex()
-        persistQueue()
+        queueDidChange()
     }
 
     func moveQueueItem(from source: IndexSet, to destination: Int) {
@@ -242,13 +246,13 @@ final class PlayerController {
         queue.insert(contentsOf: moving, at: insertion)
         if let currentTrack, let index = queue.firstIndex(where: { $0.id == currentTrack.id }) { queueIndex = index }
         resetShuffleHistory(anchoredAt: currentTrack?.id)
-        persistQueue()
+        queueDidChange()
     }
 
     func toggleShuffle() {
         shuffleEnabled.toggle()
         resetShuffleHistory(anchoredAt: currentTrack?.id)
-        persistQueue()
+        queueDidChange()
     }
 
     func cycleRepeatMode() {
@@ -257,7 +261,7 @@ final class PlayerController {
         case .all: repeatMode = .one
         case .one: repeatMode = .off
         }
-        persistQueue()
+        queueDidChange()
     }
 
     func next() async {
@@ -302,22 +306,13 @@ final class PlayerController {
     /// Returns `nil` at the end of the queue when repeat is off.
     private func selectNextIndex() -> Int? {
         if shuffleEnabled && queue.count > 1 {
-            let selectedID: UUID
-            if let requested = playNextIDs.first {
-                selectedID = requested
-            } else {
-                let visited = visitedIDs
-                var choices = queue.filter { !visited.contains($0.id) }
-                if choices.isEmpty {
-                    // Start a new shuffle cycle only after every other queued item has
-                    // been visited; the current item is never immediately repeated.
-                    resetShuffleHistory(anchoredAt: currentTrack?.id)
-                    choices = queue.filter { $0.id != currentTrack?.id }
-                }
-                guard let choice = choices.randomElement() else { return nil }
-                selectedID = choice.id
+            guard let selectedID = nextShuffleID(),
+                  let index = queue.firstIndex(where: { $0.id == selectedID }) else { return nil }
+            if playNextIDs.isEmpty && visitedIDs.isSuperset(of: queue.map(\.id)) {
+                // Every queued track has been visited: start a new shuffle cycle.
+                resetShuffleHistory(anchoredAt: currentTrack?.id)
             }
-            guard let index = queue.firstIndex(where: { $0.id == selectedID }) else { return nil }
+            plannedShuffleID = nil
             shuffleHistory = Array(shuffleHistory.prefix(shuffleHistoryCursor + 1))
             shuffleHistory.append(selectedID)
             shuffleHistoryCursor = shuffleHistory.count - 1
@@ -326,6 +321,42 @@ final class PlayerController {
         guard let queueIndex else { return queue.isEmpty ? nil : 0 }
         if queueIndex + 1 < queue.count { return queueIndex + 1 }
         return repeatMode == .all ? 0 : nil
+    }
+
+    /// The track shuffle plays next. Asking again gives the same answer until it is played
+    /// or stops being a valid choice. The current track is never repeated immediately.
+    private func nextShuffleID() -> UUID? {
+        if let requested = playNextIDs.first { return requested }
+        let visited = visitedIDs
+        var choices = queue.map(\.id).filter { !visited.contains($0) }
+        if choices.isEmpty { choices = queue.map(\.id).filter { $0 != currentTrack?.id } }
+        if let plannedShuffleID, choices.contains(plannedShuffleID) { return plannedShuffleID }
+        plannedShuffleID = choices.randomElement()
+        return plannedShuffleID
+    }
+
+    /// The track that follows the current one without user action.
+    private func automaticSuccessor() -> PlayableTrack? {
+        if sleepsAtEndOfTrack { return nil }
+        if repeatMode == .one { return currentTrack }
+        guard hasAutomaticSuccessor else { return nil }
+        if shuffleEnabled && queue.count > 1 {
+            let id = nextShuffleID()
+            return queue.first { $0.id == id }
+        }
+        guard let queueIndex else { return nil }
+        return queueIndex + 1 < queue.count ? queue[queueIndex + 1] : queue.first
+    }
+
+    /// Tells the engine what to continue with. Call after anything that can change it.
+    private func updateUpcoming() {
+        guard status != .idle, !needsReload else { return }
+        engine.setUpcoming(automaticSuccessor())
+    }
+
+    private func queueDidChange() {
+        persistQueue()
+        updateUpcoming()
     }
 
     func previous() async {
@@ -393,6 +424,7 @@ final class PlayerController {
             duration = engine.duration
             engine.seek(to: min(position, duration))
             currentTime = engine.currentTime
+            updateUpcoming()
         }
 
         startPlayback()
@@ -452,6 +484,19 @@ final class PlayerController {
         publishNowPlaying()
     }
 
+    /// Changes the equalizer, crossfade and volume preferences, also while playing.
+    func apply(_ settings: AudioSettings) {
+        engine.audioSettings = settings
+    }
+
+    /// Stores a loudness measurement made after the track was queued. A track that is
+    /// already playing keeps its volume.
+    func setNormalizationGain(_ gain: Double, for trackID: UUID) {
+        guard let index = queue.firstIndex(where: { $0.id == trackID }) else { return }
+        queue[index].normalizationGain = gain
+        queueDidChange()
+    }
+
     // MARK: - Sleep timer
 
     func startSleepTimer(minutes: Int) {
@@ -468,13 +513,17 @@ final class PlayerController {
     func sleepAtEndOfTrack() {
         cancelSleepTimer()
         sleepsAtEndOfTrack = true
+        updateUpcoming()
     }
 
     func cancelSleepTimer() {
         sleepTask?.cancel()
         sleepTask = nil
         sleepTimerEnd = nil
-        sleepsAtEndOfTrack = false
+        if sleepsAtEndOfTrack {
+            sleepsAtEndOfTrack = false
+            updateUpcoming()
+        }
     }
 
     private func sleepTimerFired() {
@@ -518,6 +567,8 @@ final class PlayerController {
     private func handleEngineEvent(_ event: PlaybackEngineEvent) {
         guard status == .playing || status == .paused else { return }
         switch event {
+        case let .advanced(trackID):
+            engineAdvanced(to: trackID)
         case let .finished(successfully):
             stopProgressUpdates()
             resumeAfterInterruption = false
@@ -528,7 +579,7 @@ final class PlayerController {
                 currentTime = 0
             } else {
                 currentTime = engine.currentTime
-                playbackError = .decodingFailed(reason: "Playback ended unexpectedly.")
+                playbackError = .decodingFailed(reason: String(localized: "Playback ended unexpectedly."))
             }
             publishNowPlaying()
             if successfully {
@@ -545,6 +596,22 @@ final class PlayerController {
             playbackError = .decodingFailed(reason: reason)
             publishNowPlaying()
         }
+    }
+
+    /// The engine moved on to the announced track by itself.
+    private func engineAdvanced(to trackID: UUID) {
+        guard let index = queue.firstIndex(where: { $0.id == trackID }) else { return }
+        if repeatMode != .one || currentTrack?.id != trackID, selectNextIndex() != index {
+            resetShuffleHistory(anchoredAt: trackID)
+        }
+        queueIndex = index
+        currentTrack = queue[index]
+        playNextIDs.removeAll { $0 == trackID }
+        currentTime = engine.currentTime
+        duration = engine.duration
+        publishNowPlaying()
+        queueDidChange()
+        onTrackStarted?(trackID)
     }
 
     /// Repeats, advances, or ends playback with the finished track still selected.
@@ -601,7 +668,7 @@ final class PlayerController {
         case .mediaServicesReset:
             // All audio objects are invalid. Discard them and reload lazily on next play.
             stopProgressUpdates()
-            engine.stop()
+            engine.reset()
             audioSession.invalidateConfiguration()
             resumeAfterInterruption = false
             guard currentTrack != nil else { return }

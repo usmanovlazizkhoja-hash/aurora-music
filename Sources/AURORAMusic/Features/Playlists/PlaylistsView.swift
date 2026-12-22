@@ -38,7 +38,7 @@ struct PlaylistsView: View {
                                     .frame(width: 56, height: 56)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(playlist.name).font(.headline).foregroundStyle(.primary)
-                                        Text(playlist.tracks.count == 1 ? "1 song" : "\(playlist.tracks.count) songs").font(.caption).foregroundStyle(AuroraTheme.secondaryText)
+                                        Text("\(playlist.tracks.count) songs").font(.caption).foregroundStyle(AuroraTheme.secondaryText)
                                     }
                                 }
                                 .padding(.vertical, 4)
@@ -71,7 +71,7 @@ struct PlaylistsView: View {
             } message: { Text("Choose a name for your playlist.") }
             .alert("Could not save changes", isPresented: Binding(get: { creationError != nil }, set: { if !$0 { creationError = nil } })) {
                 Button("OK", role: .cancel) { creationError = nil }
-            } message: { Text(creationError ?? "Please try again.") }
+            } message: { Text(creationError ?? "") }
             .sheet(item: $playlistToRename) { playlist in
                 PlaylistRenameSheet(playlist: playlist)
                     .presentationDetents([.medium])
@@ -152,7 +152,7 @@ private struct PlaylistDetailView: View {
         }
         .alert("Could not update playlist", isPresented: Binding(get: { editError != nil }, set: { if !$0 { editError = nil } })) {
             Button("OK", role: .cancel) { editError = nil }
-        } message: { Text(editError ?? "Please try again.") }
+        } message: { Text(editError ?? "") }
         .sheet(isPresented: $isAddingTracks) {
             AddSongsSheet(playlist: playlist)
                 .presentationDetents([.medium, .large])
@@ -214,7 +214,7 @@ private struct AddSongsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .alert("Could not update playlist", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) { saveError = nil }
-            } message: { Text(saveError ?? "Please try again.") }
+            } message: { Text(saveError ?? "") }
         }
     }
 
@@ -258,7 +258,7 @@ private struct PlaylistRenameSheet: View {
             .onAppear { name = playlist.name }
             .alert("Could not rename playlist", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) { saveError = nil }
-            } message: { Text(saveError ?? "Please try again.") }
+            } message: { Text(saveError ?? "") }
         }
     }
 

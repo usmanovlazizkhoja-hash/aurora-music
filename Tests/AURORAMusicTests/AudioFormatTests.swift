@@ -1,0 +1,151 @@
+import AVFoundation
+import SwiftData
+import XCTest
+@testable import AURORAMusic
+
+/// Decodes and imports files written by independent encoders (FFmpeg, LAME). Each holds
+/// one second of a 440 Hz tone on the left and an 880 Hz tone on the right, amplitude 0.25.
+/// 440 and 880 cycles fit exactly, so the file joined to itself is one unbroken tone.
+@MainActor
+final class AudioFormatTests: XCTestCase {
+    private static let lossless = [
+        "tone-16bit.wav", "tone-24bit.aiff", "tone-alac.m4a", "tone-16bit.flac", "tone-24bit-96k.flac",
+    ]
+    private static let lossy = ["tone-cbr.mp3", "tone-vbr.mp3", "tone-aac.m4a"]
+
+    private func fixture(_ name: String) throws -> URL {
+        try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: nil), "Missing \(name)")
+    }
+
+    private func track(_ name: String) throws -> PlayableTrack {
+        PlayableTrack(id: UUID(), title: name, artist: "A", album: "X", fileURL: try fixture(name), duration: 1)
+    }
+
+    func testEveryFormatDecodesToTheRightSound() async throws {
+        for name in Self.lossless + Self.lossy {
+            let renderer = try TrackRenderer(track: track(name))
+            let rate = renderer.format.sampleRate
+            let samples = try await renderAll(renderer, upcoming: nil).samples
+            XCTAssertEqual(Double(samples.left.count) / rate, 1, accuracy: 0.06, name)
+            let middle = Int(rate * 0.25)..<Int(rate * 0.75)
+            for (channel, wanted, other) in [(samples.left, 440.0, 880.0), (samples.right, 880.0, 440.0)] {
+                let level = StereoSamples.amplitude(of: wanted, in: channel[middle], sampleRate: rate)
+                XCTAssertEqual(level, 0.25, accuracy: 0.01, name)
+                let leaked = StereoSamples.amplitude(of: other, in: channel[middle], sampleRate: rate)
+                XCTAssertLessThan(leaked, 0.005, name)
+            }
+        }
+    }
+
+    func testSeekingIsAccurateInEveryFormat() async throws {
+        for name in Self.lossless + Self.lossy {
+            let song = try track(name)
+            let whole = try await renderAll(TrackRenderer(track: song), upcoming: nil).samples
+            let renderer = try TrackRenderer(track: song)
+            try await renderer.restart(with: song, at: 0.5, epoch: 1)
+            let tail = try await renderAll(renderer, upcoming: nil, epoch: 1).samples
+            let start = Int(renderer.format.sampleRate / 2)
+            let window = 2_000..<4_000
+            let difference = zip(tail.left[window], whole.left[(start + 2_000)...]).map { abs($0 - $1) }.max() ?? 1
+            XCTAssertLessThan(difference, 0.01, name)
+        }
+    }
+
+    func testLosslessFilesAreJoinedWithoutAGap() async throws {
+        for name in Self.lossless {
+            let renderer = try TrackRenderer(track: track(name))
+            let rate = renderer.format.sampleRate
+            let result = try await renderAll(renderer, upcoming: track(name))
+            XCTAssertEqual(result.samples.left.count, Int(rate) * 2, name)
+            XCTAssertEqual(result.transitionFrames, [Int(rate)], name)
+            assertUnbrokenTone(result.samples.left, around: Int(rate), sampleRate: rate, tolerance: 0.001, name)
+        }
+    }
+
+    func testLossyFilesAreJoinedWithoutAGap() async throws {
+        for name in Self.lossy {
+            let renderer = try TrackRenderer(track: track(name))
+            let rate = renderer.format.sampleRate
+            let result = try await renderAll(renderer, upcoming: track(name))
+            print("JOIN \(name): \(result.samples.left.count) frames, transition at \(result.transitionFrames)")
+            let joint = try XCTUnwrap(result.transitionFrames.first)
+            let quietest = stride(from: joint - 2_205, to: joint + 2_205, by: 110)
+                .map { StereoSamples.rms(result.samples.left[$0..<($0 + 220)]) }
+                .min() ?? 0
+            print("JOIN \(name): quietest 5 ms around the joint \(quietest), full level 0.177")
+            XCTAssertEqual(result.samples.left.count, Int(rate) * 2, name)
+            XCTAssertGreaterThan(quietest, 0.12, name)
+        }
+    }
+
+    private func assertUnbrokenTone(
+        _ samples: [Float], around joint: Int, sampleRate: Double, tolerance: Float, _ name: String
+    ) {
+        for frame in (joint - 500)..<(joint + 500) {
+            let expected = Float(0.25 * sin(2 * Double.pi * 440 * Double(frame) / sampleRate))
+            guard abs(samples[frame] - expected) < tolerance else {
+                XCTFail("\(name): sample \(frame) is \(samples[frame]) instead of \(expected)")
+                return
+            }
+        }
+    }
+
+    func testTagsAndCoversAreImported() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "Formats-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LibraryStore(musicDirectory: directory)
+        let container = try ModelContainer(
+            for: Track.self, Playlist.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let names = Self.lossless + Self.lossy
+        let summary = try await store.importFiles(from: names.map(fixture), into: container.mainContext)
+        XCTAssertEqual(summary, LibraryStore.ImportSummary(importedCount: names.count))
+
+        let tracks = try container.mainContext.fetch(FetchDescriptor<Track>())
+        for name in names where !name.hasSuffix(".wav") && !name.hasSuffix(".aiff") {
+            let track = try XCTUnwrap(tracks.first { $0.fileName.hasSuffix(name) }, name)
+            XCTAssertEqual(track.title, "Полярная", name)
+            XCTAssertEqual(track.artist, "Аврора", name)
+            XCTAssertEqual(track.album, "Север", name)
+            XCTAssertEqual(track.trackNumber, 3, name)
+            XCTAssertEqual(track.duration, 1, accuracy: 0.1, name)
+        }
+        for name in ["tone-cbr.mp3", "tone-aac.m4a", "tone-16bit.flac"] {
+            let track = try XCTUnwrap(tracks.first { $0.fileName.hasSuffix(name) }, name)
+            let artwork = try XCTUnwrap(store.artworkURL(for: track), name)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: artwork.path), name)
+        }
+
+        // Loudness of the imported files is measured in the background.
+        let analyzer = LoudnessAnalyzer(context: container.mainContext, libraryStore: store)
+        await analyzer.analyzeMissing()
+        for track in tracks {
+            let gain = try XCTUnwrap(track.normalizationGain, track.fileName)
+            XCTAssertEqual(track.peak ?? 0, 0.25, accuracy: 0.03, track.fileName)
+            XCTAssertLessThan(gain, 13, track.fileName)
+        }
+    }
+
+    func testFilesThatAreNotAudioAreRejected() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "Broken-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for name in ["broken.flac", "broken.mp3"] {
+            let url = directory.appending(path: name)
+            try Data("this is not music".utf8).write(to: url)
+            XCTAssertThrowsError(try PCMFileReader(url: url, sampleRate: 44_100), name)
+            XCTAssertNil(FLACTags(contentsOf: url), name)
+        }
+    }
+
+    func testTruncatedFLACTagsAreIgnored() throws {
+        let data = try Data(contentsOf: fixture("tone-16bit.flac"))
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).flac")
+        defer { try? FileManager.default.removeItem(at: url) }
+        for length in [4, 6, 42, 50, 60, 90, 200] {
+            try data.prefix(length).write(to: url)
+            XCTAssertNil(try XCTUnwrap(FLACTags(contentsOf: url)).picture)
+        }
+    }
+}

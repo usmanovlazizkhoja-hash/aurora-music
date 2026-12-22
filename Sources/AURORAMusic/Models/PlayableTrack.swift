@@ -15,6 +15,8 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
     /// duration takes precedence once the file is loaded.
     let duration: TimeInterval
     let artworkURL: URL?
+    /// Decibels that bring the track to the common loudness; `nil` until it was measured.
+    var normalizationGain: Double?
 
     init(
         id: UUID,
@@ -23,7 +25,8 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
         album: String,
         fileURL: URL,
         duration: TimeInterval,
-        artworkURL: URL? = nil
+        artworkURL: URL? = nil,
+        normalizationGain: Double? = nil
     ) {
         self.id = id
         self.title = title
@@ -32,6 +35,7 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
         self.fileURL = fileURL
         self.duration = duration
         self.artworkURL = artworkURL
+        self.normalizationGain = normalizationGain
     }
 
     /// Creates a snapshot from a library record. Call this on the actor that owns the
@@ -40,11 +44,12 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
         self.init(
             id: track.id,
             title: track.title,
-            artist: track.artist,
-            album: track.album,
+            artist: track.displayArtist,
+            album: track.displayAlbum,
             fileURL: fileURL,
             duration: track.duration,
-            artworkURL: artworkURL
+            artworkURL: artworkURL,
+            normalizationGain: track.normalizationGain
         )
     }
 
@@ -60,7 +65,8 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
             artworkURL: artworkURL.map {
                 LibraryStore.artworkDirectory(in: musicDirectory)
                     .appending(path: $0.lastPathComponent, directoryHint: .notDirectory)
-            }
+            },
+            normalizationGain: normalizationGain
         )
     }
 }

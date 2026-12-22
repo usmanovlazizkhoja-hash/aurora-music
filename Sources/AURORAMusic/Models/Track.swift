@@ -21,14 +21,17 @@ final class Track {
     var isFavorite: Bool = false
     var playCount: Int = 0
     var lastPlayedAt: Date?
+    /// Integrated loudness in LUFS and sample peak (1 is full scale); `nil` until measured.
+    var loudness: Double?
+    var peak: Double?
     /// Inverse of `Playlist.tracks`. Without it a track could belong to one playlist only.
     var playlists: [Playlist] = []
 
     init(
         id: UUID = UUID(),
         title: String,
-        artist: String = "Unknown Artist",
-        album: String = "Unknown Album",
+        artist: String = Track.unknownArtist,
+        album: String = Track.unknownAlbum,
         fileName: String,
         duration: Double = 0,
         dateAdded: Date = .now,
@@ -46,5 +49,32 @@ final class Track {
         self.contentHash = contentHash
         self.trackNumber = trackNumber
         self.artworkFileName = artworkFileName
+    }
+}
+
+extension Track {
+    /// Stored when a file has no tag. Views show the translated `displayArtist` and
+    /// `displayAlbum` instead.
+    static let unknownArtist = "Unknown Artist"
+    static let unknownAlbum = "Unknown Album"
+
+    static var localizedUnknownAlbum: String { String(localized: "Unknown Album") }
+
+    var displayArtist: String {
+        artist == Self.unknownArtist ? String(localized: "Unknown Artist") : artist
+    }
+
+    var displayAlbum: String {
+        album == Self.unknownAlbum ? Self.localizedUnknownAlbum : album
+    }
+
+    /// Loudness every track is brought to, in LUFS.
+    static let targetLoudness = -14.0
+
+    /// Decibels that bring the track to `targetLoudness`. Quiet tracks are raised only as
+    /// far as their loudest sample allows, so normalisation never causes clipping.
+    var normalizationGain: Double? {
+        guard let loudness, let peak, peak > 0 else { return nil }
+        return min(Self.targetLoudness - loudness, max(-20 * log10(peak), 0))
     }
 }

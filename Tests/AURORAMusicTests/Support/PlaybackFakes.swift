@@ -16,6 +16,7 @@ final class FakePlaybackEngine: PlaybackEngine {
     var currentTime: TimeInterval = 0
     private(set) var duration: TimeInterval = 0
     var rate: Float = 1
+    var audioSettings = AudioSettings()
 
     // Configuration
     var loadError: Error?
@@ -33,6 +34,8 @@ final class FakePlaybackEngine: PlaybackEngine {
     private(set) var pauseCallCount = 0
     private(set) var stopCallCount = 0
     private(set) var seekRequests: [TimeInterval] = []
+    private(set) var upcoming: PlayableTrack?
+    private(set) var resetCallCount = 0
 
     private var token = 0
     private var pendingLoads: [(trackID: UUID, continuation: CheckedContinuation<Void, Never>)] = []
@@ -82,6 +85,7 @@ final class FakePlaybackEngine: PlaybackEngine {
     func stop() {
         stopCallCount += 1
         token += 1
+        upcoming = nil
         loadedTrack = nil
         isPlaying = false
         currentTime = 0
@@ -93,7 +97,27 @@ final class FakePlaybackEngine: PlaybackEngine {
         currentTime = min(max(time, 0), duration)
     }
 
+    func setUpcoming(_ track: PlayableTrack?) {
+        guard loadedTrack != nil else { return }
+        upcoming = track
+    }
+
+    func reset() {
+        resetCallCount += 1
+        stop()
+    }
+
     // Simulations
+
+    /// Moves on to the announced track, as a gapless engine does.
+    func simulateAdvance() {
+        guard let next = upcoming else { return }
+        loadedTrack = next
+        upcoming = nil
+        currentTime = 0
+        duration = durationOnLoad
+        onEvent?(.advanced(to: next.id))
+    }
 
     func simulateFinish(successfully: Bool) {
         isPlaying = false

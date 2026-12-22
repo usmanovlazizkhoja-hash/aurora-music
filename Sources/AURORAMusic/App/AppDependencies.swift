@@ -8,11 +8,17 @@ import SwiftUI
 struct AppDependencies {
     let playerController: PlayerController
     let libraryStore: LibraryStore
+    let audioSettings: AudioSettingsStore
+    let loudnessAnalyzer: LoudnessAnalyzer
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
+        let audioSettings = AudioSettingsStore()
+        let engine: any PlaybackEngine = audioSettings.usesCompatibilityPlayer
+            ? AVAudioPlayerEngine()
+            : AudioGraphEngine()
         let playerController = PlayerController(
-            engine: AVAudioPlayerEngine(),
+            engine: engine,
             audioSession: SystemAudioSessionController(),
             sessionEvents: AudioSessionNotificationObserver(),
             nowPlaying: SystemNowPlayingInfoPublisher(),
@@ -23,7 +29,16 @@ struct AppDependencies {
         )
         let history = PlaybackHistoryRecorder(context: modelContext)
         playerController.onTrackStarted = { history.recordStart(of: $0) }
-        return AppDependencies(playerController: playerController, libraryStore: libraryStore)
+        playerController.apply(audioSettings.settings)
+        audioSettings.onChange = { playerController.apply($0) }
+        let loudnessAnalyzer = LoudnessAnalyzer(context: modelContext, libraryStore: libraryStore)
+        loudnessAnalyzer.onMeasured = { playerController.setNormalizationGain($1, for: $0) }
+        return AppDependencies(
+            playerController: playerController,
+            libraryStore: libraryStore,
+            audioSettings: audioSettings,
+            loudnessAnalyzer: loudnessAnalyzer
+        )
     }
 }
 

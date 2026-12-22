@@ -6,7 +6,9 @@ import SwiftUI
 struct NowPlayingView: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.dismiss) private var dismiss
+    @Environment(AudioSettingsStore.self) private var audioSettings
     @State private var isQueuePresented = false
+    @State private var isEqualizerPresented = false
 
     var body: some View {
         NavigationStack {
@@ -38,7 +40,19 @@ struct NowPlayingView: View {
             QueueView()
                 .presentationDetents([.medium, .large])
         }
-        .playbackErrorAlert(isActive: !isQueuePresented)
+        .sheet(isPresented: $isEqualizerPresented) {
+            NavigationStack {
+                EqualizerView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { isEqualizerPresented = false }
+                        }
+                    }
+            }
+            .tint(AuroraTheme.violet)
+            .playbackErrorAlert()
+        }
+        .playbackErrorAlert(isActive: !isQueuePresented && !isEqualizerPresented)
         .onChange(of: player.currentTrack == nil) { _, isEmpty in
             if isEmpty { dismiss() }
         }
@@ -55,10 +69,10 @@ struct NowPlayingView: View {
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(player.currentTrack?.title ?? "Nothing playing")
+                    Text(player.currentTrack?.title ?? String(localized: "Nothing playing"))
                         .font(.title2.bold())
                         .lineLimit(1)
-                    Text(player.status == .loading ? "Loading…" : player.currentTrack?.artist ?? "")
+                    Text(player.status == .loading ? String(localized: "Loading…") : player.currentTrack?.artist ?? "")
                         .foregroundStyle(.white.opacity(0.7))
                         .lineLimit(1)
                 }
@@ -113,16 +127,33 @@ struct NowPlayingView: View {
                     .foregroundStyle(player.repeatMode == .off ? .white.opacity(0.7) : AuroraTheme.violet)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Repeat: \(player.repeatMode.rawValue)")
+            .accessibilityLabel(repeatLabel)
         }
         .foregroundStyle(.white)
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: player.isPlaying)
     }
 
+    private var repeatLabel: LocalizedStringKey {
+        switch player.repeatMode {
+        case .off: "Repeat: off"
+        case .all: "Repeat: all"
+        case .one: "Repeat: one track"
+        }
+    }
+
     private var options: some View {
         HStack {
             SpeedMenu()
+            Spacer()
+            Button { isEqualizerPresented = true } label: {
+                Image(systemName: "slider.vertical.3")
+                    .foregroundStyle(
+                        audioSettings.settings.isEqualizerEnabled ? AuroraTheme.violet : .white.opacity(0.8)
+                    )
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Equalizer")
             Spacer()
             RoutePickerButton()
                 .frame(width: 44, height: 44)

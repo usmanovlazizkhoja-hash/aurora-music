@@ -106,7 +106,7 @@ struct HomeView: View {
                                 CoverTile(
                                     artworkURL: libraryStore.artworkURL(for: track),
                                     title: track.title,
-                                    subtitle: track.artist
+                                    subtitle: track.displayArtist
                                 )
                                 .frame(width: 138)
                             }

@@ -3,7 +3,7 @@ import SwiftData
 import XCTest
 @testable import AURORAMusic
 
-/// Imports generated audio files and plays them through the engine the app ships with.
+/// Imports generated audio files and plays them through both engines the app ships with.
 /// Only system integration (audio session, lock screen) is replaced by fakes.
 @MainActor
 final class RealPlaybackTests: XCTestCase {
@@ -38,9 +38,12 @@ final class RealPlaybackTests: XCTestCase {
         return url
     }
 
-    private func makeController(persistence: any PlaybackQueuePersisting) -> PlayerController {
+    private func makeController(
+        engine: any PlaybackEngine,
+        persistence: any PlaybackQueuePersisting
+    ) -> PlayerController {
         PlayerController(
-            engine: AVAudioPlayerEngine(),
+            engine: engine,
             audioSession: FakeAudioSession(),
             sessionEvents: FakeAudioSessionEvents(),
             nowPlaying: FakeNowPlaying(),
@@ -50,6 +53,14 @@ final class RealPlaybackTests: XCTestCase {
     }
 
     func testImportedFilesPlaySeekAndAdvance() async throws {
+        try await checkImportedFiles(with: AudioGraphEngine())
+    }
+
+    func testImportedFilesPlaySeekAndAdvanceInTheSimplePlayer() async throws {
+        try await checkImportedFiles(with: AVAudioPlayerEngine())
+    }
+
+    private func checkImportedFiles(with engine: any PlaybackEngine) async throws {
         let sources = [
             try makeTone(named: "First.wav", frequency: 440, seconds: 3),
             try makeTone(named: "Second.m4a", frequency: 660, seconds: 20),
@@ -70,7 +81,7 @@ final class RealPlaybackTests: XCTestCase {
         XCTAssertEqual(tracks[0].duration, 3, accuracy: 0.1)
 
         let persistence = FakePlaybackQueuePersistence()
-        let controller = makeController(persistence: persistence)
+        let controller = makeController(engine: engine, persistence: persistence)
         await controller.playQueue(tracks.map(store.playable))
         XCTAssertNil(controller.playbackError)
         XCTAssertEqual(controller.status, .playing)
@@ -99,12 +110,12 @@ final class RealPlaybackTests: XCTestCase {
             id: UUID(), title: "Song", artist: "Artist", album: "Album", fileURL: url, duration: 20
         )
         let persistence = FakePlaybackQueuePersistence()
-        let first = makeController(persistence: persistence)
+        let first = makeController(engine: AudioGraphEngine(), persistence: persistence)
         await first.play(track)
         first.seek(to: 12)
         first.pause()
 
-        let second = makeController(persistence: persistence)
+        let second = makeController(engine: AudioGraphEngine(), persistence: persistence)
         XCTAssertEqual(second.status, .paused)
         XCTAssertEqual(second.currentTrack?.title, "Song")
         await second.resume()
@@ -112,5 +123,55 @@ final class RealPlaybackTests: XCTestCase {
         XCTAssertEqual(second.status, .playing)
         XCTAssertEqual(second.currentTime, 12, accuracy: 0.5)
         second.stop()
+    }
+
+    func testTheEngineMovesToTheNextTrackWithoutLoadingItAgain() async throws {
+        let tracks = try ["One", "Two"].map { name in
+            PlayableTrack(
+                id: UUID(), title: name, artist: "Artist", album: "Album",
+                fileURL: try makeTone(named: "\(name).wav", frequency: 440, seconds: 2), duration: 2
+            )
+        }
+        let engine = AudioGraphEngine()
+        var events: [PlaybackEngineEvent] = []
+        engine.onEvent = { events.append($0) }
+
+        try await engine.load(tracks[0])
+        engine.setUpcoming(tracks[1])
+        XCTAssertTrue(engine.play())
+        let start = ContinuousClock.now
+        let advanced = await waitUntil(timeout: .seconds(10)) { !events.isEmpty }
+        XCTAssertTrue(advanced)
+        XCTAssertEqual(events, [.advanced(to: tracks[1].id)])
+        XCTAssertLessThan(engine.currentTime, 1)
+        let finished = await waitUntil(timeout: .seconds(10)) { events.count == 2 }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(events.last, .finished(successfully: true))
+        let elapsed = ContinuousClock.now - start
+        XCTAssertGreaterThan(elapsed, .seconds(3.5))
+        engine.stop()
+    }
+
+    func testPauseHoldsThePositionAndResumeContinuesFromIt() async throws {
+        let url = try makeTone(named: "Long.wav", frequency: 440, seconds: 20)
+        let engine = AudioGraphEngine()
+        try await engine.load(PlayableTrack(
+            id: UUID(), title: "Long", artist: "Artist", album: "Album", fileURL: url, duration: 20
+        ))
+        engine.seek(to: 5)
+        XCTAssertTrue(engine.play())
+        let moved = await waitUntil(timeout: .seconds(10)) { engine.currentTime > 5.5 }
+        XCTAssertTrue(moved)
+
+        engine.pause()
+        let position = engine.currentTime
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(engine.currentTime, position)
+
+        XCTAssertTrue(engine.play())
+        let continued = await waitUntil(timeout: .seconds(10)) { engine.currentTime > position + 0.3 }
+        XCTAssertTrue(continued)
+        XCTAssertLessThan(engine.currentTime, position + 3)
+        engine.stop()
     }
 }

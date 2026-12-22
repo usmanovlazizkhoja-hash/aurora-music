@@ -4,23 +4,30 @@ import UniformTypeIdentifiers
 
 struct LibraryView: View {
     private enum Category: String, CaseIterable, Identifiable {
-        case songs = "Songs"
-        case albums = "Albums"
-        case artists = "Artists"
-        case favorites = "Favorites"
+        case songs, albums, artists, favorites
 
         var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .songs: "Songs"
+            case .albums: "Albums"
+            case .artists: "Artists"
+            case .favorites: "Favorites"
+            }
+        }
     }
 
     @Environment(PlayerController.self) private var player
     @Environment(\.modelContext) private var modelContext
     @Environment(\.libraryStore) private var libraryStore
+    @Environment(LoudnessAnalyzer.self) private var loudnessAnalyzer
     @Query(sort: \Track.title) private var tracks: [Track]
     @AppStorage("aurora.library.sort-order") private var sortOrder = TrackSortOrder.title
     @State private var category = Category.songs
     @State private var isImporterPresented = false
     @State private var isImporting = false
-    @State private var alertTitle = "Import failed"
+    @State private var alertTitle = ""
     @State private var alertMessage = ""
     @State private var isAlertPresented = false
     @State private var searchText = ""
@@ -29,7 +36,7 @@ struct LibraryView: View {
     private var filteredTracks: [Track] {
         guard !searchText.isEmpty else { return tracks }
         return tracks.filter { track in
-            [track.title, track.artist, track.album].contains { $0.localizedStandardContains(searchText) }
+            [track.title, track.displayArtist, track.displayAlbum].contains { $0.localizedStandardContains(searchText) }
         }
     }
 
@@ -49,7 +56,7 @@ struct LibraryView: View {
                 } else {
                     VStack(spacing: 0) {
                         Picker("Show", selection: $category) {
-                            ForEach(Category.allCases) { Text($0.rawValue).tag($0) }
+                            ForEach(Category.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         .padding(.horizontal, 20)
@@ -229,7 +236,7 @@ struct LibraryView: View {
         do {
             try libraryStore.deleteTrack(track, from: modelContext)
         } catch {
-            presentAlert(title: "Delete failed", message: "Could not completely delete the track: \(error.localizedDescription)")
+            presentAlert(title: String(localized: "Delete failed"), message: error.localizedDescription)
             return
         }
         Task { await player.removeDeletedTrack(id: trackID) }
@@ -246,7 +253,7 @@ struct LibraryView: View {
         do {
             urls = try result.get()
         } catch {
-            presentAlert(title: "Import failed", message: error.localizedDescription)
+            presentAlert(title: String(localized: "Import failed"), message: error.localizedDescription)
             return
         }
 
@@ -256,8 +263,9 @@ struct LibraryView: View {
             defer { isImporting = false }
             do {
                 report(try await libraryStore.importFiles(from: urls, into: modelContext))
+                Task { await loudnessAnalyzer.analyzeMissing() }
             } catch {
-                presentAlert(title: "Import failed", message: error.localizedDescription)
+                presentAlert(title: String(localized: "Import failed"), message: error.localizedDescription)
             }
         }
     }
@@ -268,12 +276,18 @@ struct LibraryView: View {
             let names = summary.failedFileNames.prefix(5).joined(separator: "\n")
             let remaining = summary.failedFileNames.count - 5
             presentAlert(
-                title: summary.importedCount == 0 ? "Import failed" : "Some files were not imported",
-                message: "Imported: \(summary.importedCount). These files could not be read:\n\(names)"
-                    + (remaining > 0 ? "\nand \(remaining) more" : "")
+                title: summary.importedCount == 0
+                    ? String(localized: "Import failed")
+                    : String(localized: "Some files were not imported"),
+                message: String(localized: "Imported: \(summary.importedCount). These files could not be read:")
+                    + "\n\(names)"
+                    + (remaining > 0 ? "\n" + String(localized: "and \(remaining) more") : "")
             )
         } else if summary.importedCount == 0 {
-            presentAlert(title: "Nothing new to import", message: "All selected tracks are already in your library.")
+            presentAlert(
+                title: String(localized: "Nothing new to import"),
+                message: String(localized: "All selected tracks are already in your library.")
+            )
         }
     }
 }
