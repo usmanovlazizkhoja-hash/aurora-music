@@ -19,6 +19,30 @@ final class AudioGraphEngine: PlaybackEngine {
         didSet { effects.apply(audioSettings) }
     }
 
+    /// A player with its own volume control. The volume of a player connected directly to
+    /// a shared mixer jumps instead of ramping when another player starts.
+    private final class Voice {
+        let player = AVAudioPlayerNode()
+        let fader = AVAudioMixerNode()
+
+        func attach(to engine: AVAudioEngine) {
+            engine.attach(player)
+            engine.attach(fader)
+        }
+
+        func connect(to mixer: AVAudioMixerNode, in engine: AVAudioEngine, format: AVAudioFormat) {
+            engine.connect(player, to: fader, format: format)
+            engine.connect(fader, to: mixer, format: format)
+        }
+
+        func fadeOut() { fader.outputVolume = 0 }
+
+        func stop() {
+            player.stop()
+            fader.outputVolume = 1
+        }
+    }
+
     /// A stretch of the stream that belongs to one track.
     private struct Segment {
         let track: PlayableTrack
@@ -31,11 +55,12 @@ final class AudioGraphEngine: PlaybackEngine {
 
     /// Readable so that tests can record the output and simulate the system stopping it.
     private(set) var engine = AVAudioEngine()
-    private var player = AVAudioPlayerNode()
-    /// Fades out discarded audio while `player` already starts what replaces it. Cutting
+    private var voice = Voice()
+    /// Fades out discarded audio while `voice` already starts what replaces it. Cutting
     /// audio off at once is heard as a click.
-    private var retiredPlayer = AVAudioPlayerNode()
-    private var playerMixer = AVAudioMixerNode()
+    private var retiredVoice = Voice()
+    private var voiceMixer = AVAudioMixerNode()
+    private var player: AVAudioPlayerNode { voice.player }
     private var effects = EffectsChain()
     private var connectedFormat: AVAudioFormat?
     private var configurationObserver: (any NSObjectProtocol)?
@@ -175,13 +200,17 @@ final class AudioGraphEngine: PlaybackEngine {
         _ = playedFrames()
         wantsPlayback = false
         needsRestart = true
-        player.volume = 0
+        voice.fadeOut()
         fadeToken += 1
         let token = fadeToken
         Task { [weak self] in
             try? await Task.sleep(for: Self.fadeOutTime)
             guard let self, token == self.fadeToken, !self.wantsPlayback else { return }
-            self.player.pause()
+            if self.needsRestart {
+                // Playback continues on the other voice, whose volume needs no ramp.
+                self.voice.stop()
+                swap(&self.voice, &self.retiredVoice)
+            }
             self.engine.pause()
         }
     }
@@ -216,14 +245,14 @@ final class AudioGraphEngine: PlaybackEngine {
     private func buildGraph() {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         engine = AVAudioEngine()
-        player = AVAudioPlayerNode()
-        retiredPlayer = AVAudioPlayerNode()
-        playerMixer = AVAudioMixerNode()
+        voice = Voice()
+        retiredVoice = Voice()
+        voiceMixer = AVAudioMixerNode()
         effects = EffectsChain()
         connectedFormat = nil
-        engine.attach(player)
-        engine.attach(retiredPlayer)
-        engine.attach(playerMixer)
+        voice.attach(to: engine)
+        retiredVoice.attach(to: engine)
+        engine.attach(voiceMixer)
         effects.attach(to: engine)
         effects.apply(audioSettings)
         effects.setRate(rate)
@@ -238,9 +267,9 @@ final class AudioGraphEngine: PlaybackEngine {
 
     private func connect(format: AVAudioFormat) {
         guard connectedFormat != format else { return }
-        engine.connect(player, to: playerMixer, format: format)
-        engine.connect(retiredPlayer, to: playerMixer, format: format)
-        effects.connect(playerMixer, in: engine, format: format)
+        voice.connect(to: voiceMixer, in: engine, format: format)
+        retiredVoice.connect(to: voiceMixer, in: engine, format: format)
+        effects.connect(voiceMixer, in: engine, format: format)
         engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         needsReconnect = false
         connectedFormat = format
@@ -271,7 +300,7 @@ final class AudioGraphEngine: PlaybackEngine {
 
     private func discardScheduledAudio() {
         epoch += 1
-        retirePlayer()
+        retireVoice()
         renderingError = nil
         isRendering = false
         scheduledBlocks = 0
@@ -284,22 +313,20 @@ final class AudioGraphEngine: PlaybackEngine {
         isDraining = false
     }
 
-    /// Makes `player` empty and ready for new audio. What it was playing fades out.
-    private func retirePlayer() {
+    /// Makes `voice` empty and ready for new audio. What it was playing fades out.
+    private func retireVoice() {
         guard engine.isRunning, player.isPlaying else {
-            player.stop()
-            player.volume = 1
+            voice.stop()
             return
         }
-        retiredPlayer.stop()
-        swap(&player, &retiredPlayer)
-        player.volume = 1
-        let retired = retiredPlayer
-        retired.volume = 0
+        retiredVoice.stop()
+        swap(&voice, &retiredVoice)
+        let retired = retiredVoice
+        retired.fadeOut()
         Task { [weak self] in
             try? await Task.sleep(for: Self.fadeOutTime)
-            // It may have become the active player again in the meantime.
-            guard let self, self.retiredPlayer === retired else { return }
+            // It may have become the active voice again in the meantime.
+            guard let self, self.retiredVoice === retired else { return }
             retired.stop()
         }
     }
@@ -376,7 +403,8 @@ final class AudioGraphEngine: PlaybackEngine {
     }
 
     private func blockPlayed(epoch: Int) {
-        guard epoch == self.epoch else { return }
+        // Stopping a player also reports its blocks; those are rendered again on resuming.
+        guard epoch == self.epoch, !needsRestart else { return }
         scheduledBlocks -= 1
         if let pendingSegment, playedFrames() >= pendingSegment.streamStart {
             segment = pendingSegment
