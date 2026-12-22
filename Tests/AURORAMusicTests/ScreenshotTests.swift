@@ -54,9 +54,22 @@ final class ScreenshotTests: XCTestCase {
         sound.settings.bandGains = EqualizerPreset.bass.bandGains
         sound.settings.crossfadeSeconds = 4
         let analyzer = LoudnessAnalyzer(context: context, libraryStore: store)
+        let net = FakeHTTPClient()
+        net.answer("api.audius.co", #"{"data":[{"id":"1","title":"Night Walk","user":{"name":"Sample Artist"},"duration":201,"is_downloadable":true},{"id":"2","title":"Blue Hour With a Rather Long Title","user":{"name":"Demo Band"},"duration":184},{"id":"3","title":"Echoes","user":{"name":"Test Ensemble"},"duration":242,"is_downloadable":true}]}"#)
+        net.answer("advancedsearch", #"{"response":{"docs":[{"identifier":"x1","title":"Sample Album","creator":"Demo Label","licenseurl":"https://creativecommons.org/licenses/by/3.0/"},{"identifier":"x2","title":"Second Album","creator":"Demo Label"}]}}"#)
+        net.answer("metadata", #"{"files":[{"name":"1.mp3","format":"VBR MP3","title":"Opening","track":"1","length":"3:12"},{"name":"2.mp3","format":"VBR MP3","title":"Closing","track":"2","length":"4:05"}]}"#)
+        net.answer("radio-browser", #"[{"stationuuid":"1","name":"Sample FM","url_resolved":"https://r.example/1","country":"Uzbekistan","codec":"MP3","bitrate":128},{"stationuuid":"2","name":"Demo Jazz","url_resolved":"https://r.example/2","country":"France","codec":"AAC","bitrate":64}]"#)
+        net.answer("itunes", #"{"results":[{"trackId":1,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x"}]}"#)
+        let focus = PlaybackFocus(session: FakeAudioSession(), nowPlaying: FakeNowPlaying(), remoteCommands: FakeRemoteCommands())
+        let stream = FakeStreamEngine()
+        let online = OnlinePlayer(engine: stream, focus: focus, sessionEvents: FakeAudioSessionEvents(), loadArtwork: { _ in nil })
+        let browser = OnlineBrowser(client: net)
+        let downloads = DownloadManager(client: net, libraryStore: store, context: context)
+        let recognition = SongRecognition(defaults: try XCTUnwrap(UserDefaults(suiteName: "r-\(UUID().uuidString)")))
+        let stations = FavoriteStations(defaults: try XCTUnwrap(UserDefaults(suiteName: "s-\(UUID().uuidString)")))
         func show(_ view: some View) {
             window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark)
-                .environment(h.controller).environment(sound).environment(analyzer).environment(\.libraryStore, store).modelContainer(container))
+                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(\.libraryStore, store).modelContainer(container))
             window.makeKeyAndVisible()
         }
         func shoot(_ name: String) async throws {
@@ -70,14 +83,18 @@ final class ScreenshotTests: XCTestCase {
             (c as? UITabBarController) ?? c.children.lazy.compactMap(tabs).first
         }
         show(RootTabView())
-        for (i, name) in ["1-home", "2-library", "3-playlists", "4-settings"].enumerated() {
+        for (i, name) in ["1-home", "2-online", "3-library", "4-playlists"].enumerated() {
             try await Task.sleep(for: .seconds(1))
             tabs(try XCTUnwrap(window.rootViewController))?.selectedIndex = i
             try await shoot(name)
         }
-        show(NowPlayingView()); try await shoot("5-player")
-        show(NavigationStack { EqualizerView() }); try await shoot("6-equalizer")
-        show(NavigationStack { SettingsView() }); try await shoot("8-settings")
-        show(NavigationStack { TrackGroupView(group: TrackGroup.albums(from: tracks)[0]) }); try await shoot("7-album")
+        recognition.outcome = .found("Demo Star – Sample Hit")
+        show(OnlineView()); try await shoot("5-search")
+        show(SoundSearchView()); try await shoot("6-sound")
+        let album = OnlineAlbum(id: "x1", title: "Sample Album", artist: "Demo Label", artworkURL: nil, license: "https://creativecommons.org/licenses/by/3.0/")
+        show(NavigationStack { OnlineAlbumView(album: album) }); try await shoot("7-album")
+        let songs = try await browser.tracks(of: album)
+        online.play(songs); stream.duration = 192; stream.onEvent?(.playing); stream.onEvent?(.progress(64))
+        show(OnlineNowPlayingView()); try await shoot("8-player")
     }
 }
