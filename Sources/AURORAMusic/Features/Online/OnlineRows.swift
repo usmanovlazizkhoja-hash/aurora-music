@@ -28,6 +28,11 @@ struct OnlineTrackRow: View {
                         Text(track.artist)
                             .font(.subheadline)
                             .foregroundStyle(AuroraTheme.secondaryText)
+                        if track.downloadURL != nil {
+                            Label("Free to listen and save", systemImage: "checkmark.seal.fill")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.green)
+                        }
                     }
                     .lineLimit(1)
                     Spacer(minLength: 0)
@@ -152,36 +157,91 @@ extension OnlineAlbum {
     }
 }
 
-/// A song AURORA only links to.
+/// A well-known song. A tap plays Apple's excerpt; the badge and the menu lead to the whole song.
 struct CatalogSongRow: View {
     let song: CatalogSong
+    @Environment(OnlinePlayer.self) private var player
     @Environment(\.openURL) private var openURL
 
+    private var isCurrent: Bool { player.current.map { $0.id == song.excerpt?.id } ?? false }
+
     var body: some View {
-        Menu {
-            Button("Open in Apple Music", systemImage: "music.note") { openURL(song.appleMusicURL) }
-            if let url = ServiceLinks.youTube(song.searchText) {
-                Button("Find on YouTube", systemImage: "play.rectangle") { openURL(url) }
-            }
-            if let url = ServiceLinks.spotify(song.searchText) {
-                Button("Find on Spotify", systemImage: "magnifyingglass") { openURL(url) }
-            }
-        } label: {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                RemoteArtworkView(url: song.artworkURL).frame(width: 48, height: 48)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(song.title).font(.body.weight(.semibold)).foregroundStyle(.white)
-                    Text(song.artist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                Button(action: play) {
+                    HStack(spacing: 12) {
+                        RemoteArtworkView(url: song.artworkURL)
+                            .frame(width: 48, height: 48)
+                            .overlay {
+                                if isCurrent {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black.opacity(0.5))
+                                    PlayingIndicator(status: player.status)
+                                }
+                            }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(song.title)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(isCurrent ? AuroraTheme.violet : .white)
+                            Text(song.artist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                        }
+                        .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if song.excerpt != nil {
+                            Text("0:30").font(.caption.monospacedDigit()).foregroundStyle(AuroraTheme.secondaryText)
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
-                .lineLimit(1)
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.up.forward.app")
-                    .foregroundStyle(AuroraTheme.secondaryText)
-                    .frame(width: 40, height: 44)
+                .buttonStyle(.plain)
+                .accessibilityHint("Plays an excerpt of half a minute")
+                Menu {
+                    Button("Open in Apple Music", systemImage: "music.note") { openURL(song.appleMusicURL) }
+                    if let url = ServiceLinks.youTube(song.searchText) {
+                        Button("Find on YouTube", systemImage: "play.rectangle") { openURL(url) }
+                    }
+                    if let url = ServiceLinks.spotify(song.searchText) {
+                        Button("Find on Spotify", systemImage: "magnifyingglass") { openURL(url) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("More actions for \(song.title)")
             }
-            .contentShape(Rectangle())
+            if isCurrent { ExcerptCredit(link: song.appleMusicURL) }
         }
-        .buttonStyle(.plain)
+    }
+
+    private func play() {
+        guard let excerpt = song.excerpt else { openURL(song.appleMusicURL); return }
+        if isCurrent { player.toggle() } else { player.play([excerpt]) }
+    }
+}
+
+/// What Apple asks to show wherever its excerpt can be heard.
+struct ExcerptCredit: View {
+    let link: URL
+    @Environment(\.openURL) private var openURL
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Button { openURL(link) } label: {
+                Image(locale.language.languageCode == .russian ? "AppleMusicBadgeRu" : "AppleMusicBadge")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 36)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Listen on Apple Music")
+            Text("Excerpt provided courtesy of iTunes")
+                .font(.caption)
+                .foregroundStyle(AuroraTheme.secondaryText)
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -191,8 +251,8 @@ struct SearchElsewhereRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            link("YouTube", to: ServiceLinks.youTube(text))
             link("Apple Music", to: ServiceLinks.appleMusic(text))
+            link("YouTube", to: ServiceLinks.youTube(text))
             link("Spotify", to: ServiceLinks.spotify(text))
         }
         .accessibilityElement(children: .contain)
@@ -202,17 +262,21 @@ struct SearchElsewhereRow: View {
     private func link(_ name: String, to url: URL?) -> some View {
         if let url {
             Link(destination: url) {
-                Text(verbatim: name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .padding(.horizontal, 6)
-                    .background(AuroraTheme.elevated, in: Capsule())
+                caption(name)
             }
             // Without a style of its own, a tap anywhere in the row would open every link.
             .buttonStyle(.borderless)
         }
+    }
+
+    private func caption(_ name: String) -> some View {
+        Text(verbatim: name)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .padding(.horizontal, 6)
+            .background(AuroraTheme.elevated, in: Capsule())
     }
 }

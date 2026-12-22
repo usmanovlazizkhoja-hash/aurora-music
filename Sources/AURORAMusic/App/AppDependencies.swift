@@ -13,6 +13,7 @@ struct AppDependencies {
     let onlinePlayer: OnlinePlayer
     let onlineBrowser: OnlineBrowser
     let downloads: DownloadManager
+    let recognition: SongRecognition
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -20,8 +21,9 @@ struct AppDependencies {
         let engine: any PlaybackEngine = audioSettings.usesCompatibilityPlayer
             ? AVAudioPlayerEngine()
             : AudioGraphEngine()
+        let audioSession = SystemAudioSessionController()
         let focus = PlaybackFocus(
-            session: SystemAudioSessionController(),
+            session: audioSession,
             nowPlaying: SystemNowPlayingInfoPublisher(),
             remoteCommands: SystemRemoteCommandCenter()
         )
@@ -39,7 +41,6 @@ struct AppDependencies {
         let history = PlaybackHistoryRecorder(context: modelContext)
         playerController.onTrackStarted = { history.recordStart(of: $0) }
         playerController.apply(audioSettings.settings)
-        audioSettings.onChange = { playerController.apply($0) }
         let loudnessAnalyzer = LoudnessAnalyzer(context: modelContext, libraryStore: libraryStore)
         loudnessAnalyzer.onMeasured = { playerController.setNormalizationGain($1, for: $0) }
 
@@ -51,6 +52,11 @@ struct AppDependencies {
             sessionEvents: AudioSessionNotificationObserver(),
             loadArtwork: { await covers.file(for: $0) }
         )
+        onlinePlayer.apply(audioSettings.settings)
+        audioSettings.onChange = {
+            playerController.apply($0)
+            onlinePlayer.apply($0)
+        }
         focus.onLoss[.library] = { playerController.yieldPlayback() }
         playerController.onSleepTimerFired = { onlinePlayer.pause() }
         let downloads = DownloadManager(client: client, libraryStore: libraryStore, context: modelContext)
@@ -62,7 +68,8 @@ struct AppDependencies {
             loudnessAnalyzer: loudnessAnalyzer,
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
-            downloads: downloads
+            downloads: downloads,
+            recognition: SongRecognition(listener: ShazamListener(audioSession: audioSession))
         )
     }
 }

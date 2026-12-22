@@ -57,7 +57,9 @@ The earlier `AudioRenderPipeline` groundwork was removed: it had no seeking, and
 
 `OnlineTrack.downloadURL` is set only when the author or the licence permits a copy, and `DownloadManager` ignores songs without it. A download passes through the same import as the user's own files, so it is checked to be audio and compared with the library.
 
-`SongRecognition` opens the Shortcuts app with an x-callback-url and reads the answer from the app's own URL scheme.
+`SongRecognition` first lets `ShazamListener` listen inside the app. Whether Apple serves an app signed with a free Apple ID can only be seen on a device. If it refuses, the refusal is remembered and shown, and `SongRecognition` opens the Shortcuts app with an x-callback-url and reads the answer from the app's own URL scheme.
+
+`StreamEffects` gives streams the equalizer, preamp, balance and a limiter through an audio processing tap. HLS streams offer no track to attach it to and play without them.
 
 ## Sound settings and loudness
 

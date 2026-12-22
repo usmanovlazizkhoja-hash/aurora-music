@@ -38,6 +38,7 @@ final class FakeStreamEngine: StreamEngine {
     var onEvent: (@MainActor (StreamEvent) -> Void)?
     var currentTime: TimeInterval = 0
     var duration: TimeInterval = 0
+    var audioSettings = AudioSettings()
     private(set) var loaded: [URL] = []
     private(set) var isPlaying = false
     private(set) var seeks: [TimeInterval] = []
@@ -47,6 +48,13 @@ final class FakeStreamEngine: StreamEngine {
     func pause() { isPlaying = false }
     func seek(to time: TimeInterval) { seeks.append(time) }
     func stop() { isPlaying = false }
+}
+
+@MainActor
+final class FakeSongListener: SongListening {
+    var result = ListenResult.nothing
+    func listen() async -> ListenResult { result }
+    func cancel() {}
 }
 
 extension OnlineTrack {

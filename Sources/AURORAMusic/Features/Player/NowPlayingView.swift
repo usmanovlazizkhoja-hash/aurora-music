@@ -305,7 +305,7 @@ struct SleepTimerMenu: View {
 }
 
 /// The system's button for choosing AirPlay, Bluetooth and other outputs.
-private struct RoutePickerButton: UIViewRepresentable {
+struct RoutePickerButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
         view.tintColor = .white

@@ -86,6 +86,41 @@ final class OnlinePlayerTests: XCTestCase {
         XCTAssertEqual(online.currentTime, 0)
     }
 
+    func testShuffleKeepsTheSongAndCanBeUndone() {
+        let songs = (0..<20).map { OnlineTrack.sample("\($0)") }
+        online.play(songs, startingAt: 3)
+        online.toggleShuffle()
+        XCTAssertEqual(online.current, songs[3])
+        XCTAssertEqual(online.queue.first, songs[3])
+        XCTAssertEqual(Set(online.queue.map(\.id)), Set(songs.map(\.id)))
+        online.toggleShuffle()
+        XCTAssertEqual(online.queue, songs)
+        online.next()
+        XCTAssertEqual(online.current, songs[4])
+    }
+
+    func testRepeating() {
+        online.play([.sample("one"), .sample("two")], startingAt: 1)
+        XCTAssertFalse(online.canGoForward)
+        online.cycleRepeatMode()
+        stream.onEvent?(.playing)
+        stream.onEvent?(.finished)
+        XCTAssertEqual(online.current?.title, "one")
+        online.cycleRepeatMode()
+        stream.onEvent?(.playing)
+        stream.onEvent?(.finished)
+        XCTAssertEqual(online.current?.title, "one")
+        XCTAssertEqual(stream.seeks.last, 0)
+        XCTAssertTrue(stream.isPlaying)
+    }
+
+    func testSoundSettingsReachTheStream() {
+        var settings = AudioSettings()
+        settings.isEqualizerEnabled = true
+        online.apply(settings)
+        XCTAssertEqual(stream.audioSettings, settings)
+    }
+
     func testPausedRadioReturnsToTheLiveMoment() {
         online.play([.sample("jazz", source: .radio)])
         stream.onEvent?(.playing)

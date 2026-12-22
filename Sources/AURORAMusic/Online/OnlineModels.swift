@@ -2,12 +2,15 @@ import Foundation
 
 enum OnlineSource: String, Codable, Sendable {
     case audius, internetArchive, radio
+    /// Half a minute of a well-known song, offered by Apple to present it.
+    case excerpt
 
     var name: String {
         switch self {
         case .audius: "Audius"
         case .internetArchive: "Internet Archive"
         case .radio: String(localized: "Radio")
+        case .excerpt: "iTunes"
         }
     }
 }
@@ -33,6 +36,7 @@ struct OnlineTrack: Identifiable, Equatable, Codable, Sendable {
     var license: String? = nil
 
     var isLive: Bool { source == .radio }
+    var isExcerpt: Bool { source == .excerpt }
 }
 
 /// An album of the Internet Archive. Its songs are requested when it is opened.
@@ -44,13 +48,24 @@ struct OnlineAlbum: Identifiable, Hashable, Sendable {
     let license: String?
 }
 
-/// A song of a commercial catalogue. AURORA does not play it, but links to services that do.
+/// A song of a commercial catalogue. AURORA plays Apple's excerpt of it and links to services
+/// that have the right to play it in full.
 struct CatalogSong: Identifiable, Equatable, Codable, Sendable {
     let id: Int
     let title: String
     let artist: String
     let artworkURL: URL?
     let appleMusicURL: URL
+    var excerptURL: URL? = nil
+
+    var excerpt: OnlineTrack? {
+        excerptURL.map {
+            OnlineTrack(
+                id: "excerpt:\(id)", source: .excerpt, title: title, artist: artist, duration: 30,
+                artworkURL: artworkURL, streamURL: $0, pageURL: appleMusicURL
+            )
+        }
+    }
 
     var searchText: String { "\(artist) \(title)" }
 }

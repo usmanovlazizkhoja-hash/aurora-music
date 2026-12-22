@@ -20,7 +20,11 @@ final class OnlinePlayer {
 
     /// Whether the user wants sound: true while playing and while waiting for data.
     var isActive: Bool { status == .playing || status == .buffering }
-    var canGoForward: Bool { index.map { $0 + 1 < queue.count } ?? false }
+    var canGoForward: Bool { index.map { $0 + 1 < queue.count || (repeatMode == .all && queue.count > 1) } ?? false }
+    private(set) var isShuffled = false
+    private(set) var repeatMode: RepeatMode = .off
+    /// The queue as it was before shuffling.
+    @ObservationIgnored private var originalQueue: [OnlineTrack] = []
 
     private var index: Int?
     @ObservationIgnored private var resumeAfterInterruption = false
@@ -54,9 +58,36 @@ final class OnlinePlayer {
 
     func play(_ tracks: [OnlineTrack], startingAt position: Int = 0) {
         guard tracks.indices.contains(position) else { return }
+        originalQueue = tracks
         queue = tracks
-        start(at: position)
+        index = position
+        if isShuffled { shuffleQueue() }
+        start(at: index ?? position)
     }
+
+    func jump(to position: Int) {
+        if queue.indices.contains(position) { start(at: position) }
+    }
+
+    func toggleShuffle() {
+        isShuffled.toggle()
+        if isShuffled {
+            shuffleQueue()
+        } else {
+            queue = originalQueue
+            index = current.flatMap(queue.firstIndex)
+        }
+    }
+
+    func cycleRepeatMode() {
+        repeatMode = switch repeatMode {
+        case .off: .all
+        case .all: .one
+        case .one: .off
+        }
+    }
+
+    func apply(_ settings: AudioSettings) { engine.audioSettings = settings }
 
     func toggle() {
         switch status {
@@ -84,7 +115,7 @@ final class OnlinePlayer {
 
     func next() {
         guard let index, canGoForward else { return }
-        start(at: index + 1)
+        start(at: (index + 1) % queue.count)
     }
 
     /// Returns to the start of a song first, as the library player does.
@@ -112,6 +143,15 @@ final class OnlinePlayer {
     }
 
     // MARK: - Internals
+
+    /// The current song stays and becomes the first.
+    private func shuffleQueue() {
+        guard let index, queue.indices.contains(index) else { return }
+        var others = queue
+        let first = others.remove(at: index)
+        queue = [first] + others.shuffled()
+        self.index = 0
+    }
 
     private func start(at position: Int) {
         let track = queue[position]
@@ -152,6 +192,7 @@ final class OnlinePlayer {
         status = .idle
         current = nil
         queue = []
+        originalQueue = []
         index = nil
         currentTime = 0
         duration = 0
@@ -181,6 +222,11 @@ final class OnlinePlayer {
         case .finished:
             if current?.isLive == true {
                 fail()
+            } else if repeatMode == .one, current?.isExcerpt == false {
+                engine.seek(to: 0)
+                currentTime = 0
+                engine.play()
+                publish()
             } else if canGoForward {
                 next()
             } else {
@@ -235,7 +281,8 @@ final class OnlinePlayer {
     private func loadCover(of track: OnlineTrack) {
         artworkTask?.cancel()
         artworkFile = nil
-        guard let address = track.artworkURL else { return }
+        // What Apple lends for an excerpt is not kept in a file.
+        guard !track.isExcerpt, let address = track.artworkURL else { return }
         artworkTask = Task { [weak self, loadArtwork] in
             let file = await loadArtwork(address)
             guard !Task.isCancelled, let self, self.current?.id == track.id else { return }

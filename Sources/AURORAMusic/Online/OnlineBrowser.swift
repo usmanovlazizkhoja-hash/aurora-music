@@ -91,6 +91,17 @@ final class OnlineBrowser {
         self[keyPath: target] = content
     }
 
+    /// Songs whose name or artist contains every word of the search, at most five, and those that
+    /// can be saved first.
+    static func matches(for text: String, in songs: [OnlineTrack]) -> [OnlineTrack] {
+        let found = songs.filter { contains(query: text, in: "\($0.artist) \($0.title)") }
+        return Array((found.filter { $0.downloadURL != nil } + found.filter { $0.downloadURL == nil }).prefix(5))
+    }
+
+    static func contains(query text: String, in name: String) -> Bool {
+        query(text).split(separator: " ").allSatisfy { name.localizedStandardContains($0) }
+    }
+
     /// `nil` when the request was cancelled.
     nonisolated private static func content<Item: Sendable & Equatable>(
         _ load: @Sendable () async throws -> [Item]
