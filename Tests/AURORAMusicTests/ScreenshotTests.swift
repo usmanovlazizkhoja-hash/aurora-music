@@ -88,8 +88,10 @@ final class ScreenshotTests: XCTestCase {
             tabs(try XCTUnwrap(window.rootViewController))?.selectedIndex = i
             try await shoot(name)
         }
-        show(OnlineView(requestedSearch: .constant(nil)))
-        recognition.outcome = .found("Demo Star – Sample Hit")
+        let answer = SongRecognition(defaults: try XCTUnwrap(UserDefaults(suiteName: "a-\(UUID().uuidString)")))
+        window.rootViewController = UIHostingController(rootView: OnlineView(requestedSearch: .constant(nil)).preferredColorScheme(.dark)
+            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(stations).modelContainer(container))
+        answer.outcome = .found("Demo Star – Sample Hit")
         try await Task.sleep(for: .seconds(2))
         try await shoot("5-search")
         show(SoundSearchView()); try await shoot("6-sound")
