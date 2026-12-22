@@ -32,7 +32,7 @@ final class EffectsChain {
     }
 
     /// Speed changes are part of the chain only when needed: even when bypassed, the unit
-    /// delays the sound by about 75 ms and recovers badly when the device is overloaded.
+    /// delays the sound by about 75 ms.
     /// Connect again after `setRate(_:)` crossed normal speed.
     func connect(_ source: AVAudioNode, in engine: AVAudioEngine, format: AVAudioFormat) {
         var previous = source

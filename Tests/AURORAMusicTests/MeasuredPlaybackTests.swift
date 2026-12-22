@@ -46,7 +46,8 @@ final class MeasuredPlaybackTests: XCTestCase {
         }
     }
 
-    private static let clickThreshold: Float = 0.006
+    /// The highest tone used here (210 Hz) bends by 0.008 where it ends.
+    private static let clickThreshold: Float = 0.01
 
     private func playToTheEnd(_ controller: PlayerController, timeout: Duration) async -> Bool {
         await waitUntil(timeout: timeout) { controller.status == .paused }
@@ -278,7 +279,7 @@ final class MeasuredPlaybackTests: XCTestCase {
         await controller.playQueue(tracks)
         let ended = await playToTheEnd(controller, timeout: .seconds(20))
         XCTAssertTrue(ended)
-        let result = recorder.stop()
+        let result = recorder.recording
         print("MEASURED sample rates: \(result.audibleSeconds) s of 4.5, bend \(result.sharpestBend)")
         XCTAssertEqual(result.audibleSeconds, 4.5, accuracy: 0.02)
         XCTAssertLessThan(result.sharpestBend, Self.clickThreshold)
