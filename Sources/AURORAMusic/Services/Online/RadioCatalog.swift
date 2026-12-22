@@ -3,7 +3,7 @@ import Foundation
 /// Radio Browser, an open directory of internet radio stations kept by volunteers.
 struct RadioCatalog: Sendable {
     /// The directory runs on several equal servers. The next one is asked if one fails.
-    static let servers = ["de1.api.radio-browser.info", "de2.api.radio-browser.info", "all.api.radio-browser.info"]
+    static let servers = ["de1.api.radio-browser.info", "fi1.api.radio-browser.info", "all.api.radio-browser.info"]
 
     let client: any HTTPClient
 
@@ -12,7 +12,6 @@ struct RadioCatalog: Sendable {
         var query = [
             URLQueryItem(name: "limit", value: "60"),
             URLQueryItem(name: "hidebroken", value: "true"),
-            URLQueryItem(name: "is_https", value: "true"),
             URLQueryItem(name: "order", value: "clickcount"),
             URLQueryItem(name: "reverse", value: "true"),
         ]
@@ -47,11 +46,18 @@ struct RadioCatalog: Sendable {
         let codec: String?
         let bitrate: Int?
 
-        /// `nil` for stations iOS cannot play or refuses to open.
+        /// Many stations have no https address. The app's settings allow plain http for media only.
+        private static func address(_ text: String) -> URL? {
+            guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), url.host() != nil,
+                  ["http", "https"].contains(url.scheme?.lowercased()) else { return nil }
+            return url
+        }
+
+        /// `nil` for stations iOS cannot play.
         var track: OnlineTrack? {
             let codec = codec?.uppercased() ?? ""
             guard !["OGG", "OPUS", "FLV", "WMA", "FLAC"].contains(where: codec.contains),
-                  let stream = URL(secure: url_resolved) else { return nil }
+                  let stream = Self.address(url_resolved) else { return nil }
             let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !title.isEmpty else { return nil }
             let quality = (bitrate ?? 0) > 0 ? "\(codec) \(bitrate ?? 0)" : ""

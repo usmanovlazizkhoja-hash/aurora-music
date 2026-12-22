@@ -2,6 +2,9 @@ import SwiftData
 import SwiftUI
 
 struct HomeView: View {
+    /// Opens the online search.
+    let onSearch: (SearchWay) -> Void
+
     @Environment(PlayerController.self) private var player
     @Environment(\.libraryStore) private var libraryStore
     @Query(sort: \Track.dateAdded, order: .reverse) private var tracks: [Track]
@@ -25,6 +28,11 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     header
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Find a song").font(.title2.bold())
+                        SearchWays(onSound: { onSearch(.sound) }, onName: { onSearch(.name) })
+                            .padding(.horizontal, -20)
+                    }
                     if tracks.isEmpty {
                         ContentUnavailableView(
                             "Your library is waiting",

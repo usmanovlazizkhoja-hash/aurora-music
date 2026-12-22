@@ -52,16 +52,21 @@ struct CatalogSong: Identifiable, Equatable, Codable, Sendable {
     let artworkURL: URL?
     let appleMusicURL: URL
 
-    private var searchText: String { "\(artist) \(title)" }
+    var searchText: String { "\(artist) \(title)" }
+}
 
-    var youTubeURL: URL? { Self.search("https://www.youtube.com/results", "search_query", searchText) }
-
-    var spotifyURL: URL? {
-        URL(string: "https://open.spotify.com/search")?.appending(path: searchText)
+/// Searches of services that have nearly every song, for what AURORA cannot play itself.
+enum ServiceLinks {
+    static func youTube(_ text: String) -> URL? {
+        URL(string: "https://www.youtube.com/results")?.appending(queryItems: [URLQueryItem(name: "search_query", value: text)])
     }
 
-    private static func search(_ base: String, _ name: String, _ text: String) -> URL? {
-        URL(string: base)?.appending(queryItems: [URLQueryItem(name: name, value: text)])
+    static func spotify(_ text: String) -> URL? {
+        URL(string: "https://open.spotify.com/search")?.appending(path: text)
+    }
+
+    static func appleMusic(_ text: String) -> URL? {
+        URL(string: "https://music.apple.com/search")?.appending(queryItems: [URLQueryItem(name: "term", value: text)])
     }
 }
 

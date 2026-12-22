@@ -42,7 +42,7 @@ The Online tab needs the internet; everything else works without it. There is no
 |---|---|---|
 | [Audius](https://audius.co) | Songs musicians publish themselves | Only songs whose author allows downloads |
 | [Internet Archive, netlabels](https://archive.org/details/netlabels) | Albums that name a Creative Commons licence | Yes |
-| [Radio Browser](https://www.radio-browser.info) | Radio stations (https streams only) | No |
+| [Radio Browser](https://www.radio-browser.info) | Radio stations | No |
 | Apple's search | Names and links of well-known songs, opened in Apple Music, YouTube or Spotify | No, and AURORA does not play them |
 
 - The source page and licence of a saved song are kept with it and shown in its menu.

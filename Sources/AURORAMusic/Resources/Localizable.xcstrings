@@ -387,6 +387,26 @@
         }
       }
     },
+    "By name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По названию"
+          }
+        }
+      }
+    },
+    "By sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По звуку"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ru": {
@@ -667,6 +687,26 @@
         }
       }
     },
+    "Find a song": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти песню"
+          }
+        }
+      }
+    },
+    "Find a song by its name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти песню по названию"
+          }
+        }
+      }
+    },
     "Find a song by its sound": {
       "localizations": {
         "ru": {
@@ -723,16 +763,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Найдено раньше"
-          }
-        }
-      }
-    },
-    "Free songs": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Бесплатные песни"
           }
         }
       }
@@ -1107,6 +1137,16 @@
         }
       }
     },
+    "Only songs I can save": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только те, что можно скачать"
+          }
+        }
+      }
+    },
     "Open Shortcuts": {
       "localizations": {
         "ru": {
@@ -1193,6 +1233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Играть следующей"
+          }
+        }
+      }
+    },
+    "Play here for free": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Послушать здесь бесплатно"
           }
         }
       }
@@ -1287,22 +1337,22 @@
         }
       }
     },
+    "Popular and free": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное и бесплатное"
+          }
+        }
+      }
+    },
     "Popular stations": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Популярные станции"
-          }
-        }
-      }
-    },
-    "Popular this week": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Популярное за неделю"
           }
         }
       }
@@ -1627,22 +1677,22 @@
         }
       }
     },
+    "Song or artist": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песня или исполнитель"
+          }
+        }
+      }
+    },
     "Songs": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Песни"
-          }
-        }
-      }
-    },
-    "Songs and artists": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песни и артисты"
           }
         }
       }
