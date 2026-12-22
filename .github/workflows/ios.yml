@@ -1,27 +1,36 @@
 name: iOS
-
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-
 permissions:
-  contents: read
-
+  contents: write
 jobs:
   build-and-test:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate
+      - run: brew install xcodegen
+      - run: xcodegen generate
       - name: Build and test
         run: |
           set -o pipefail
-          DEVICE=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
-          xcodebuild -project AURORAMusic.xcodeproj -scheme AURORAMusic \
-            -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO build test
+          mkdir -p screens
+          PRO=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))] | sort_by(.name) | last | .udid')
+          SE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone SE"))] | last | .udid')
+          X="xcodebuild -project AURORAMusic.xcodeproj -scheme AURORAMusic -derivedDataPath dd CODE_SIGNING_ALLOWED=NO"
+          $X -destination "id=$PRO" build-for-testing > build.log 2>&1 || { grep -E "error:|warning: .*(Sendable|actor|deprecated)" build.log | sort -u; exit 1; }
+          grep -E "Sources/.*warning:" build.log | sort -u || true
+          FAIL=0
+          $X -destination "id=$PRO" test-without-building -skip-testing:AURORAMusicTests/ScreenshotTests || FAIL=1
+          for D in pro:$PRO se:$SE; do
+            rm -rf /tmp/aurora-screens
+            $X -destination "id=${D#*:}" test-without-building -only-testing:AURORAMusicTests/ScreenshotTests -testLanguage ru -testRegion RU || FAIL=1
+            mkdir -p screens/${D%%:*} && cp /tmp/aurora-screens/*.jpg screens/${D%%:*}/ || true
+          done
+          exit $FAIL
+      - name: Save screens to this temporary branch
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add screens && git commit -m "Captured screens" && git push origin HEAD:ui-check || true
