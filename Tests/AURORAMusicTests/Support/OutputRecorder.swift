@@ -9,12 +9,21 @@ final class OutputRecorder {
     private final class Storage: @unchecked Sendable {
         private let lock = NSLock()
         private var samples: [Float] = []
+        private var rate = 0.0
 
         func append(_ buffer: AVAudioPCMBuffer) {
             guard let data = buffer.floatChannelData else { return }
             lock.lock()
             defer { lock.unlock() }
+            rate = buffer.format.sampleRate
             samples += UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))
+        }
+
+        /// Known once audio arrived: the output rate can change when the engine starts.
+        var sampleRate: Double {
+            lock.lock()
+            defer { lock.unlock() }
+            return rate
         }
 
         var all: [Float] {
@@ -26,12 +35,10 @@ final class OutputRecorder {
 
     private let storage = Storage()
     private let node: AVAudioNode
-    let sampleRate: Double
 
     /// Call after the first track was loaded: the output format is known only then.
     init(_ engine: AudioGraphEngine) {
         node = engine.engine.mainMixerNode
-        sampleRate = node.outputFormat(forBus: 0).sampleRate
         node.installTap(onBus: 0, bufferSize: 4_096, format: nil, block: Self.block(for: storage))
     }
 
@@ -44,7 +51,7 @@ final class OutputRecorder {
 
     func stop() -> Recording {
         node.removeTap(onBus: 0)
-        return Recording(samples: storage.all, sampleRate: sampleRate)
+        return Recording(samples: storage.all, sampleRate: storage.sampleRate)
     }
 }
 
@@ -67,6 +74,17 @@ struct Recording {
         let part = Array(audible)
         guard part.count > 2 else { return 0 }
         return (2..<part.count).map { abs(part[$0] - 2 * part[$0 - 1] + part[$0 - 2]) }.max() ?? 0
+    }
+
+    /// Where the waveform bends more sharply than `limit`, in seconds from the beginning.
+    func clicks(above limit: Float) -> [Double] {
+        var found: [Double] = []
+        for index in samples.indices.dropFirst(2)
+        where abs(samples[index] - 2 * samples[index - 1] + samples[index - 2]) > limit {
+            let time = Double(index) / sampleRate
+            if time - (found.last ?? -1) > 0.01 { found.append(time) }
+        }
+        return found
     }
 
     /// Level of the quietest stretch of `seconds` within the audible part.
