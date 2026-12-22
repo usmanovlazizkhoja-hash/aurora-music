@@ -82,6 +82,9 @@ struct HomeView: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 10)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(AuroraTheme.elevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

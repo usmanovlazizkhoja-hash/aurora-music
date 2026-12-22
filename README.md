@@ -7,7 +7,7 @@ Native SwiftUI starter for iPhone and iPad. The repository can be edited on Wind
 - Dark premium design tokens
 - Local audio-file import through the iOS Files picker (file copying runs off the main thread; files that cannot be read are reported and the rest are imported)
 - Local library persistence with SwiftData
-- Single-track playback through a `PlaybackEngine` abstraction, currently implemented with `AVAudioPlayer`:
+- Playback through a `PlaybackEngine` abstraction:
   play, pause, resume, stop, seeking and live progress
 - Playback queue with Next/Previous navigation, cycle-based shuffle without repeats, shuffle-aware Previous navigation, repeat modes and automatic track advance
 - Queue snapshot persistence and paused restoration after relaunch (local app-managed files only)
@@ -29,20 +29,33 @@ Native SwiftUI starter for iPhone and iPad. The repository can be edited on Wind
 - Playlist rename, explicit save/error handling for playlist edits, and persisted playlist deletion
 - Empty search state for library filtering
 - `audio` background mode declared in Info.plist
-- Versioned local persistence foundation for DSP preferences (preamp, balance and EQ); not yet connected to the Settings UI
+- Ten-band equalizer with presets, preamp and balance
+- Playback without gaps, optional crossfade between albums, and volume levelling
+- English and Russian interface
 - XcodeGen project specification (`project.yml`)
-- Asset catalog with a **temporary placeholder app icon** (see below)
+- App icon
 
-## PCM / AVAudioEngine engineering stage
-A separate PCM pipeline has been added alongside the current transport engine: a bounded AVAudioFile decoder adapter, a Float32 PCM block model, a stateful off-main-actor DSP boundary, and an AVAudioEngine output sink. `BiquadAudioBufferProcessor` applies preamp and parametric EQ with persistent filter state across PCM block boundaries; the output sink handles stereo balance and device rendering to avoid double-applying DSP. The output sink limits its in-flight queue to four PCM buffers and suspends the producer when that queue is full. Queue slots are released after playback completion, and the pipeline drains all scheduled audio before reporting end-of-stream. It is an engineering foundation and is not yet selected by the app composition root. The current AVAudioPlayer path remains active until the new engine is integrated and validated on physical iOS devices.
+## Sound engine
+`AudioGraphEngine` plays the library. `TrackRenderer` decodes tracks into one continuous stereo PCM stream away from the main actor, so consecutive tracks are joined on the sample or overlapped for a crossfade. `EffectsChain` then applies speed, a ten-band equalizer with preamp, a peak limiter and balance. `LoudnessAnalyzer` measures each song once (ITU-R BS.1770) so that songs play at a similar volume.
+
+Settings > Simple player switches to the previous `AVAudioPlayerEngine` after a restart, in case the new engine misbehaves on a device. It has no equalizer, crossfade, gapless playback or volume levelling.
 
 ## Audio-format status
-This foundation uses Apple's `AVAudioPlayer`. It is suitable for an initial playback vertical slice only.
+`AudioFormatTests` imports, decodes, seeks and joins one-second files written by FFmpeg and LAME, in the iOS Simulator:
 
-- **No audio format is currently verified as supported.** The supported-format list will be established by automated decode/playback tests and device testing, not by assumption. Until then, do not market any specific format (including FLAC or other lossless formats) as supported.
-- WavPack, APE and CUE sheets require a dedicated decoder/parser layer that does not exist yet.
-- Do not market this build as a lossless, Hi-Res or bit-perfect player. The PCM decoder and AVAudioEngine output foundation exists, but it is not yet the active transport engine and has not been validated on physical iOS devices.
-- The active transport engine is still `AVAudioPlayerEngine`; gapless playback, crossfade, stereo-width DSP and automatic track transitions inside the AVAudioEngine render graph are not yet implemented.
+| Format | Tested variants |
+|---|---|
+| MP3 | constant and variable bit rate, 44.1 kHz |
+| AAC (m4a) | 44.1 kHz |
+| ALAC (m4a) | 44.1 kHz |
+| WAV | 16-bit, 44.1 kHz |
+| AIFF | 24-bit, 44.1 kHz |
+| FLAC | 16-bit 44.1 kHz, 24-bit 96 kHz |
+
+- Other variants of these formats probably work but are not covered by tests.
+- MP3 and AAC join without a gap when the encoder stored its padding, as LAME, FFmpeg and iTunes do.
+- WavPack, APE, Ogg and CUE sheets are not supported.
+- Do not describe the app as bit-perfect or Hi-Res: the audio passes through the effects chain and the system mixer, and the output of a physical device has not been measured.
 
 ## Requirements on Mac
 - **Xcode 16 or later.** The code relies on the iOS 18 SDK annotation that makes SwiftUI `View` main-actor isolated (views call `@MainActor` services). Older Xcode versions are not supported.
@@ -78,7 +91,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.1.0`, `CFBundleVersion` is `1`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.2.0`, `CFBundleVersion` is `2`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -86,21 +99,21 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.1.0` | `MARKETING_VERSION` |
-| Build number | `1` | `CURRENT_PROJECT_VERSION` — increment for every TestFlight/App Store upload |
+| Marketing version | `0.2.0` | `MARKETING_VERSION` |
+| Build number | `2` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |
 | Devices | iPhone and iPad | |
 | Orientations | Portrait on iPhone; all orientations on iPad | |
 | Background audio | `UIBackgroundModes = [audio]` | Declared via XcodeGen `info:` properties |
-| App icon | `AppIcon` asset | Temporary placeholder |
+| App icon | `AppIcon` asset | 1024×1024 PNG without alpha |
 
-## Temporary app icon
-`Sources/AURORAMusic/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Placeholder-1024.png` is a **temporary placeholder** (gradient with the text "TEMP ICON"), generated programmatically so that the asset catalog and `ASSETCATALOG_COMPILER_APPICON_NAME` are wired up. It must be replaced with final artwork before any TestFlight or App Store submission. The replacement must be a 1024×1024 PNG without an alpha channel.
+## Languages
+English is the source language; Russian is in `Resources/Localizable.xcstrings`. Add a translation there for every new text.
 
 ## Privacy manifest
-`Sources/AURORAMusic/Resources/PrivacyInfo.xcprivacy` declares the use of `UserDefaults` (reason CA92.1: the app reads only its own data): the playback queue, the library sort order and DSP preferences are stored there. It declares no tracking and no data collection. Update it whenever another API category that requires a reason, or a third-party SDK, is introduced.
+`Sources/AURORAMusic/Resources/PrivacyInfo.xcprivacy` declares the use of `UserDefaults` (reason CA92.1: the app reads only its own data): the playback queue, the library sort order and the sound settings are stored there. It declares no tracking and no data collection. Update it whenever another API category that requires a reason, or a third-party SDK, is introduced.
 
 ## Install without a Mac
 Run the "iPhone file" workflow (Actions tab). It attaches an unsigned `AURORA-Music.ipa` to the `iphone-build` release. A tool such as Sideloadly signs it with an Apple ID while installing. With a free Apple ID the app stops opening after 7 days and must be installed again over the existing one.
@@ -150,9 +163,9 @@ Generated, not committed: `AURORAMusic.xcodeproj/`, `Generated/`, build output.
 ## Current implementation status
 The current source revision includes the features listed above, including the cross-tab mini-player, background-aware UI progress polling, library track removal, playlist rename, and explicit playlist persistence error handling.
 
-**Schema change:** `Track` and `Playlist` gained properties, and their relationship became many-to-many. The defaults are chosen for automatic migration, but migrating a store created by an earlier build has not been tested.
+**Schema change:** `Track` and `Playlist` gained properties, and their relationship became many-to-many. `LibraryMigrationTests` opens a store with the schema of version 0.1.0 (1); older schemas are not tested.
 
-**Verification boundary:** the GitHub Actions workflow compiles the app with Xcode and runs the unit tests in the iOS Simulator; see the latest run for the state of a given revision. The app has not been tested on a physical iPhone/iPad, and real audio output, background playback, AirPlay and interruptions need such a test. The AVAudioEngine output code still requires physical-device validation. Extended format support, gapless playback, crossfade, production DSP integration and StoreKit 2 remain future implementation work. Do not describe those capabilities as implemented.
+**Verification boundary:** the GitHub Actions workflow compiles the app with Xcode and runs the unit tests in the iOS Simulator; see the latest run for the state of a given revision. The app has not been tested on a physical iPhone/iPad, and real audio output, background playback, AirPlay and interruptions need such a test. StoreKit 2 is not implemented.
 
 ## Library import pipeline
 

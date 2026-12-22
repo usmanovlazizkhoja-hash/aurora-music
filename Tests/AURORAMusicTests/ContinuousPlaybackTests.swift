@@ -66,7 +66,8 @@ final class ContinuousPlaybackTests: XCTestCase {
             let announced = harness.engine.upcoming
             XCTAssertNotNil(announced)
             harness.controller.seek(to: 10)
-            await harness.controller.addToQueue(tracks[0])
+            // Replans the next track, which must not change the random choice.
+            harness.controller.setNormalizationGain(-1, for: tracks[0].id)
             XCTAssertEqual(harness.engine.upcoming, announced)
             harness.engine.simulateAdvance()
             XCTAssertEqual(harness.controller.currentTrack, announced)
@@ -74,6 +75,16 @@ final class ContinuousPlaybackTests: XCTestCase {
         }
         XCTAssertEqual(Set(played).count, 4)
         XCTAssertNil(harness.engine.upcoming)
+    }
+
+    func testATrackQueuedAgainWhileShufflingIsPlayedAgain() async {
+        let harness = PlayerHarness()
+        await harness.controller.playQueue(Array(tracks.prefix(2)))
+        harness.controller.toggleShuffle()
+        harness.engine.simulateAdvance()
+        XCTAssertNil(harness.engine.upcoming)
+        await harness.controller.addToQueue(tracks[0])
+        XCTAssertEqual(harness.engine.upcoming, tracks[0])
     }
 
     func testNextPlaysTheAnnouncedShuffleTrack() async {
