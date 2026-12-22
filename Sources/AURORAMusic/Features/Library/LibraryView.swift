@@ -1,0 +1,279 @@
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct LibraryView: View {
+    private enum Category: String, CaseIterable, Identifiable {
+        case songs = "Songs"
+        case albums = "Albums"
+        case artists = "Artists"
+        case favorites = "Favorites"
+
+        var id: Self { self }
+    }
+
+    @Environment(PlayerController.self) private var player
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.libraryStore) private var libraryStore
+    @Query(sort: \Track.title) private var tracks: [Track]
+    @AppStorage("aurora.library.sort-order") private var sortOrder = TrackSortOrder.title
+    @State private var category = Category.songs
+    @State private var isImporterPresented = false
+    @State private var isImporting = false
+    @State private var alertTitle = "Import failed"
+    @State private var alertMessage = ""
+    @State private var isAlertPresented = false
+    @State private var searchText = ""
+    @State private var trackToDelete: Track?
+
+    private var filteredTracks: [Track] {
+        guard !searchText.isEmpty else { return tracks }
+        return tracks.filter { track in
+            [track.title, track.artist, track.album].contains { $0.localizedStandardContains(searchText) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if tracks.isEmpty {
+                    ContentUnavailableView {
+                        Label("No music yet", systemImage: "music.note")
+                    } description: {
+                        Text("Import audio files stored on your iPhone or in Files.")
+                    } actions: {
+                        Button("Import music", systemImage: "plus") { isImporterPresented = true }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(isImporting)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        Picker("Show", selection: $category) {
+                            ForEach(Category.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        categoryContent
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AuroraTheme.background)
+            .navigationTitle("Library")
+            .searchable(text: $searchText, prompt: "Songs, artists, albums")
+            .toolbar { toolbarContent }
+            .fileImporter(
+                isPresented: $isImporterPresented,
+                allowedContentTypes: [.audio, .mp3, .wav, .mpeg4Audio, .aiff],
+                allowsMultipleSelection: true,
+                onCompletion: handleImport
+            )
+            .alert(alertTitle, isPresented: $isAlertPresented) {
+                Button("OK", role: .cancel) { isAlertPresented = false }
+            } message: {
+                Text(alertMessage)
+            }
+            .confirmationDialog(
+                "Delete this song?",
+                isPresented: Binding(get: { trackToDelete != nil }, set: { if !$0 { trackToDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: trackToDelete
+            ) { track in
+                Button("Delete", role: .destructive) { deleteTrack(track) }
+            } message: { _ in
+                Text("The song and its file will be removed from AURORA.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var categoryContent: some View {
+        switch category {
+        case .songs:
+            songList(sortOrder.sort(filteredTracks))
+        case .favorites:
+            songList(sortOrder.sort(filteredTracks.filter(\.isFavorite)))
+        case .albums:
+            albumGrid(TrackGroup.albums(from: filteredTracks))
+        case .artists:
+            artistList(TrackGroup.artists(from: filteredTracks))
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Menu {
+                Picker("Sort songs by", selection: $sortOrder) {
+                    ForEach(TrackSortOrder.allCases) { Text($0.title).tag($0) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+            }
+            .accessibilityLabel("Sort songs")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            if isImporting {
+                ProgressView()
+                    .accessibilityLabel("Importing music")
+            } else {
+                Button {
+                    isImporterPresented = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                }
+                .accessibilityLabel("Import music")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emptyResult: some View {
+        if searchText.isEmpty {
+            ContentUnavailableView(
+                "No favorites yet",
+                systemImage: "heart",
+                description: Text("Tap the heart in the player to keep a song here.")
+            )
+        } else {
+            ContentUnavailableView.search(text: searchText)
+        }
+    }
+
+    @ViewBuilder
+    private func songList(_ songs: [Track]) -> some View {
+        if songs.isEmpty {
+            emptyResult
+        } else {
+            List {
+                PlayShuffleButtons { songs.map(libraryStore.playable) }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                ForEach(songs) { track in
+                    TrackRow(track: track, playbackQueue: songs, onDelete: { trackToDelete = track })
+                        .listRowBackground(Color.clear)
+                        .swipeActions {
+                            Button("Delete", systemImage: "trash") { trackToDelete = track }
+                                .tint(.red)
+                        }
+                        .swipeActions(edge: .leading) {
+                            Button("Favorite", systemImage: track.isFavorite ? "heart.slash" : "heart") {
+                                track.toggleFavorite(in: modelContext)
+                            }
+                            .tint(AuroraTheme.violet)
+                        }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private func albumGrid(_ albums: [TrackGroup]) -> some View {
+        if albums.isEmpty {
+            emptyResult
+        } else {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 20) {
+                    ForEach(albums) { album in
+                        NavigationLink {
+                            TrackGroupView(group: album)
+                        } label: {
+                            CoverTile(artworkURL: artworkURL(for: album), title: album.title, subtitle: album.subtitle)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(20)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func artistList(_ artists: [TrackGroup]) -> some View {
+        if artists.isEmpty {
+            emptyResult
+        } else {
+            List(artists) { artist in
+                NavigationLink {
+                    TrackGroupView(group: artist)
+                } label: {
+                    HStack(spacing: 14) {
+                        ArtworkView(url: artworkURL(for: artist), cornerRadius: 26, placeholderSymbol: "music.mic")
+                            .frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(artist.title).font(.headline)
+                            Text(artist.subtitle).font(.caption).foregroundStyle(AuroraTheme.secondaryText)
+                        }
+                        .lineLimit(1)
+                    }
+                }
+                .listRowBackground(Color.clear)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    private func artworkURL(for group: TrackGroup) -> URL? {
+        group.tracks.lazy.compactMap { libraryStore.artworkURL(for: $0) }.first
+    }
+
+    private func deleteTrack(_ track: Track) {
+        let trackID = track.id
+        // Release the reference first: a deleted model must not be read by the dialog.
+        trackToDelete = nil
+        do {
+            try libraryStore.deleteTrack(track, from: modelContext)
+        } catch {
+            presentAlert(title: "Delete failed", message: "Could not completely delete the track: \(error.localizedDescription)")
+            return
+        }
+        Task { await player.removeDeletedTrack(id: trackID) }
+    }
+
+    private func presentAlert(title: String, message: String) {
+        alertTitle = title
+        alertMessage = message
+        isAlertPresented = true
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        let urls: [URL]
+        do {
+            urls = try result.get()
+        } catch {
+            presentAlert(title: "Import failed", message: error.localizedDescription)
+            return
+        }
+
+        // File copying happens off the main actor inside `importFiles`.
+        isImporting = true
+        Task {
+            defer { isImporting = false }
+            do {
+                report(try await libraryStore.importFiles(from: urls, into: modelContext))
+            } catch {
+                presentAlert(title: "Import failed", message: error.localizedDescription)
+            }
+        }
+    }
+
+    /// Stays silent when every selected file was imported.
+    private func report(_ summary: LibraryStore.ImportSummary) {
+        if !summary.failedFileNames.isEmpty {
+            let names = summary.failedFileNames.prefix(5).joined(separator: "\n")
+            let remaining = summary.failedFileNames.count - 5
+            presentAlert(
+                title: summary.importedCount == 0 ? "Import failed" : "Some files were not imported",
+                message: "Imported: \(summary.importedCount). These files could not be read:\n\(names)"
+                    + (remaining > 0 ? "\nand \(remaining) more" : "")
+            )
+        } else if summary.importedCount == 0 {
+            presentAlert(title: "Nothing new to import", message: "All selected tracks are already in your library.")
+        }
+    }
+}
