@@ -21,8 +21,9 @@ struct AppDependencies {
         let engine: any PlaybackEngine = audioSettings.usesCompatibilityPlayer
             ? AVAudioPlayerEngine()
             : AudioGraphEngine()
+        let audioSession = SystemAudioSessionController()
         let focus = PlaybackFocus(
-            session: SystemAudioSessionController(),
+            session: audioSession,
             nowPlaying: SystemNowPlayingInfoPublisher(),
             remoteCommands: SystemRemoteCommandCenter()
         )
@@ -68,7 +69,11 @@ struct AppDependencies {
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
+<<<<<<< HEAD
             recognition: SongRecognition(listener: ShazamListener(audioSession: focus.port(for: .library)))
+=======
+            recognition: SongRecognition(listener: ShazamListener(audioSession: audioSession))
+>>>>>>> online
         )
     }
 }
