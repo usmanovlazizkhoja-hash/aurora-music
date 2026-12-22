@@ -150,4 +150,80 @@ final class AudioFormatTests: XCTestCase {
             XCTAssertNil(try XCTUnwrap(FLACTags(contentsOf: url)).picture)
         }
     }
+
+    // MARK: - Other sample rates, bit depths and channel counts
+
+    /// Half a second each. Names starting with "mono" have one channel; "surround" six.
+    private static let variants = [
+        "v-mono-22k-8bit.wav", "v-48k-float.wav", "v-192k-24bit.wav", "v-mono-8k.aiff",
+        "v-48k.flac", "v-192k-24bit.flac", "v-surround.flac",
+        "v-96k-24bit-alac.m4a", "v-mono-alac.m4a",
+        "v-mono-22k.mp3", "v-48k-320.mp3",
+        "v-mono-aac.m4a", "v-32k-aac.m4a", "v-surround-aac.m4a",
+    ]
+
+    func testUnusualVariantsDecode() async throws {
+        for name in Self.variants {
+            do {
+                let renderer = try TrackRenderer(track: track(name))
+                let rate = renderer.sampleRate
+                let samples = try await renderAll(renderer, upcoming: nil).samples
+                let seconds = Double(samples.left.count) / rate
+                let middle = Int(rate * 0.1)..<Int(rate * 0.4)
+                let left = StereoSamples.amplitude(of: 440, in: samples.left[middle], sampleRate: rate)
+                let right = StereoSamples.amplitude(
+                    of: name.contains("mono") || name.contains("surround") ? 440 : 880,
+                    in: samples.right[middle], sampleRate: rate
+                )
+                print("VARIANT \(name): \(seconds) s at \(rate) Hz, left \(left), right \(right)")
+                XCTAssertEqual(seconds, 0.5, accuracy: 0.06, name)
+                // Mixing six channels down to two lowers the level.
+                let range = name.contains("surround") ? 0.05...0.25 : 0.235...0.265
+                XCTAssertTrue(range.contains(left), "\(name): \(left)")
+                XCTAssertTrue(range.contains(right), "\(name): \(right)")
+            } catch {
+                XCTFail("\(name): \(error)")
+            }
+        }
+    }
+
+    // MARK: - Damaged files
+
+    /// Every damaged file must either be refused on opening or end; none may hang, crash
+    /// or keep the next track from playing.
+    func testDamagedFilesDoNotStopTheQueue() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "Damaged-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let good = try track("tone-16bit.wav")
+
+        for name in Self.lossless + Self.lossy {
+            let original = try Data(contentsOf: fixture(name))
+            var noisy = original
+            for index in stride(from: original.count / 3, to: original.count * 2 / 3, by: 7) { noisy[index] = 0xA5 }
+            var badHeader = original
+            for index in 8..<min(64, original.count) { badHeader[index] = 0xFF }
+            let cases = [
+                "half": original.prefix(original.count / 2), "noise": noisy, "header": badHeader, "empty": Data(),
+            ]
+            for (damage, data) in cases {
+                let url = directory.appending(path: "\(damage)-\(name)")
+                try data.write(to: url)
+                let damaged = PlayableTrack(
+                    id: UUID(), title: "Damaged", artist: "A", album: "X", fileURL: url, duration: 1
+                )
+                var outcome = "refused"
+                if let renderer = try? TrackRenderer(track: damaged) {
+                    let result = try await renderAll(renderer, upcoming: good)
+                    outcome = "\(Double(result.transitionFrames.first ?? 0) / renderer.sampleRate) s played, then the next track"
+                    XCTAssertEqual(result.transitionFrames.count, 1, "\(damage) \(name)")
+                }
+                print("DAMAGED \(damage) \(name): \(outcome)")
+
+                // The same file as the next track must not harm the current one.
+                let current = try await renderAll(TrackRenderer(track: good), upcoming: damaged, toleratingErrors: true)
+                XCTAssertGreaterThanOrEqual(current.samples.left.count, 44_100, "\(damage) \(name)")
+            }
+        }
+    }
 }

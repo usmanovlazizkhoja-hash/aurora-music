@@ -29,8 +29,13 @@ final class AudioGraphEngine: PlaybackEngine {
         let trackStart: TimeInterval
     }
 
-    private var engine = AVAudioEngine()
+    /// Readable so that tests can record the output and simulate the system stopping it.
+    private(set) var engine = AVAudioEngine()
     private var player = AVAudioPlayerNode()
+    /// Fades out discarded audio while `player` already starts what replaces it. Cutting
+    /// audio off at once is heard as a click.
+    private var retiredPlayer = AVAudioPlayerNode()
+    private var playerMixer = AVAudioMixerNode()
     private var effects = EffectsChain()
     private var connectedFormat: AVAudioFormat?
     private var configurationObserver: (any NSObjectProtocol)?
@@ -53,6 +58,10 @@ final class AudioGraphEngine: PlaybackEngine {
     /// Frames played when the player node last reported its time.
     private var lastPlayedFrames: Int64 = 0
     private var wantsPlayback = false
+    /// A rendering failure, reported once the audio scheduled before it has been heard.
+    private var renderingError: String?
+    /// Identifies the latest fade-out, so that an earlier one does not finish it.
+    private var fadeToken = 0
     /// The scheduled audio may be gone after a pause (the system can stop the engine
     /// meanwhile), so playback continues with freshly rendered audio.
     private var needsRestart = false
@@ -62,6 +71,7 @@ final class AudioGraphEngine: PlaybackEngine {
     private static let maximumScheduledBlocks = 10
     /// Starting with less risks an audible dropout right after play or seek.
     private static let blocksNeededToStart = 2
+    private static let fadeOutTime: Duration = .milliseconds(40)
 
     init() {
         buildGraph()
@@ -79,7 +89,8 @@ final class AudioGraphEngine: PlaybackEngine {
     // MARK: - PlaybackEngine
 
     func load(_ track: PlayableTrack) async throws {
-        stop()
+        pause()
+        unload()
         let token = loadToken
         let fileName = track.fileURL.lastPathComponent
         let renderer = try await Task.detached(priority: .userInitiated) {
@@ -99,6 +110,12 @@ final class AudioGraphEngine: PlaybackEngine {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: renderer.sampleRate, channels: 2) else {
             throw PlaybackError.playbackStartFailed
         }
+        if engine.isRunning, format != connectedFormat {
+            // Changing the graph stops the engine; let the previous track fade out first.
+            try? await Task.sleep(for: Self.fadeOutTime)
+            guard token == loadToken else { throw CancellationError() }
+            engine.stop()
+        }
         connect(format: format)
         self.renderer = renderer
         segment = Segment(track: track, duration: renderer.firstTrackDuration, streamStart: 0, trackStart: 0)
@@ -115,7 +132,11 @@ final class AudioGraphEngine: PlaybackEngine {
             return
         }
         upcoming = track
-        if track != nil, !hasFinished { hasRenderedEverything = false }
+        if track != nil, !hasFinished {
+            hasRenderedEverything = false
+            // A damaged track is skipped when there is something to continue with.
+            renderingError = nil
+        }
         renderIfNeeded()
     }
 
@@ -150,15 +171,26 @@ final class AudioGraphEngine: PlaybackEngine {
         _ = playedFrames()
         wantsPlayback = false
         needsRestart = true
-        player.pause()
-        engine.pause()
+        player.volume = 0
+        fadeToken += 1
+        let token = fadeToken
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.fadeOutTime)
+            guard let self, token == self.fadeToken, !self.wantsPlayback else { return }
+            self.player.pause()
+            self.engine.pause()
+        }
     }
 
     func stop() {
+        unload()
+        engine.stop()
+    }
+
+    private func unload() {
         loadToken += 1
         discardScheduledAudio()
         wantsPlayback = false
-        engine.stop()
         renderer = nil
         segment = nil
         upcoming = nil
@@ -181,9 +213,13 @@ final class AudioGraphEngine: PlaybackEngine {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         engine = AVAudioEngine()
         player = AVAudioPlayerNode()
+        retiredPlayer = AVAudioPlayerNode()
+        playerMixer = AVAudioMixerNode()
         effects = EffectsChain()
         connectedFormat = nil
         engine.attach(player)
+        engine.attach(retiredPlayer)
+        engine.attach(playerMixer)
         effects.attach(to: engine)
         effects.apply(audioSettings)
         effects.setRate(rate)
@@ -198,7 +234,9 @@ final class AudioGraphEngine: PlaybackEngine {
 
     private func connect(format: AVAudioFormat) {
         guard connectedFormat != format else { return }
-        effects.connect(player, in: engine, format: format)
+        engine.connect(player, to: playerMixer, format: format)
+        engine.connect(retiredPlayer, to: playerMixer, format: format)
+        effects.connect(playerMixer, in: engine, format: format)
         engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         needsReconnect = false
         connectedFormat = format
@@ -229,7 +267,8 @@ final class AudioGraphEngine: PlaybackEngine {
 
     private func discardScheduledAudio() {
         epoch += 1
-        player.stop()
+        retirePlayer()
+        renderingError = nil
         isRendering = false
         scheduledBlocks = 0
         scheduledFrames = 0
@@ -238,6 +277,26 @@ final class AudioGraphEngine: PlaybackEngine {
         pendingSegment = nil
         hasRenderedEverything = false
         hasFinished = false
+    }
+
+    /// Makes `player` empty and ready for new audio. What it was playing fades out.
+    private func retirePlayer() {
+        guard engine.isRunning, player.isPlaying else {
+            player.stop()
+            player.volume = 1
+            return
+        }
+        retiredPlayer.stop()
+        swap(&player, &retiredPlayer)
+        player.volume = 1
+        let retired = retiredPlayer
+        retired.volume = 0
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.fadeOutTime)
+            // It may have become the active player again in the meantime.
+            guard let self, self.retiredPlayer === retired else { return }
+            retired.stop()
+        }
     }
 
     /// Renders and schedules again from `time` in the track being heard.
@@ -332,20 +391,26 @@ final class AudioGraphEngine: PlaybackEngine {
         wantsPlayback = false
         player.stop()
         engine.pause()
-        onEvent?(.finished(successfully: true))
+        if let renderingError {
+            onEvent?(.decodeError(reason: renderingError))
+        } else {
+            onEvent?(.finished(successfully: true))
+        }
     }
 
     private func renderingFailed(_ error: any Error, epoch: Int) {
         guard epoch == self.epoch else { return }
         isRendering = false
         hasRenderedEverything = true
-        onEvent?(.decodeError(reason: error.localizedDescription))
+        renderingError = error.localizedDescription
+        startPlayerIfReady()
+        finishIfDone()
     }
 
     /// Frames of the current stream that have been played. While the player is not
     /// running this is the last known value.
     private func playedFrames() -> Int64 {
-        if player.isPlaying,
+        if wantsPlayback, player.isPlaying,
            let nodeTime = player.lastRenderTime,
            let playerTime = player.playerTime(forNodeTime: nodeTime),
            playerTime.isSampleTimeValid {

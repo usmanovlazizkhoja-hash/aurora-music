@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Speed, equalizer, limiter and balance, connected between a player node and the
+/// Speed, equalizer, limiter and balance, connected between the players and the
 /// engine's main mixer. Parameters can change while audio is playing.
 @MainActor
 final class EffectsChain {
@@ -31,8 +31,8 @@ final class EffectsChain {
         nodes.forEach(engine.attach)
     }
 
-    func connect(_ player: AVAudioPlayerNode, in engine: AVAudioEngine, format: AVAudioFormat) {
-        var previous: AVAudioNode = player
+    func connect(_ source: AVAudioNode, in engine: AVAudioEngine, format: AVAudioFormat) {
+        var previous = source
         for node in nodes {
             engine.connect(previous, to: node, format: format)
             previous = node

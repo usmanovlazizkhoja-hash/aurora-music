@@ -128,7 +128,8 @@ final class PlayerController {
     private func startTrack(_ track: PlayableTrack, preservingShuffleHistory: Bool) async -> LoadOutcome {
         let generation = beginNewLoad()
         stopProgressUpdates()
-        engine.stop()
+        // Not `stop()`: the engine fades out and `load(_:)` replaces the track.
+        if engine.isPlaying { engine.pause() }
         needsReload = false
         resumeAfterInterruption = false
 

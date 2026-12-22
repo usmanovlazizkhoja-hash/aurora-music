@@ -42,6 +42,9 @@ actor TrackRenderer {
     private var next: Source?
     /// The outgoing track of a crossfade in progress, with the fade's position and length.
     private var fade: (outgoing: Source, position: Int, length: Int)?
+    /// Frames left of the short fade-in that avoids a click when starting inside a track.
+    private var fadeInRemaining = 0
+    private static let fadeInFrames = 256
     /// An upcoming track that could not be opened; it is not tried again for this stream.
     private var unreadableID: UUID?
     /// Identifies the stream since the last `restart`. Requests for an older one are stale.
@@ -69,6 +72,7 @@ actor TrackRenderer {
             current = try open(track)
         }
         current.reader.seek(to: Int64(time * format.sampleRate))
+        fadeInRemaining = time > 0 ? Self.fadeInFrames : 0
     }
 
     /// Renders the next block, or returns `nil` if `epoch` is stale.
@@ -90,7 +94,7 @@ actor TrackRenderer {
 
         while filled < capacity {
             if fade != nil {
-                filled += try renderFade(into: block, scratch: scratch, at: filled, limit: capacity - filled, settings: settings)
+                filled += renderFade(into: block, scratch: scratch, at: filled, limit: capacity - filled, settings: settings)
                 continue
             }
 
@@ -106,8 +110,23 @@ actor TrackRenderer {
             }
 
             let wanted = Int(min(Int64(capacity - filled), framesBeforeFade))
-            let read = try current.reader.read(wanted, into: block, at: filled)
+            let read: Int
+            do {
+                read = try current.reader.read(wanted, into: block, at: filled)
+            } catch {
+                // The rest of a damaged track is skipped. Without a next track, deliver what
+                // was rendered so far; the following call then reports the error.
+                AppLog.playback.error("A track is damaged: \(error.localizedDescription, privacy: .public)")
+                if next != nil {
+                    read = 0
+                } else if filled > 0 || transition != nil {
+                    break
+                } else {
+                    throw error
+                }
+            }
             applyGain(of: current.track, settings: settings, to: block, at: filled, count: read)
+            applyFadeIn(to: block, at: filled, count: read)
             filled += read
             if read < wanted {
                 guard let incoming = next else {
@@ -165,16 +184,17 @@ actor TrackRenderer {
         at offset: Int,
         limit: Int,
         settings: AudioSettings
-    ) throws -> Int {
+    ) -> Int {
         guard var fade, let mixed = block.floatChannelData, let outgoing = scratch.floatChannelData else { return 0 }
         let count = min(limit, fade.length - fade.position)
         guard count > 0 else {
             self.fade = nil
             return 0
         }
-        let incomingCount = try current.reader.read(count, into: block, at: offset)
+        // A damaged track is silent for the rest of the fade and then skipped.
+        let incomingCount = (try? current.reader.read(count, into: block, at: offset)) ?? 0
         applyGain(of: current.track, settings: settings, to: block, at: offset, count: incomingCount)
-        let outgoingCount = try fade.outgoing.reader.read(count, into: scratch, at: 0)
+        let outgoingCount = (try? fade.outgoing.reader.read(count, into: scratch, at: 0)) ?? 0
         applyGain(of: fade.outgoing.track, settings: settings, to: scratch, at: 0, count: outgoingCount)
 
         for frame in 0..<count {
@@ -188,6 +208,16 @@ actor TrackRenderer {
         fade.position += count
         self.fade = fade.position < fade.length ? fade : nil
         return count
+    }
+
+    private func applyFadeIn(to buffer: AVAudioPCMBuffer, at offset: Int, count: Int) {
+        guard fadeInRemaining > 0, let samples = buffer.floatChannelData else { return }
+        let frames = min(count, fadeInRemaining)
+        for frame in 0..<frames {
+            let gain = Float(Self.fadeInFrames - fadeInRemaining + frame) / Float(Self.fadeInFrames)
+            for channel in 0..<2 { samples[channel][offset + frame] *= gain }
+        }
+        fadeInRemaining -= frames
     }
 
     private func applyGain(
