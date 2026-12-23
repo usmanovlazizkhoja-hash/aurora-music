@@ -138,7 +138,7 @@ English is the source language; Russian is in `Resources/Localizable.xcstrings`.
 `Sources/AURORAMusic/Resources/PrivacyInfo.xcprivacy` declares the use of `UserDefaults` (reason CA92.1: the app reads only its own data): the playback queue, the library sort order and the sound settings are stored there. It declares no tracking and no data collection. Update it whenever another API category that requires a reason, or a third-party SDK, is introduced.
 
 ## Install without a Mac
-Run the "iPhone file" workflow (Actions tab). It attaches an unsigned `AURORA-Music.ipa` to the `iphone-build` release. A tool such as Sideloadly signs it with an Apple ID while installing. With a free Apple ID the app stops opening after 7 days and must be installed again over the existing one.
+Every push to `main` builds the file; for another branch run the "iPhone file" workflow by hand (Actions tab). It attaches an unsigned `AURORA-Music.ipa` to the `iphone-build` release. A tool such as Sideloadly signs it with an Apple ID while installing. With a free Apple ID the app stops opening after 7 days and must be installed again over the existing one.
 
 ## Run on a device
 1. Generate and open the project in Xcode.
