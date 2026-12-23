@@ -4,7 +4,7 @@ name: iPhone file
 
 on:
   push:
-    branches: [main]
+    branches: [main, online]
   workflow_dispatch:
     inputs:
       machine:
