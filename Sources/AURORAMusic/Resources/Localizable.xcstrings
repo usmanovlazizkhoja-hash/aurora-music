@@ -387,12 +387,12 @@
         }
       }
     },
-    "Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead. It needs your own key, once:": {
+    "Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple не разрешает этой копии AURORA использовать Shazam, потому что она установлена с бесплатным Apple ID. Вместо него песни будет узнавать сервис AudD. Один раз нужен ваш собственный ключ:"
+            "value": "Apple не разрешает этой копии AURORA использовать Shazam, потому что она установлена с бесплатным Apple ID. Вместо него песни будет узнавать сервис AudD."
           }
         }
       }
@@ -427,12 +427,32 @@
         }
       }
     },
+    "AudD does not answer without a key any more. Use your own key.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AudD больше не отвечает без ключа. Введите свой ключ."
+          }
+        }
+      }
+    },
     "AudD does not know this key. Copy it again and paste it here.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "AudD не знает этот ключ. Скопируйте его ещё раз и вставьте сюда."
+          }
+        }
+      }
+    },
+    "AudD will search by sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По звуку будет искать AudD"
           }
         }
       }
@@ -977,6 +997,16 @@
         }
       }
     },
+    "For more searches, use your own key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы искать больше, нужен свой ключ"
+          }
+        }
+      }
+    },
     "Found earlier": {
       "localizations": {
         "ru": {
@@ -1433,16 +1463,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Часто слушаю"
-          }
-        }
-      }
-    },
-    "One small setup is needed": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нужна одна небольшая настройка"
           }
         }
       }
@@ -2177,6 +2197,16 @@
         }
       }
     },
+    "The 10 free searches of today are used up. Try again tomorrow, or tap Change key and use your own key.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 бесплатных поисков на сегодня закончились. Попробуйте завтра или нажмите «Сменить ключ» и введите свой ключ."
+          }
+        }
+      }
+    },
     "The AudD service did not answer the question. Try again later.": {
       "localizations": {
         "ru": {
@@ -2237,12 +2267,12 @@
         }
       }
     },
-    "The key stays in the protected storage of this iPhone. For each search, AudD receives a recording of 8 seconds from the microphone.": {
+    "The key stays in the protected storage of this iPhone.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ключ хранится в защищённом хранилище этого iPhone. При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
+            "value": "Ключ хранится в защищённом хранилище этого iPhone."
           }
         }
       }
@@ -2397,6 +2427,16 @@
         }
       }
     },
+    "Trial without a key: up to 10 searches a day.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проба без ключа: до 10 поисков в день."
+          }
+        }
+      }
+    },
     "Try Shazam again": {
       "localizations": {
         "ru": {
@@ -2413,6 +2453,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Try without a key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробовать без ключа"
           }
         }
       }
@@ -2463,6 +2513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "До %@. Пока песни скачиваются, iPhone можно заблокировать."
+          }
+        }
+      }
+    },
+    "Up to 10 searches a day, no sign-up. For each search, AudD receives a recording of 8 seconds from the microphone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До 10 поисков в день, без регистрации. При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
           }
         }
       }

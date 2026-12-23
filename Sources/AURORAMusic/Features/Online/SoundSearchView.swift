@@ -58,6 +58,8 @@ struct SoundSearchView: View {
         case .failed: "The AudD service did not answer the question. Try again later."
         case .keyRejected: "AudD does not know this key. Copy it again and paste it here."
         case .limitReached: "The searches in your AudD account are used up, or the free trial has ended."
+        case .trialUsedUp: "The 10 free searches of today are used up. Try again tomorrow, or tap Change key and use your own key."
+        case .trialRefused: "AudD does not answer without a key any more. Use your own key."
         case .microphoneDenied: "AURORA may not use the microphone. Allow it in the iPhone settings."
         case .microphoneBusy: "The microphone is busy. End the call or the recording and try again."
         case .noConnection: "There is no internet connection."
@@ -83,6 +85,12 @@ struct SoundSearchView: View {
             Text(recognition.isListening ? "Listening… Tap to stop" : "Tap and hold the iPhone near the music")
                 .font(.headline)
                 .multilineTextAlignment(.center)
+            if recognition.isTrial {
+                Text("Trial without a key: up to 10 searches a day.")
+                    .font(.footnote)
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
             if recognition.hasKey {
                 Text("For each search, AudD receives a recording of 8 seconds from the microphone.")
                     .font(.footnote)
@@ -94,9 +102,18 @@ struct SoundSearchView: View {
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("One small setup is needed").font(.title3.bold())
-            Text("Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead. It needs your own key, once:")
+            Text("AudD will search by sound").font(.title3.bold())
+            Text("Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead.")
                 .foregroundStyle(AuroraTheme.secondaryText)
+            Button(action: startTrial) {
+                Text("Try without a key").frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            Text("Up to 10 searches a day, no sign-up. For each search, AudD receives a recording of 8 seconds from the microphone.")
+                .font(.footnote)
+                .foregroundStyle(AuroraTheme.secondaryText)
+            Divider()
+            Text("For more searches, use your own key").font(.headline)
             step(1, "Tap Open AudD and sign up. The first 300 searches within 14 days are free, no bank card is needed.")
             step(2, "Copy your key there. It is called API token.")
             step(3, "Return to AURORA, tap Paste, then Save and listen.")
@@ -123,9 +140,9 @@ struct SoundSearchView: View {
             Button(action: saveKey) {
                 Text("Save and listen").frame(maxWidth: .infinity, minHeight: 36)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
             .disabled(key.isEmpty)
-            Text("The key stays in the protected storage of this iPhone. For each search, AudD receives a recording of 8 seconds from the microphone.")
+            Text("The key stays in the protected storage of this iPhone.")
                 .font(.footnote)
                 .foregroundStyle(AuroraTheme.secondaryText)
             Button("Try Shazam again", action: listen)
@@ -138,6 +155,16 @@ struct SoundSearchView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(AuroraTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func startTrial() {
+        do {
+            try recognition.startTrial()
+            keyProblem = nil
+            listen()
+        } catch {
+            keyProblem = error.localizedDescription
+        }
     }
 
     private func saveKey() {

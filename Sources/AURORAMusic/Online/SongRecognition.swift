@@ -15,6 +15,10 @@ final class SongRecognition {
         case failed(String)
         case keyRejected
         case limitReached
+        /// AudD answers a few searches a day without an account; those of today are used up.
+        case trialUsedUp
+        /// AudD no longer answers without an account.
+        case trialRefused
         case microphoneDenied
         case microphoneBusy
         case noConnection
@@ -27,8 +31,10 @@ final class SongRecognition {
     private(set) var refusal: String? {
         didSet { defaults.set(refusal, forKey: Self.refusalKey) }
     }
-    /// The user has entered a key of AudD.
+    /// AudD can be used: with a key the user has entered, or as a trial.
     private(set) var hasKey: Bool
+    /// AudD is used without an account, for up to 10 searches a day.
+    private(set) var isTrial: Bool
     /// Songs found earlier, newest first.
     private(set) var history: [String] {
         didSet { defaults.set(history, forKey: Self.historyKey) }
@@ -41,6 +47,8 @@ final class SongRecognition {
     @ObservationIgnored private let shazam: any SongListening
     @ObservationIgnored private let audD: any SongListening
     @ObservationIgnored private let keys: any RecognitionKeyStoring
+    /// Not a secret: AudD publishes it at docs.audd.io for trying the service without an account.
+    static let trialKey = "test"
     private static let refusalKey = "aurora.recognition.refusal"
     private static let historyKey = "aurora.recognition.history"
 
@@ -54,7 +62,9 @@ final class SongRecognition {
         self.audD = audD
         self.keys = keys
         self.defaults = defaults
-        hasKey = keys.key != nil
+        let key = keys.key
+        hasKey = key != nil
+        isTrial = key == Self.trialKey
         refusal = defaults.string(forKey: Self.refusalKey)
         history = defaults.stringArray(forKey: Self.historyKey) ?? []
     }
@@ -64,6 +74,7 @@ final class SongRecognition {
         isListening = true
         outcome = nil
         let usesAudD = hasKey
+        let isTrial = isTrial
         let result = await (usesAudD ? audD : shazam).listen()
         isListening = false
         if !usesAudD {
@@ -81,8 +92,8 @@ final class SongRecognition {
         case .noConnection: outcome = .noConnection
         case .keyRejected:
             forgetKey()
-            outcome = .keyRejected
-        case .limitReached: outcome = .limitReached
+            outcome = isTrial ? .trialRefused : .keyRejected
+        case .limitReached: outcome = isTrial ? .trialUsedUp : .limitReached
         case let .unavailable(reason): outcome = .failed(reason)
         case .cancelled: break
         }
@@ -98,10 +109,19 @@ final class SongRecognition {
         let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
         guard (8...200).contains(key.count), key.unicodeScalars.allSatisfy(allowed.contains) else { return false }
+        try save(key)
+        return true
+    }
+
+    func startTrial() throws {
+        try save(Self.trialKey)
+    }
+
+    private func save(_ key: String) throws {
         try keys.save(key)
         hasKey = true
+        isTrial = key == Self.trialKey
         outcome = nil
-        return true
     }
 
     func forgetKey() {
@@ -111,6 +131,7 @@ final class SongRecognition {
             AppLog.online.error("The key could not be removed: \(error.localizedDescription, privacy: .public)")
         }
         hasKey = false
+        isTrial = false
     }
 
     /// Takes the name of a song in any of the forms Shazam, AudD or the clipboard use.
