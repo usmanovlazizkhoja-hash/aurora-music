@@ -318,11 +318,13 @@ struct CatalogSongRow: View {
     @Environment(OnlinePlayer.self) private var player
     @Environment(\.openURL) private var openURL
 
+    @State private var page: WebPage?
+
     private var isCurrent: Bool { player.current.map { $0.id == song.excerpt?.id } ?? false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 Button(action: play) {
                     HStack(spacing: 12) {
                         RemoteArtworkView(url: song.artworkURL)
@@ -341,19 +343,15 @@ struct CatalogSongRow: View {
                         }
                         .lineLimit(1)
                         Spacer(minLength: 0)
-                        if song.excerpt != nil {
-                            Text("0:30").font(.caption.monospacedDigit()).foregroundStyle(AuroraTheme.secondaryText)
-                        }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Plays an excerpt of half a minute")
+                WholeSongButton(song: song.searchText)
                 Menu {
                     Button("Open in Apple Music", systemImage: "music.note") { openURL(song.appleMusicURL) }
-                    if let url = ServiceLinks.youTube(song.searchText) {
-                        Button("Find on YouTube", systemImage: "play.rectangle") { openURL(url) }
-                    }
+                    Button("Find on YouTube", systemImage: "play.rectangle") { page = .youTube(song.searchText) }
                     if let url = ServiceLinks.spotify(song.searchText) {
                         Button("Find on Spotify", systemImage: "magnifyingglass") { openURL(url) }
                     }
@@ -368,11 +366,39 @@ struct CatalogSongRow: View {
             }
             if isCurrent { ExcerptCredit(link: song.appleMusicURL) }
         }
+        .webPage($page)
     }
 
     private func play() {
         guard let excerpt = song.excerpt else { openURL(song.appleMusicURL); return }
         if isCurrent { player.toggle() } else { player.play([excerpt]) }
+    }
+}
+
+/// Opens YouTube with the song. Used for songs that AURORA may neither play whole nor download.
+struct WholeSongButton: View {
+    let song: String
+    @State private var page: WebPage?
+
+    var body: some View {
+        Button { page = .youTube(song) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "play.rectangle.fill").accessibilityHidden(true)
+                Text("Whole song")
+            }
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
+            .background(AuroraTheme.elevated, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens YouTube inside AURORA")
+        .webPage($page)
     }
 }
 
@@ -403,14 +429,17 @@ struct ExcerptCredit: View {
 /// Looks for the same words in other services, also when Apple's catalogue has no match.
 struct SearchElsewhereRow: View {
     let text: String
+    @State private var page: WebPage?
 
     var body: some View {
         HStack(spacing: 10) {
             link("Apple Music", to: ServiceLinks.appleMusic(text))
-            link("YouTube", to: ServiceLinks.youTube(text))
+            Button { page = .youTube(text) } label: { caption("YouTube") }
+                .buttonStyle(.borderless)
             link("Spotify", to: ServiceLinks.spotify(text))
         }
         .accessibilityElement(children: .contain)
+        .webPage($page)
     }
 
     @ViewBuilder

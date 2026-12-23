@@ -235,6 +235,7 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(excerpt.pageURL, song.appleMusicURL)
         XCTAssertEqual(song.appleMusicURL.host(), "music.apple.com")
         XCTAssertEqual(ServiceLinks.youTube(song.searchText)?.absoluteString, "https://www.youtube.com/results?search_query=A%20%26%20B%20Song")
+        XCTAssertEqual(WebPage.youTube(song.searchText)?.url, ServiceLinks.youTube(song.searchText))
         XCTAssertEqual(ServiceLinks.spotify("AC/DC")?.host(), "open.spotify.com")
     }
 

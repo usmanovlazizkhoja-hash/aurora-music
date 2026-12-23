@@ -93,6 +93,7 @@ struct OnlineNowPlayingView: View {
                 }
                 transport(for: track)
                 options
+                if track.isExcerpt { WholeSongButton(song: "\(track.artist) \(track.title)") }
                 if track.isExcerpt, let link = track.pageURL {
                     ExcerptCredit(link: link)
                 } else {
