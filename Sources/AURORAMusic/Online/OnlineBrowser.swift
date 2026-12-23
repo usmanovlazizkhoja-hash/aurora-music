@@ -63,28 +63,26 @@ final class OnlineBrowser {
         records = genre == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
-        async let songs = Self.content { [audius] in
+        // Each part is shown as soon as its source has answered.
+        async let songsShown: Void = load(for: request, into: { $0.songs = $1 }) { [audius] in
             try await text.isEmpty ? audius.popularSavable(genre: genre) : audius.search(text, savable: true)
         }
-        async let listening = Self.content { [audius] in
+        async let listeningShown: Void = load(for: request, into: { $0.listening = $1 }) { [audius] in
             try await (text.isEmpty ? audius.trending(genre: genre) : audius.search(text)).filter { $0.downloadURL == nil }
         }
-        async let albums = Self.content { [archive] in try await archive.albums(matching: text, genre: genre) }
-        async let concerts = Self.content { [archive] in
+        async let albumsShown: Void = load(for: request, into: { $0.albums = $1 }) { [archive] in
+            try await archive.albums(matching: text, genre: genre)
+        }
+        async let concertsShown: Void = load(for: request, into: { $0.concerts = $1 }) { [archive] in
             genre != nil ? [] : try await archive.concerts(matching: text)
         }
-        async let records = Self.content { [archive] in
+        async let recordsShown: Void = load(for: request, into: { $0.records = $1 }) { [archive] in
             genre != nil ? [] : try await archive.records(matching: text)
         }
-        async let famous = Self.content { [apple] in
+        async let famousShown: Void = load(for: request, into: { $0.famousSongs = $1 }) { [apple] in
             text.isEmpty ? [] : try await apple.songs(matching: text)
         }
-        show(await songs, in: \.songs, for: request)
-        show(await listening, in: \.listening, for: request)
-        show(await albums, in: \.albums, for: request)
-        show(await concerts, in: \.concerts, for: request)
-        show(await records, in: \.records, for: request)
-        show(await famous, in: \.famousSongs, for: request)
+        _ = await (songsShown, listeningShown, albumsShown, concertsShown, recordsShown, famousShown)
     }
 
     func loadStations(named name: String, country: String?, force: Bool = false) async {
@@ -102,16 +100,17 @@ final class OnlineBrowser {
         try await archive.tracks(of: album)
     }
 
-    private func show<Item>(
-        _ content: Content<Item>?,
-        in target: ReferenceWritableKeyPath<OnlineBrowser, Content<Item>>,
-        for request: MusicRequest
-    ) {
+    private func load<Item: Sendable & Equatable>(
+        for request: MusicRequest,
+        into show: @MainActor @Sendable (OnlineBrowser, Content<Item>) -> Void,
+        _ items: @Sendable () async throws -> [Item]
+    ) async {
+        let content = await Self.content(items)
         // A newer search has started in the meantime.
         guard musicRequest == request else { return }
         // The view cancelled the request: it must be made again next time.
         guard let content else { musicRequest = nil; return }
-        self[keyPath: target] = content
+        show(self, content)
     }
 
     /// Songs whose name or artist contains every word of the search come first.

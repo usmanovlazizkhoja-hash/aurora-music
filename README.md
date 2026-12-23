@@ -50,7 +50,7 @@ The Online tab needs the internet; everything else works without it. There is no
 
 - The source page and licence of a saved song are kept with it and shown in its menu.
 - The equalizer and balance work for streams too, except HLS radio. Crossfade, speed and volume levelling apply to files in the library.
-- **Downloads** go to the library, where "Downloaded" lists them, and play without internet. The arrow downloads; a lock marks songs whose author allows only listening.
+- **Downloads** go to the library, where "Downloaded" lists them, and play without internet. The system loads them (background `URLSession`), also while the screen is locked; songs still on their way are remembered when the app closes. The arrow downloads; a lock marks songs whose author allows only listening.
 - **Search by sound** uses ShazamKit. Apple refuses it to an app signed with a free Apple ID (error 202, seen on a device). In that case AURORA uses [AudD](https://audd.io) with the user's own key, which is entered once and kept in the Keychain. The app and this repository contain no key. A search sends AudD a recording of 8 seconds from the microphone; it is deleted from the device at once. For the App Store, a key must not be asked of users or put into the app: use ShazamKit with a paid developer account, or a server.
 - **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)", and takes the name from the artist field when the title says only "song". The user confirms them; the files are not changed.
 
@@ -113,7 +113,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.2`, `CFBundleVersion` is `7`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.3`, `CFBundleVersion` is `8`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -121,8 +121,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.4.2` | `MARKETING_VERSION` |
-| Build number | `7` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.4.3` | `MARKETING_VERSION` |
+| Build number | `8` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

@@ -2447,12 +2447,12 @@
         }
       }
     },
-    "Up to %@. Keep AURORA open until everything is downloaded.": {
+    "Up to %@. You can lock the iPhone meanwhile.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "До %@. Не закрывайте AURORA, пока всё не скачается."
+            "value": "До %@. Пока песни скачиваются, iPhone можно заблокировать."
           }
         }
       }

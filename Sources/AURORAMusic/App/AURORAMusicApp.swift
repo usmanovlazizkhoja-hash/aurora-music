@@ -50,5 +50,9 @@ struct AURORAMusicApp: App {
                 .environment(\.libraryStore, libraryStore)
         }
         .modelContainer(modelContainer)
+        // The system wakes AURORA for a moment when songs have arrived in the background.
+        .backgroundTask(.urlSession(BackgroundDownloads.identifier)) {
+            await downloads.finish(within: .seconds(20))
+        }
     }
 }

@@ -264,7 +264,7 @@ struct DownloadBar: View {
                 .confirmationDialog("Download \(missing.count) songs?", isPresented: $isConfirming, titleVisibility: .visible) {
                     Button("Download") { downloads.save(savable) }
                 } message: {
-                    Text("Up to \(size). Keep AURORA open until everything is downloaded.")
+                    Text("Up to \(size). You can lock the iPhone meanwhile.")
                 }
                 if let failure { Text(failure).font(.footnote).foregroundStyle(.orange) }
             }

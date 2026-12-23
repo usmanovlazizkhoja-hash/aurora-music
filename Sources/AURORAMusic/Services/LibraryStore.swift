@@ -164,10 +164,10 @@ struct LibraryStore: Sendable {
         return summary
     }
 
-    /// Adds one downloaded song. The caller deletes `file` afterwards.
-    /// - Returns: `false` when the same recording was in the library already.
+    /// Adds one downloaded song. The caller deletes `file` afterwards. When the same recording was
+    /// in the library already, that one is marked as the saved song instead.
     @MainActor
-    func importDownload(_ file: URL, details: OnlineDetails, into context: ModelContext) async throws -> Bool {
+    func importDownload(_ file: URL, details: OnlineDetails, into context: ModelContext) async throws {
         let summary = try await importFiles(from: [file], into: context) { imported in
             imported.title = details.title
             imported.artist = details.artist
@@ -181,7 +181,15 @@ struct LibraryStore: Sendable {
             imported.license = details.license
         }
         if !summary.failedFileNames.isEmpty { throw OnlineError.notAudio }
-        return summary.importedCount > 0
+        guard summary.importedCount == 0 else { return }
+
+        let hash: String? = try await Task.detached(priority: .userInitiated) { try Self.sha256(of: file) }.value
+        let same = try context.fetch(FetchDescriptor<Track>(predicate: #Predicate { $0.contentHash == hash })).first
+        guard let same, same.onlineID == nil else { return }
+        same.onlineID = details.onlineID
+        same.sourcePage = details.sourcePage
+        same.license = details.license
+        try context.save()
     }
 
     /// Compatibility helper retained for deterministic file-system tests. Production

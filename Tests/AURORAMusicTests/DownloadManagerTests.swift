@@ -19,8 +19,13 @@ final class DownloadManagerTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    private let suite = "downloads-\(UUID().uuidString)"
+
+    /// Managers of one test share what they remember, as after a restart.
     private func makeManager() -> DownloadManager {
-        DownloadManager(client: client, libraryStore: LibraryStore(musicDirectory: directory), context: container.mainContext)
+        DownloadManager(
+            client: client, libraryStore: LibraryStore(musicDirectory: directory), context: container.mainContext, suite: suite
+        )
     }
 
     private func song() throws -> Data {
@@ -77,13 +82,55 @@ final class DownloadManagerTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SlowServer.self]
         let shares = Shares()
-        let file = try await URLSessionHTTPClient(configuration: configuration)
+        let file = try await BackgroundDownloads(configuration: configuration)
             .download(from: XCTUnwrap(URL(string: "https://slow.example/song.mp3"))) { shares.add($0) }
         defer { try? FileManager.default.removeItem(at: file.url) }
         XCTAssertEqual(try Data(contentsOf: file.url).count, SlowServer.size)
         XCTAssertEqual(file.mimeType, "audio/mpeg")
         let seen = shares.all
         XCTAssertTrue(seen.contains { $0 > 0.05 && $0 < 0.95 }, "\(seen)")
+    }
+
+    func testAnAbsentFileIsAnError() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SlowServer.self]
+        let downloads = BackgroundDownloads(configuration: configuration)
+        do {
+            _ = try await downloads.download(from: XCTUnwrap(URL(string: "https://slow.example/absent"))) { _ in }
+            XCTFail("An error was expected")
+        } catch {
+            XCTAssertEqual(error as? OnlineError, .unavailable(service: "slow.example"))
+        }
+    }
+
+    func testSongsOnTheirWayAreRememberedAfterARestart() async throws {
+        client.answer("/download", try song())
+        let first = makeManager()
+        first.save([.sample("one", download: true), .sample("two", download: true)])
+        first.cancelWaiting([.sample("two", download: true)])
+        // The app ends before anything has arrived.
+        let later = makeManager()
+        XCTAssertEqual(later.states["audius:one"], .waiting)
+        XCTAssertNil(later.states["audius:two"])
+        await later.worker?.value
+        XCTAssertEqual(later.states["audius:one"], .finished)
+        XCTAssertNil(makeManager().worker)
+        await first.worker?.value
+    }
+
+    func testASongTheUserAlreadyHasIsMarkedAsSaved() async throws {
+        client.answer("one/download", try song())
+        let own = directory.deletingLastPathComponent().appending(path: "\(UUID().uuidString).mp3")
+        try song().write(to: own)
+        defer { try? FileManager.default.removeItem(at: own) }
+        _ = try await LibraryStore(musicDirectory: directory).importFiles(from: [own], into: container.mainContext)
+
+        let manager = makeManager()
+        manager.save([.sample("one", download: true)])
+        await manager.worker?.value
+        XCTAssertEqual(try savedTracks().map(\.onlineID), ["audius:one"])
+        manager.refresh()
+        XCTAssertEqual(manager.states["audius:one"], .finished)
     }
 
     func testAPageInsteadOfMusicIsNotSaved() async throws {
@@ -149,7 +196,7 @@ private final class SlowServer: URLProtocol {
 
     override func startLoading() {
         guard let url = request.url, let response = HTTPURLResponse(
-            url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+            url: url, statusCode: url.lastPathComponent == "absent" ? 404 : 200, httpVersion: "HTTP/1.1",
             headerFields: ["Content-Type": "audio/mpeg", "Content-Length": "\(Self.size)"]
         ) else { return }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

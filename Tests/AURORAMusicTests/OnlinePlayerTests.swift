@@ -165,6 +165,29 @@ final class OnlinePlayerTests: XCTestCase {
         XCTAssertEqual(stream.loaded.count, 2)
     }
 
+    func testBrokenSongsAreSkippedButNotTheWholeQueue() {
+        online.play(["one", "two", "three", "four", "five"].map { .sample($0) })
+        stream.onEvent?(.failed)
+        XCTAssertEqual(online.current?.title, "two")
+        XCTAssertEqual(online.status, .buffering)
+        stream.onEvent?(.playing)
+        stream.onEvent?(.failed)
+        stream.onEvent?(.failed)
+        XCTAssertEqual(online.current?.title, "four")
+        stream.onEvent?(.failed)
+        XCTAssertEqual(online.current?.title, "four")
+        XCTAssertEqual(online.status, .failed)
+    }
+
+    func testBackFromTheFirstSongWhenTheQueueRepeats() {
+        online.play([.sample("one"), .sample("two")])
+        online.previous()
+        XCTAssertEqual(online.current?.title, "one")
+        online.cycleRepeatMode()
+        online.previous()
+        XCTAssertEqual(online.current?.title, "two")
+    }
+
     func testACallPausesAndResumesTheStream() {
         online.play([.sample("one")])
         stream.onEvent?(.playing)
