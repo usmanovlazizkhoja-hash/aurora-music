@@ -59,7 +59,9 @@ struct AppDependencies {
         }
         focus.onLoss[.library] = { playerController.yieldPlayback() }
         playerController.onSleepTimerFired = { onlinePlayer.pause() }
-        let downloads = DownloadManager(client: client, libraryStore: libraryStore, context: modelContext)
+        let downloads = DownloadManager(
+            downloader: BackgroundDownloads(), client: client, libraryStore: libraryStore, context: modelContext
+        )
         downloads.onSaved = { Task { await loudnessAnalyzer.analyzeMissing() } }
         let microphone = Microphone(audioSession: audioSession)
         let keys = KeychainKeyStore()

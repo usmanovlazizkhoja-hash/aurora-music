@@ -31,6 +31,10 @@ final class OnlinePlayer {
 
     private var index: Int?
     @ObservationIgnored private var resumeAfterInterruption = false
+    /// Songs in a row that could not be played.
+    @ObservationIgnored private var failures = 0
+    /// Without a connection every song fails, so the player gives up soon.
+    private static let toleratedFailures = 3
     @ObservationIgnored private var artworkFile: URL?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private let engine: any StreamEngine
@@ -129,10 +133,14 @@ final class OnlinePlayer {
     /// Returns to the start of a song first, as the library player does.
     func previous() {
         guard let index, let current else { return }
-        if (!current.isLive && currentTime > 3) || index == 0 {
-            if !current.isLive { seek(to: 0) }
-        } else {
+        if !current.isLive && currentTime > 3 {
+            seek(to: 0)
+        } else if index > 0 {
             start(at: index - 1)
+        } else if repeatMode == .all && queue.count > 1 {
+            start(at: queue.count - 1)
+        } else if !current.isLive {
+            seek(to: 0)
         }
     }
 
@@ -228,6 +236,7 @@ final class OnlinePlayer {
         case .playing:
             guard isActive else { return }
             status = .playing
+            failures = 0
             updateDuration()
             publish()
         case let .progress(time):
@@ -257,7 +266,14 @@ final class OnlinePlayer {
                 port.deactivate()
             }
         case .failed:
-            fail()
+            failures += 1
+            // A broken song is skipped, as in the library.
+            if isActive, current?.isLive == false, canGoForward, failures < Self.toleratedFailures {
+                next()
+            } else {
+                failures = 0
+                fail()
+            }
         }
     }
 

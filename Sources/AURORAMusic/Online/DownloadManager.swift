@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Saves online songs into the library, one after another.
+/// Saves online songs into the library. Songs that are on their way are remembered, so that the
+/// rest of an album is loaded even if the app was closed meanwhile.
 @MainActor
 @Observable
 final class DownloadManager {
@@ -19,18 +20,49 @@ final class DownloadManager {
     /// Called after a song was added to the library.
     @ObservationIgnored var onSaved: (@MainActor () -> Void)?
 
-    @ObservationIgnored private var waiting: [OnlineTrack] = []
-    /// The task working through the queue. Exposed for tests.
-    @ObservationIgnored private(set) var worker: Task<Void, Never>?
+    /// Songs that are not in the library yet, in the order they were asked for.
+    @ObservationIgnored private var pending: [OnlineTrack] = [] {
+        didSet { remember() }
+    }
+    @ObservationIgnored private var jobs: [String: Task<Void, Never>] = [:]
+    /// Files are added one after another, so that equal ones are noticed.
+    @ObservationIgnored private var lastImport: Task<Void, Never>?
+    @ObservationIgnored private let downloader: any FileDownloading
     @ObservationIgnored private let client: any HTTPClient
     @ObservationIgnored private let libraryStore: LibraryStore
     @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let defaults: UserDefaults
+    private static let pendingKey = "aurora.downloads.pending"
 
-    init(client: any HTTPClient, libraryStore: LibraryStore, context: ModelContext) {
+    init(
+        downloader: any FileDownloading,
+        client: any HTTPClient,
+        libraryStore: LibraryStore,
+        context: ModelContext,
+        defaults: UserDefaults = .standard
+    ) {
+        self.downloader = downloader
         self.client = client
         self.libraryStore = libraryStore
         self.context = context
+        self.defaults = defaults
         refresh()
+        save(remembered())
+    }
+
+    /// Ends when nothing is on its way; `nil` when nothing is.
+    var worker: Task<Void, Never>? {
+        guard !jobs.isEmpty else { return nil }
+        let jobs = Array(jobs.values)
+        return Task { for job in jobs { await job.value } }
+    }
+
+    /// Gives songs that arrived in the background the time to get into the library.
+    func finish(within limit: Duration) async {
+        let end = ContinuousClock.now + limit
+        while !jobs.isEmpty, ContinuousClock.now < end, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 
     /// Compares with the library: songs may have been saved earlier or deleted since.
@@ -58,17 +90,36 @@ final class DownloadManager {
             }
             guard !isInLibrary(track) else { states[track.id] = .finished; continue }
             states[track.id] = .waiting
-            waiting.append(track)
+            pending.append(track)
+            jobs[track.id] = Task { await load(track) }
         }
-        guard worker == nil, !waiting.isEmpty else { return }
-        worker = Task { await work() }
     }
 
-    /// Takes back songs whose download has not begun. The one being downloaded is finished.
+    /// Takes back songs whose download has not begun. Those being downloaded are finished.
     func cancelWaiting(_ tracks: [OnlineTrack]) {
-        let ids = Set(tracks.map(\.id))
-        waiting.removeAll { ids.contains($0.id) }
-        for id in ids where states[id] == .waiting { states[id] = nil }
+        for track in tracks where states[track.id] == .waiting {
+            states[track.id] = nil
+            jobs.removeValue(forKey: track.id)?.cancel()
+            pending.removeAll { $0.id == track.id }
+        }
+    }
+
+    private func remember() {
+        do {
+            defaults.set(try JSONEncoder().encode(pending), forKey: Self.pendingKey)
+        } catch {
+            AppLog.online.error("Downloads could not be remembered: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func remembered() -> [OnlineTrack] {
+        guard let data = defaults.data(forKey: Self.pendingKey) else { return [] }
+        do {
+            return try JSONDecoder().decode([OnlineTrack].self, from: data)
+        } catch {
+            AppLog.online.error("Remembered downloads could not be read: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
     }
 
     private func isInLibrary(_ track: OnlineTrack) -> Bool {
@@ -77,33 +128,54 @@ final class DownloadManager {
         return (count ?? 0) > 0
     }
 
-    private func work() async {
-        while !waiting.isEmpty {
-            let track = waiting.removeFirst()
-            states[track.id] = .downloading(0)
-            do {
-                try await download(track)
-                states[track.id] = .finished
-                onSaved?()
-            } catch {
-                AppLog.online.error("A song was not saved: \(error.localizedDescription, privacy: .public)")
-                states[track.id] = .failed(error.localizedDescription)
-            }
+    private func load(_ track: OnlineTrack) async {
+        guard !Task.isCancelled, let address = track.downloadURL else { return }
+        let result: Result<DownloadedFile, any Error>
+        do {
+            result = .success(try await downloader.download(from: address) { [weak self] share in
+                Task { @MainActor in self?.advance(track.id, to: share) }
+            })
+        } catch {
+            result = .failure(error)
         }
-        worker = nil
+        // Taken back: another download of the same song may have begun since.
+        guard !Task.isCancelled else {
+            if case let .success(file) = result { try? FileManager.default.removeItem(at: file.url) }
+            return
+        }
+        states[track.id] = .downloading(1)
+        let earlier = lastImport
+        let step = Task {
+            await earlier?.value
+            await add(result, as: track)
+        }
+        lastImport = step
+        await step.value
+    }
+
+    private func add(_ result: Result<DownloadedFile, any Error>, as track: OnlineTrack) async {
+        do {
+            try await importFile(result.get(), as: track)
+            states[track.id] = .finished
+            onSaved?()
+        } catch {
+            AppLog.online.error("A song was not saved: \(error.localizedDescription, privacy: .public)")
+            states[track.id] = .failed(error.localizedDescription)
+        }
+        jobs[track.id] = nil
+        pending.removeAll { $0.id == track.id }
     }
 
     /// Reports arrive late and out of order; the interface needs whole percents only.
     private func advance(_ id: String, to share: Double) {
-        guard case let .downloading(shown)? = states[id], share - shown >= 0.01 else { return }
-        states[id] = .downloading(share)
+        switch states[id] {
+        case .waiting: states[id] = .downloading(share)
+        case let .downloading(shown) where share - shown >= 0.01: states[id] = .downloading(share)
+        default: break
+        }
     }
 
-    private func download(_ track: OnlineTrack) async throws {
-        guard let address = track.downloadURL else { return }
-        let download = try await client.download(from: address) { [weak self] share in
-            Task { @MainActor in self?.advance(track.id, to: share) }
-        }
+    private func importFile(_ download: DownloadedFile, as track: OnlineTrack) async throws {
         defer { try? FileManager.default.removeItem(at: download.url) }
         let named = try Self.addExtension(to: download)
         defer { try? FileManager.default.removeItem(at: named) }
@@ -120,7 +192,7 @@ final class DownloadManager {
             license: track.license,
             artwork: artwork
         )
-        _ = try await libraryStore.importDownload(named, details: details, into: context)
+        try await libraryStore.importDownload(named, details: details, into: context)
     }
 
     /// iOS recognises audio by the file extension, which a downloaded file does not have.

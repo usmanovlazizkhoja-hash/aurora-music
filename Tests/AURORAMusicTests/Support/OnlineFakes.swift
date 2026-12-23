@@ -1,8 +1,9 @@
+import SwiftData
 import Foundation
 @testable import AURORAMusic
 
 /// Answers requests with prepared data. An address without an answer fails.
-final class FakeHTTPClient: HTTPClient, @unchecked Sendable {
+final class FakeHTTPClient: HTTPClient, FileDownloading, @unchecked Sendable {
     private let lock = NSLock()
     private var answers: [(part: String, result: Result<Data, OnlineError>)] = []
     private var recorded: [URL] = []
@@ -65,6 +66,21 @@ final class FakeSongListener: SongListening {
     private(set) var listens = 0
     func listen() async -> ListenResult { listens += 1; return result }
     func cancel() {}
+}
+
+extension DownloadManager {
+    /// Remembers nothing for other tests.
+    convenience init(
+        client: FakeHTTPClient,
+        libraryStore: LibraryStore,
+        context: ModelContext,
+        suite: String = "downloads-\(UUID().uuidString)"
+    ) {
+        self.init(
+            downloader: client, client: client, libraryStore: libraryStore, context: context,
+            defaults: UserDefaults(suiteName: suite) ?? .standard
+        )
+    }
 }
 
 @MainActor
