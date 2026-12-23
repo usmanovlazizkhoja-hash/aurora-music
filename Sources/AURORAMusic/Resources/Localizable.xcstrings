@@ -967,6 +967,16 @@
         }
       }
     },
+    "For each search, AudD receives a recording of 8 seconds from the microphone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
+          }
+        }
+      }
+    },
     "Found earlier": {
       "localizations": {
         "ru": {

@@ -83,6 +83,12 @@ struct SoundSearchView: View {
             Text(recognition.isListening ? "Listening… Tap to stop" : "Tap and hold the iPhone near the music")
                 .font(.headline)
                 .multilineTextAlignment(.center)
+            if recognition.hasKey {
+                Text("For each search, AudD receives a recording of 8 seconds from the microphone.")
+                    .font(.footnote)
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 

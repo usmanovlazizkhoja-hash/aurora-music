@@ -188,6 +188,36 @@ final class AudioFormatTests: XCTestCase {
         }
     }
 
+    // MARK: - Longer files
+
+    /// One minute each; second n holds a tone of 300 + 20n Hz. Noise in the second half
+    /// raises the bit rate there, so a length guessed from the first frames would be wrong.
+    func testLongFilesKeepTheirLengthAndPosition() async throws {
+        for name in ["long-vbr.mp3", "long-vbr-no-header.mp3", "long-aac.m4a"] {
+            let song = try track(name)
+            let renderer = try TrackRenderer(track: song)
+            let rate = renderer.sampleRate
+            XCTAssertEqual(renderer.firstTrackDuration, 60, accuracy: 0.1, name)
+            let whole = try await renderAll(renderer, upcoming: nil).samples
+            print("LONG \(name): stated \(renderer.firstTrackDuration) s, played \(Double(whole.left.count) / rate) s")
+            XCTAssertEqual(Double(whole.left.count) / rate, 60, accuracy: 0.1, name)
+
+            for (epoch, second) in [5, 29, 45, 58].enumerated() {
+                try await renderer.restart(with: song, at: Double(second), epoch: epoch + 1)
+                let block = try await renderer.nextBlock(upcoming: nil, settings: AudioSettings(), epoch: epoch + 1)
+                var heard = StereoSamples()
+                heard.append(try XCTUnwrap(block).buffer)
+                // Skips the fade-in and the first frames, which may still hold the second before.
+                let window = heard.left[4_000..<8_000]
+                let level = StereoSamples.amplitude(of: Double(300 + 20 * second), in: window, sampleRate: rate)
+                let before = StereoSamples.amplitude(of: Double(280 + 20 * second), in: window, sampleRate: rate)
+                print("LONG \(name) at \(second) s: \(level), the second before \(before)")
+                XCTAssertGreaterThan(level, 0.2, "\(name) at \(second) s")
+                XCTAssertLessThan(before, level, "\(name) at \(second) s")
+            }
+        }
+    }
+
     // MARK: - Damaged files
 
     /// Every damaged file must either be refused on opening or end; none may hang, crash

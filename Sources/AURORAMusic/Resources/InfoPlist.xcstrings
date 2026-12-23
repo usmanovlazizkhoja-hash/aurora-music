@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AURORA listens to the music around you to tell you which song it is."
+            "value": "AURORA records a few seconds of the music around you and sends them to a recognition service to tell you which song it is."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AURORA слушает музыку вокруг, чтобы сказать, какая это песня."
+            "value": "AURORA записывает несколько секунд музыки вокруг и отправляет их сервису распознавания, чтобы сказать, какая это песня."
           }
         }
       }
