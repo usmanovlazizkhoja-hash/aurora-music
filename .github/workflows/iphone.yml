@@ -4,14 +4,19 @@ name: iPhone file
 
 on:
   workflow_dispatch:
+    inputs:
+      machine:
+        description: GitHub runs out of one kind of Mac at times; both have the same Xcode
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: write
 
 jobs:
   package:
-    # Same Xcode as macos-15, but another pool of machines: the Apple silicon ones run out at times.
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.machine }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
