@@ -22,6 +22,7 @@ final class OnlineBrowser {
     private(set) var listening: Content<OnlineTrack> = .loading
     private(set) var albums: Content<OnlineAlbum> = .loading
     private(set) var concerts: Content<OnlineAlbum> = .loading
+    private(set) var records: Content<OnlineAlbum> = .loading
     private(set) var famousSongs: Content<CatalogSong> = .loaded([])
     private(set) var stations: Content<OnlineTrack> = .loading
 
@@ -57,8 +58,9 @@ final class OnlineBrowser {
         songs = .loading
         listening = .loading
         albums = .loading
-        // Concerts are not sorted by genre.
+        // Concerts and old records are not sorted by genre.
         concerts = genre == nil ? .loading : .loaded([])
+        records = genre == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         async let songs = Self.content { [audius] in
@@ -71,6 +73,9 @@ final class OnlineBrowser {
         async let concerts = Self.content { [archive] in
             genre != nil ? [] : try await archive.concerts(matching: text)
         }
+        async let records = Self.content { [archive] in
+            genre != nil ? [] : try await archive.records(matching: text)
+        }
         async let famous = Self.content { [apple] in
             text.isEmpty ? [] : try await apple.songs(matching: text)
         }
@@ -78,6 +83,7 @@ final class OnlineBrowser {
         show(await listening, in: \.listening, for: request)
         show(await albums, in: \.albums, for: request)
         show(await concerts, in: \.concerts, for: request)
+        show(await records, in: \.records, for: request)
         show(await famous, in: \.famousSongs, for: request)
     }
 
