@@ -256,6 +256,7 @@ struct DownloadBar: View {
                             : tracks.count > 1 ? Text("Download all songs") : Text("Download to iPhone"),
                         symbol: "arrow.down.circle.fill"
                     )
+                    .foregroundStyle(.white)
                     .background(AuroraTheme.violet, in: Capsule())
                     .contentShape(Capsule())
                 }
@@ -270,8 +271,12 @@ struct DownloadBar: View {
         }
     }
 
+    /// Not a `Label`: a list would colour its icon and move it away from the text.
     private func bar(_ title: Text, symbol: String) -> some View {
-        Label { title } icon: { Image(systemName: symbol) }
+        HStack(spacing: 8) {
+            Image(systemName: symbol).accessibilityHidden(true)
+            title
+        }
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
             .lineLimit(1)

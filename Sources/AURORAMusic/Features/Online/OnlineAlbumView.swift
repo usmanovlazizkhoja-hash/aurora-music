@@ -18,7 +18,12 @@ struct OnlineAlbumView: View {
                 Text(album.displayArtist).foregroundStyle(AuroraTheme.secondaryText)
                 if !tracks.isEmpty {
                     Button { player.play(tracks) } label: {
-                        Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 32)
+                        // Not a `Label`: a list would move its icon away from the text.
+                        HStack(spacing: 8) {
+                            Image(systemName: "play.fill").accessibilityHidden(true)
+                            Text("Play")
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
