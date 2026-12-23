@@ -103,6 +103,39 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertNotNil(listenOnly.first?.streamURL)
     }
 
+    func testOldRecordsAreLimitedToThoseFreeOfCopyrightAndSayWhy() async throws {
+        client.answer("advancedsearch", """
+        {"response":{"docs":[
+          {"identifier":"78_lolita","title":"Lolita","creator":["Enrico Caruso","Buzzi"]},
+          {"identifier":"odeon-10008-b","title":"March","licenseurl":"https://creativecommons.org/licenses/by-nc-nd/4.0/"}
+        ]}}
+        """)
+        let records = try await ArchiveCatalog(client: client).records(matching: "caruso")
+
+        XCTAssertEqual(records.map(\.license), [
+            ArchiveCatalog.recordTerms, "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+        ])
+        XCTAssertEqual(records.map(\.allowsSaving), [true, true])
+        let query = URLComponents(url: try XCTUnwrap(client.requests.first), resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "q" }?.value ?? ""
+        XCTAssertTrue(query.contains("(collection:georgeblood AND date:[1890-01-01 TO 1925-12-31])"), query)
+        XCTAssertTrue(query.contains("creator:(caruso)"), query)
+    }
+
+    func testARecordDatedLaterAfterAllCannotBeDownloaded() async throws {
+        client.answer("metadata/early", #"{"metadata":{"date":"1921-04-02"},"files":[{"name":"1.mp3"}]}"#)
+        client.answer("metadata/late", #"{"metadata":{"date":"1907 - 1936"},"files":[{"name":"1.mp3"}]}"#)
+        func link(_ id: String) async throws -> URL? {
+            let record = OnlineAlbum(id: id, title: id, artist: "A", artworkURL: nil, license: ArchiveCatalog.recordTerms)
+            return try await ArchiveCatalog(client: client).tracks(of: record).first?.downloadURL
+        }
+        let early = try await link("early")
+        let late = try await link("late")
+        XCTAssertNotNil(early)
+        XCTAssertNil(late)
+        XCTAssertFalse(ArchiveCatalog.isBefore1926(nil))
+    }
+
     func testTheArtistIsNotRepeatedInTheTitle() {
         XCTAssertEqual(ArchiveCatalog.title("Anna - Rain", without: "Anna"), "Rain")
         XCTAssertEqual(ArchiveCatalog.title("Anna - ", without: "Anna"), "Anna - ")
@@ -120,13 +153,15 @@ final class OnlineCatalogTests: XCTestCase {
         let addresses = client.requests.map(\.absoluteString)
         XCTAssertTrue(addresses.contains { $0.contains("genre=Hip-Hop/Rap") }, "\(addresses)")
         XCTAssertTrue(addresses.contains { $0.contains("hiphop") })
-        XCTAssertFalse(addresses.contains { $0.contains("etree") })
+        XCTAssertFalse(addresses.contains { $0.contains("etree") || $0.contains("georgeblood") })
         XCTAssertEqual(browser.concerts, .loaded([]))
+        XCTAssertEqual(browser.records, .loaded([]))
 
         await browser.loadMusic(matching: "rain", genre: .hipHop)
         let later = client.requests.dropFirst(addresses.count).map(\.absoluteString)
         XCTAssertFalse(later.contains { $0.contains("genre=") || $0.contains("hiphop") })
         XCTAssertTrue(later.contains { $0.contains("etree") })
+        XCTAssertTrue(later.contains { $0.contains("georgeblood") })
     }
 
     func testArchiveKeepsTheBestMP3OfEachSongInOrder() async throws {

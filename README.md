@@ -43,6 +43,7 @@ The Online tab needs the internet; everything else works without it. There is no
 | [Audius](https://audius.co) | Songs musicians publish themselves; those that may only be heard are listed apart | Only songs whose author allows downloads |
 | [Internet Archive, open albums](https://archive.org/details/audio): net labels, Jamendo albums, Free Music Archive, Musopen | Albums that name a Creative Commons licence | Yes |
 | [Live Music Archive](https://archive.org/details/etree) | Concerts shared with the artists' permission for non-commercial use | Yes; concerts that may only be heard are left out |
+| [Records before 1926](https://archive.org/details/georgeblood) and the [Museum of Russian Culture](https://archive.org/details/mrcsf-music) | Copyright in the recordings has ended in the United States; the museum names a Creative Commons licence | Yes |
 | [Radio Browser](https://www.radio-browser.info) | Radio stations | No |
 | Apple's search | Well-known songs: an excerpt of half a minute with Apple's badge, and links to Apple Music, YouTube and Spotify | No |
 

@@ -1,19 +1,29 @@
 import Foundation
 
-/// The Internet Archive. Two parts of it are used:
+/// The Internet Archive. Three parts of it are used:
 /// - albums that musicians and labels released under open licences, from the archive's net labels,
 ///   its copies of Jamendo and the Free Music Archive, and Musopen's classical recordings. Only
 ///   albums that name such a licence are shown;
 /// - the Live Music Archive: concerts recorded and shared with the artists' permission for
-///   non-commercial use. Those that the artist permits only to be heard are left out.
+///   non-commercial use. Those that the artist permits only to be heard are left out;
+/// - old records: those the archive digitised itself and dates before 1926, when the copyright in
+///   recordings has ended in the United States, and those of the Museum of Russian Culture in
+///   San Francisco, which names an open licence.
 ///
 /// The archive's open uploads are left out: anybody can put any licence on them.
 struct ArchiveCatalog: Sendable {
     /// Shown as the licence of concerts, which have no licence text of their own.
     static let concertTerms = "Live Music Archive, non-commercial use only"
+    /// Shown as the licence of old records, which have no licence text of their own.
+    static let recordTerms = "Published before 1926, free of copyright in the United States"
     private static let openAlbums = "mediatype:audio AND licenseurl:*creativecommons*"
         + " AND collection:(netlabels OR jamendo-albums OR freemusicarchive OR musopen)"
     private static let concerts = "mediatype:etree AND collection:etree AND NOT collection:stream_only"
+    /// Some titles of that time are slurs or belong to shows that mocked Black people.
+    private static let records = "mediatype:audio AND ((collection:georgeblood"
+        + " AND date:[1890-01-01 TO 1925-12-31]) OR collection:mrcsf-music) AND NOT title:("
+        + ["nigger", "niggers", "coon", "coons", "darkey", "darkies", "darky", "pickaninny", "minstrel", "minstrels"]
+        .joined(separator: " OR ") + ")"
 
     let client: any HTTPClient
 
@@ -24,12 +34,11 @@ struct ArchiveCatalog: Sendable {
     }
 
     func concerts(matching text: String) async throws -> [OnlineAlbum] {
-        try await items(Self.concerts + Self.condition(for: text)).map {
-            OnlineAlbum(
-                id: $0.id, title: $0.title, artist: $0.artist, artworkURL: $0.artworkURL,
-                license: $0.license ?? Self.concertTerms, allowsSaving: $0.allowsSaving
-            )
-        }
+        try await items(Self.concerts + Self.condition(for: text), terms: Self.concertTerms)
+    }
+
+    func records(matching text: String) async throws -> [OnlineAlbum] {
+        try await items(Self.records + Self.condition(for: text), terms: Self.recordTerms)
     }
 
     /// Every word must occur, but each may be in another field: artist and title are often
@@ -40,7 +49,8 @@ struct ArchiveCatalog: Sendable {
         }.joined()
     }
 
-    private func items(_ query: String) async throws -> [OnlineAlbum] {
+    /// - Parameter terms: Shown for items that name no licence.
+    private func items(_ query: String, terms: String? = nil) async throws -> [OnlineAlbum] {
         let fields = ["identifier", "title", "creator", "licenseurl", "collection"]
         guard let url = URL(string: "https://archive.org/advancedsearch.php")?.appending(queryItems:
             [URLQueryItem(name: "q", value: query)]
@@ -61,7 +71,7 @@ struct ArchiveCatalog: Sendable {
                 title: Self.title(title, without: artist),
                 artist: artist ?? Track.unknownArtist,
                 artworkURL: URL(string: "https://archive.org/services/img")?.appending(path: item.identifier),
-                license: item.licenseurl?.text,
+                license: item.licenseurl?.text ?? terms,
                 allowsSaving: item.collection?.text.contains("stream_only") != true
             )
         }
@@ -80,7 +90,11 @@ struct ArchiveCatalog: Sendable {
     func tracks(of album: OnlineAlbum) async throws -> [OnlineTrack] {
         guard let url = URL(string: "https://archive.org/metadata")?.appending(path: album.id),
               let folder = URL(string: "https://archive.org/download")?.appending(path: album.id) else { return [] }
-        let files = try await client.json(ItemAnswer.self, from: url).files?.elements ?? []
+        let item = try await client.json(ItemAnswer.self, from: url)
+        let files = item.files?.elements ?? []
+        // The search goes by the first year of "1907 - 1936".
+        let allowsSaving = album.allowsSaving
+            && (album.license != Self.recordTerms || Self.isBefore1926(item.metadata?.date?.text))
         let page = URL(string: "https://archive.org/details")?.appending(path: album.id)
 
         // A song is often offered in several sizes; keep the best MP3 of each.
@@ -104,7 +118,7 @@ struct ArchiveCatalog: Sendable {
                 trackNumber: file.track.flatMap { LibraryStore.parseTrackNumber($0.text) },
                 artworkURL: album.artworkURL,
                 streamURL: address,
-                downloadURL: album.allowsSaving ? address : nil,
+                downloadURL: allowsSaving ? address : nil,
                 pageURL: page,
                 license: album.license
             )
@@ -122,6 +136,12 @@ struct ArchiveCatalog: Sendable {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
+    }
+
+    /// Every year named in a date such as "1921-04-02" or "1907 - 1936" must be early enough.
+    static func isBefore1926(_ date: String?) -> Bool {
+        let years = (date ?? "").split { !$0.isNumber }.filter { $0.count == 4 }.compactMap { Int($0) }
+        return !years.isEmpty && years.allSatisfy { $0 < 1926 }
     }
 
     /// Lengths come as "215.36" or as "3:35".
@@ -142,7 +162,11 @@ struct ArchiveCatalog: Sendable {
         let response: Response
     }
 
-    private struct ItemAnswer: Decodable { let files: LossyArray<File>? }
+    private struct ItemAnswer: Decodable {
+        struct Metadata: Decodable { let date: FlexibleText? }
+        let files: LossyArray<File>?
+        let metadata: Metadata?
+    }
 
     private struct File: Decodable {
         let name: String

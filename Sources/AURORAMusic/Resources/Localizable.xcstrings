@@ -1387,6 +1387,16 @@
         }
       }
     },
+    "Old records to download": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старые пластинки, которые можно скачать"
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "ru": {
@@ -1983,6 +1993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Песни"
+          }
+        }
+      }
+    },
+    "Songs from old records, from the first years of recorded music.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песни со старых пластинок, с первых лет звукозаписи."
           }
         }
       }

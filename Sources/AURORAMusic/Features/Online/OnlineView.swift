@@ -221,6 +221,16 @@ private struct OnlineMusicList: View {
                     SectionTitle("Live concerts to download")
                 }
             }
+            if isSearching ? browser.records != .loaded([]) : genre == nil {
+                Section {
+                    ContentRows(content: browser.records, onRetry: onRetry) { record, _ in
+                        NavigationLink(value: record) { OnlineAlbumRow(album: record) }
+                    }
+                    NoteRow("Songs from old records, from the first years of recorded music.")
+                } header: {
+                    SectionTitle("Old records to download")
+                }
+            }
             if isSearching {
                 Section {
                     ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
