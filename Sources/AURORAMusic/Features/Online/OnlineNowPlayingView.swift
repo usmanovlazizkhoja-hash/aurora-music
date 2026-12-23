@@ -76,12 +76,9 @@ struct OnlineNowPlayingView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    if track.isLive {
-                        StationFavoriteButton(station: track)
-                    } else if track.downloadURL != nil {
-                        DownloadButton(tracks: [track])
-                    }
+                    if track.isLive { StationFavoriteButton(station: track) }
                 }
+                if !track.isLive { DownloadBar(tracks: [track]) }
                 if player.status == .failed {
                     Text("Could not play this. Check the internet connection and press play again.")
                         .font(.subheadline)

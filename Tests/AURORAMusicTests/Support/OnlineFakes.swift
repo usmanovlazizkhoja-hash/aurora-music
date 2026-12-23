@@ -25,7 +25,8 @@ final class FakeHTTPClient: HTTPClient, @unchecked Sendable {
         }
     }
 
-    func download(from url: URL) async throws -> DownloadedFile {
+    func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile {
+        progress(0.5)
         let data = try await data(from: url)
         let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).tmp")
         try data.write(to: file)

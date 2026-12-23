@@ -5,7 +5,7 @@ import Foundation
 ///   its copies of Jamendo and the Free Music Archive, and Musopen's classical recordings. Only
 ///   albums that name such a licence are shown;
 /// - the Live Music Archive: concerts recorded and shared with the artists' permission for
-///   non-commercial use. Some artists permit listening only.
+///   non-commercial use. Those that the artist permits only to be heard are left out.
 ///
 /// The archive's open uploads are left out: anybody can put any licence on them.
 struct ArchiveCatalog: Sendable {
@@ -13,7 +13,7 @@ struct ArchiveCatalog: Sendable {
     static let concertTerms = "Live Music Archive, non-commercial use only"
     private static let openAlbums = "mediatype:audio AND licenseurl:*creativecommons*"
         + " AND collection:(netlabels OR jamendo-albums OR freemusicarchive OR musopen)"
-    private static let concerts = "mediatype:etree AND collection:etree"
+    private static let concerts = "mediatype:etree AND collection:etree AND NOT collection:stream_only"
 
     let client: any HTTPClient
 

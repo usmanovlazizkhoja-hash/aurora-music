@@ -45,6 +45,7 @@ struct HomeView: View {
                             quickAction("Shuffle all", symbol: "shuffle", tracks: tracks.shuffled())
                             quickAction("Favorites", symbol: "heart.fill", tracks: tracks.filter(\.isFavorite))
                         }
+                        shelf("Downloaded", tracks.filter { $0.onlineID != nil }.prefixArray(12))
                         shelf("Recently played", recentlyPlayed)
                         shelf("On repeat", mostPlayed)
                         VStack(alignment: .leading, spacing: 12) {

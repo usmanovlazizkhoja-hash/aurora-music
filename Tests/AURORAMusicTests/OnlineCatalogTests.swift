@@ -40,6 +40,30 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(songs.map(\.title), ["Open"])
     }
 
+    func testPopularSongsToDownloadAreNotRepeated() async throws {
+        client.answer("sort_method=popular", """
+        {"data":[
+          {"id":"a","title":"Open","user":{"name":"A"},"is_downloadable":true},
+          {"id":"b","title":"Listen only","user":{"name":"B"},"is_downloadable":false}
+        ]}
+        """)
+        let songs = try await AudiusCatalog(client: client).popularSavable(genre: .rock)
+        XCTAssertEqual(songs.map(\.title), ["Open"])
+        XCTAssertEqual(client.requests.count, 2)
+        XCTAssertTrue(client.requests.allSatisfy { $0.absoluteString.contains("genre=Rock") })
+    }
+
+    @MainActor
+    func testSongsOnlyForListeningAreApart() async {
+        client.answer("api.audius.co", #"{"data":[{"id":"a","title":"A","user":{"name":"U"}},{"id":"b","title":"B","user":{"name":"U"},"is_downloadable":true}]}"#)
+        let browser = OnlineBrowser(client: client)
+        for text in ["", "x"] {
+            await browser.loadMusic(matching: text)
+            XCTAssertEqual(browser.songs.items.map(\.title), ["B"])
+            XCTAssertEqual(browser.listening.items.map(\.title), ["A"])
+        }
+    }
+
     func testArchiveAlbumsNameTheirLicence() async throws {
         client.answer("advancedsearch", """
         {"response":{"docs":[
@@ -181,7 +205,7 @@ final class OnlineCatalogTests: XCTestCase {
 
     @MainActor
     func testOneBrokenSourceDoesNotHideTheOthers() async {
-        client.answer("api.audius.co", #"{"data":[{"id":"a","title":"T","user":{"name":"U"}}]}"#)
+        client.answer("api.audius.co", #"{"data":[{"id":"a","title":"T","user":{"name":"U"},"is_downloadable":true}]}"#)
         client.fail("archive.org", .unavailable(service: "archive.org"))
         client.answer("itunes.apple.com", #"{"results":[]}"#)
         let browser = OnlineBrowser(client: client)
@@ -205,8 +229,8 @@ final class OnlineCatalogTests: XCTestCase {
             OnlineTrack.sample("Loving You Still"), .sample("Something else"), .sample("Still Loving You", download: true),
         ]
         XCTAssertEqual(
-            OnlineBrowser.matches(for: "still  loving you", in: songs).map(\.title),
-            ["Still Loving You", "Loving You Still"]
+            OnlineBrowser.matchesFirst(for: "still  loving you", in: songs).map(\.title),
+            ["Loving You Still", "Still Loving You", "Something else"]
         )
     }
 

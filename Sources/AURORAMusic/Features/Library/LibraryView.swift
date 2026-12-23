@@ -4,16 +4,17 @@ import UniformTypeIdentifiers
 
 struct LibraryView: View {
     private enum Category: String, CaseIterable, Identifiable {
-        case songs, albums, artists, favorites
+        case songs, downloaded, favorites, albums, artists
 
         var id: Self { self }
 
-        var title: LocalizedStringKey {
+        var title: String {
             switch self {
-            case .songs: "Songs"
-            case .albums: "Albums"
-            case .artists: "Artists"
-            case .favorites: "Favorites"
+            case .songs: String(localized: "Songs")
+            case .downloaded: String(localized: "Downloaded")
+            case .albums: String(localized: "Albums")
+            case .artists: String(localized: "Artists")
+            case .favorites: String(localized: "Favorites")
             }
         }
     }
@@ -56,10 +57,11 @@ struct LibraryView: View {
                     }
                 } else {
                     VStack(spacing: 0) {
-                        Picker("Show", selection: $category) {
-                            ForEach(Category.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+                        ChoiceBar(
+                            values: Category.allCases,
+                            name: \.title,
+                            selection: Binding(get: { category }, set: { category = $0 ?? .songs })
+                        )
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
                         categoryContent
@@ -103,6 +105,8 @@ struct LibraryView: View {
         switch category {
         case .songs:
             songList(sortOrder.sort(filteredTracks))
+        case .downloaded:
+            songList(filteredTracks.filter { $0.onlineID != nil }.sorted { $0.dateAdded > $1.dateAdded })
         case .favorites:
             songList(sortOrder.sort(filteredTracks.filter(\.isFavorite)))
         case .albums:
@@ -144,7 +148,13 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var emptyResult: some View {
-        if searchText.isEmpty {
+        if searchText.isEmpty, category == .downloaded {
+            ContentUnavailableView(
+                "Nothing downloaded yet",
+                systemImage: "arrow.down.circle",
+                description: Text("Tap the arrow next to a song in the Online tab. It will play here without internet.")
+            )
+        } else if searchText.isEmpty {
             ContentUnavailableView(
                 "No favorites yet",
                 systemImage: "heart",

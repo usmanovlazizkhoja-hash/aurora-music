@@ -59,6 +59,33 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertEqual(try savedTracks().count, 1)
     }
 
+    func testSavedSongsAreKnownAfterARestartUntilTheyAreDeleted() async throws {
+        client.answer("one/download", try song())
+        let track = OnlineTrack.sample("one", download: true)
+        let manager = makeManager()
+        manager.save([track])
+        await manager.worker?.value
+
+        let later = makeManager()
+        XCTAssertEqual(later.states[track.id], .finished)
+        try LibraryStore(musicDirectory: directory).deleteTrack(XCTUnwrap(savedTracks().first), from: container.mainContext)
+        later.refresh()
+        XCTAssertNil(later.states[track.id])
+    }
+
+    func testTheClientReportsProgress() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SlowServer.self]
+        let shares = Shares()
+        let file = try await URLSessionHTTPClient(configuration: configuration)
+            .download(from: XCTUnwrap(URL(string: "https://slow.example/song.mp3"))) { shares.add($0) }
+        defer { try? FileManager.default.removeItem(at: file.url) }
+        XCTAssertEqual(try Data(contentsOf: file.url).count, SlowServer.size)
+        XCTAssertEqual(file.mimeType, "audio/mpeg")
+        let seen = shares.all
+        XCTAssertTrue(seen.contains { $0 > 0.05 && $0 < 0.95 }, "\(seen)")
+    }
+
     func testAPageInsteadOfMusicIsNotSaved() async throws {
         client.answer("one/download", "<html>Sorry</html>")
         let manager = makeManager()
@@ -81,6 +108,17 @@ final class DownloadManagerTests: XCTestCase {
         await manager.worker?.value
     }
 
+    func testWaitingSongsCanBeTakenBack() async throws {
+        client.answer("/download", try song())
+        let songs = ["one", "two", "three"].map { OnlineTrack.sample($0, download: true) }
+        let manager = makeManager()
+        manager.save(songs)
+        manager.cancelWaiting(Array(songs.dropFirst()))
+        await manager.worker?.value
+        XCTAssertEqual(try savedTracks().map(\.title), ["one"])
+        XCTAssertNil(manager.states[songs[1].id])
+    }
+
     func testSongsWithoutPermissionAreNeverDownloaded() {
         let manager = makeManager()
         manager.save([.sample("one")])
@@ -93,4 +131,34 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertEqual(DownloadManager.fileExtension(mimeType: "application/octet-stream", name: "a.FLAC"), "flac")
         XCTAssertEqual(DownloadManager.fileExtension(mimeType: nil, name: nil), "mp3")
     }
+}
+
+private final class Shares: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Double] = []
+    var all: [Double] { lock.withLock { values } }
+    func add(_ value: Double) { lock.withLock { values.append(value) } }
+}
+
+/// Sends a file in four parts with a pause between them.
+private final class SlowServer: URLProtocol {
+    static let size = 400_000
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let response = HTTPURLResponse(
+            url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "audio/mpeg", "Content-Length": "\(Self.size)"]
+        ) else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        for _ in 0..<4 {
+            client?.urlProtocol(self, didLoad: Data(count: Self.size / 4))
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }
