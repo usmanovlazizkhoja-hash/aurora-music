@@ -197,10 +197,9 @@ private struct OnlineMusicList: View {
                     }
                     SearchElsewhereRow(text: OnlineBrowser.query(searchText))
                         .listRowBackground(Color.clear)
+                    NoteRow("AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.")
                 } header: {
                     SectionTitle("Well-known songs")
-                } footer: {
-                    Text("AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.")
                 }
             }
             if !isSearching {
@@ -221,20 +220,18 @@ private struct OnlineMusicList: View {
                 ContentRows(content: browser.albums, onRetry: onRetry) { album, _ in
                     NavigationLink(value: album) { OnlineAlbumRow(album: album) }
                 }
+                NoteRow("The arrow saves a song to your library. It is shown when the author allows it.")
             } header: {
                 SectionTitle("Albums to keep")
-            } footer: {
-                Text("The arrow saves a song to your library. It is shown when the author allows it.")
             }
             if genre == nil || isSearching {
                 Section {
                     ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
                         NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
                     }
+                    NoteRow("Whole concerts, recorded and shared with the artists' permission.")
                 } header: {
                     SectionTitle("Live concerts")
-                } footer: {
-                    Text("Whole concerts, recorded and shared with the artists' permission.")
                 }
             }
         }
@@ -319,6 +316,21 @@ private struct ChoiceBar<Value: Hashable>: View {
             .background(selection == value ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
             .buttonStyle(.plain)
             .accessibilityAddTraits(selection == value ? .isSelected : [])
+    }
+}
+
+/// A section footer would have a background of its own.
+private struct NoteRow: View {
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(AuroraTheme.secondaryText)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 

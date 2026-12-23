@@ -29,7 +29,10 @@ struct OnlineTrackRow: View {
                             .font(.subheadline)
                             .foregroundStyle(AuroraTheme.secondaryText)
                         if track.downloadURL != nil {
-                            Label("Free to listen and save", systemImage: "checkmark.seal.fill")
+                            HStack(spacing: 4) {
+                                Image(systemName: "checkmark.seal.fill")
+                                Text("Free to listen and save").minimumScaleFactor(0.8)
+                            }
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.green)
                         }
