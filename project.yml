@@ -42,7 +42,7 @@ targets:
         UIBackgroundModes:
           - audio
         # Shown in the user's language from InfoPlist.xcstrings.
-        NSMicrophoneUsageDescription: AURORA listens to the music around you to tell you which song it is.
+        NSMicrophoneUsageDescription: AURORA records a few seconds of the music around you and sends them to a recognition service to tell you which song it is.
         # Many radio stations have no https address. Applies to audio and video streams only.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoadsForMedia: true
@@ -54,8 +54,8 @@ targets:
         # `@testable import AURORAMusic` resolves.
         PRODUCT_NAME: "AURORA Music"
         PRODUCT_MODULE_NAME: AURORAMusic
-        MARKETING_VERSION: "0.4.3"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "0.4.5"
+        CURRENT_PROJECT_VERSION: "10"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: "AURORA Music"
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark

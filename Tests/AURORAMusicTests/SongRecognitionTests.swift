@@ -67,6 +67,39 @@ final class SongRecognitionTests: XCTestCase {
         XCTAssertTrue(recognition.needsKey)
     }
 
+    func testAudDCanBeTriedWithoutAKeyOfOnesOwn() async throws {
+        let audD = FakeSongListener()
+        let keys = FakeKeyStore()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "recognition-\(UUID().uuidString)"))
+        let recognition = SongRecognition(shazam: listener, audD: audD, keys: keys, defaults: defaults)
+        listener.result = .unavailable("Error 202")
+        await recognition.listen()
+        try recognition.startTrial()
+        XCTAssertFalse(recognition.needsKey)
+        XCTAssertTrue(recognition.isTrial)
+        XCTAssertEqual(keys.key, "test")
+
+        audD.result = .found("Song – Artist")
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .found("Song – Artist"))
+        XCTAssertTrue(SongRecognition(shazam: listener, audD: audD, keys: keys, defaults: defaults).isTrial)
+        audD.result = .limitReached
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .trialUsedUp)
+
+        XCTAssertTrue(try recognition.useKey("0123456789abcdef"))
+        XCTAssertFalse(recognition.isTrial)
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .limitReached)
+
+        try recognition.startTrial()
+        audD.result = .keyRejected
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .trialRefused)
+        XCTAssertTrue(recognition.needsKey)
+        XCTAssertFalse(recognition.isTrial)
+    }
+
     func testShazamIsUsedAgainWhenAppleAllowsIt() async throws {
         let recognition = try makeRecognition()
         listener.result = .unavailable("Error 202")
