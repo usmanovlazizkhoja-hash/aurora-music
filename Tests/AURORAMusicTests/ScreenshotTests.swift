@@ -36,6 +36,7 @@ final class ScreenshotTests: XCTestCase {
             let t = Track(title: name, artist: artists[i % 3], album: "Album \(i % 4 + 1)", fileName: "\(i).m4a",
                           duration: 180 + Double(i * 13), trackNumber: i + 1, artworkFileName: file)
             t.isFavorite = i % 3 == 0; t.playCount = i; t.lastPlayedAt = i > 2 ? .now : nil
+            if i % 3 == 1 { t.onlineID = "audius:x\(i)" }
             context.insert(t); tracks.append(t)
         }
         for name in ["Evening", "Workout"] {
