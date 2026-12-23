@@ -238,7 +238,7 @@ private struct OnlineMusicList: View {
                     }
                     SearchElsewhereRow(text: OnlineBrowser.query(searchText))
                         .listRowBackground(Color.clear)
-                    NoteRow("AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.")
+                    NoteRow("Tap a song to hear half a minute of it. Whole song opens YouTube here: choose a video there. YouTube may show ads, and these songs cannot be downloaded.")
                 } header: {
                     SectionTitle("Well-known songs")
                 }
