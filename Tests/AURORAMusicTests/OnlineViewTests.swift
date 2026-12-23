@@ -13,8 +13,10 @@ final class OnlineViewTests: XCTestCase {
     private var browser: OnlineBrowser!
 
     override func setUp() async throws {
-        client.answer("audius.co/v1/tracks/search", #"{"data":[{"id":"1","title":"Found","user":{"name":"U"}}]}"#)
-        client.answer("audius.co/v1/tracks/trending", #"{"data":[{"id":"2","title":"Popular","user":{"name":"U"}}]}"#)
+        let popular = #"{"data":[{"id":"2","title":"Popular","user":{"name":"U"},"is_downloadable":true}]}"#
+        client.answer("sort_method=popular", popular)
+        client.answer("audius.co/v1/tracks/trending", popular)
+        client.answer("audius.co/v1/tracks/search", #"{"data":[{"id":"1","title":"Found","user":{"name":"U"},"is_downloadable":true}]}"#)
         client.answer("archive.org", #"{"response":{"docs":[]}}"#)
         client.answer("itunes.apple.com", #"{"results":[]}"#)
         recognition = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "view-\(UUID().uuidString)")))

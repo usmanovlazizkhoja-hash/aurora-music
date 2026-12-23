@@ -4,7 +4,8 @@ import Foundation
 protocol HTTPClient: Sendable {
     func data(from url: URL) async throws -> Data
     /// Downloads into a temporary file, which the caller owns.
-    func download(from url: URL) async throws -> DownloadedFile
+    /// - Parameter progress: Receives the loaded share, from 0 to 1, if the size is known.
+    func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile
 }
 
 struct DownloadedFile: Sendable {
@@ -19,8 +20,7 @@ struct URLSessionHTTPClient: HTTPClient {
 
     private let session: URLSession
 
-    init() {
-        let configuration = URLSessionConfiguration.ephemeral
+    init(configuration: URLSessionConfiguration = .ephemeral) {
         configuration.httpAdditionalHeaders = ["User-Agent": Self.userAgent]
         configuration.timeoutIntervalForRequest = 20
         configuration.httpCookieStorage = nil
@@ -37,9 +37,9 @@ struct URLSessionHTTPClient: HTTPClient {
         }
     }
 
-    func download(from url: URL) async throws -> DownloadedFile {
+    func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile {
         do {
-            let (file, response) = try await session.download(from: url)
+            let (file, response) = try await session.download(from: url, delegate: ProgressReporter(progress))
             do {
                 try Self.check(response, from: url)
             } catch {
@@ -68,6 +68,21 @@ struct URLSessionHTTPClient: HTTPClient {
         default:
             AppLog.online.error("\(url.host() ?? "?", privacy: .public): \(error.localizedDescription, privacy: .public)")
             return OnlineError.unavailable(service: url.host() ?? "")
+        }
+    }
+}
+
+/// The asynchronous `download` does not report its progress itself, but its task does.
+private final class ProgressReporter: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: @Sendable (Double) -> Void
+    /// Written once, before the task starts.
+    private var observation: NSKeyValueObservation?
+
+    init(_ report: @escaping @Sendable (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        observation = task.progress.observe(\.fractionCompleted) { [report] progress, _ in
+            report(min(max(progress.fractionCompleted, 0), 1))
         }
     }
 }

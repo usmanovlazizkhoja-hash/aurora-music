@@ -7,11 +7,14 @@ import SwiftData
 @Observable
 final class DownloadManager {
     enum State: Equatable, Sendable {
-        case waiting, downloading, finished
+        case waiting
+        /// The loaded share from 0 to 1.
+        case downloading(Double)
+        case finished
         case failed(String)
     }
 
-    /// Songs saved, being saved or refused since the app started, by `OnlineTrack.id`.
+    /// Songs that are saved, being saved or could not be saved, by `OnlineTrack.id`.
     private(set) var states: [String: State] = [:]
     /// Called after a song was added to the library.
     @ObservationIgnored var onSaved: (@MainActor () -> Void)?
@@ -27,6 +30,22 @@ final class DownloadManager {
         self.client = client
         self.libraryStore = libraryStore
         self.context = context
+        refresh()
+    }
+
+    /// Compares with the library: songs may have been saved earlier or deleted since.
+    func refresh() {
+        let saved: [Track]
+        do {
+            saved = try context.fetch(FetchDescriptor<Track>(predicate: #Predicate { $0.onlineID != nil }))
+        } catch {
+            AppLog.library.error("Saved songs could not be read: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        let ids = Set(saved.compactMap(\.onlineID))
+        var updated = states.filter { $0.value != .finished || ids.contains($0.key) }
+        for id in ids { updated[id] = .finished }
+        if updated != states { states = updated }
     }
 
     /// Ignores songs that may not be kept, are already saved or are on their way.
@@ -45,6 +64,13 @@ final class DownloadManager {
         worker = Task { await work() }
     }
 
+    /// Takes back songs whose download has not begun. The one being downloaded is finished.
+    func cancelWaiting(_ tracks: [OnlineTrack]) {
+        let ids = Set(tracks.map(\.id))
+        waiting.removeAll { ids.contains($0.id) }
+        for id in ids where states[id] == .waiting { states[id] = nil }
+    }
+
     private func isInLibrary(_ track: OnlineTrack) -> Bool {
         let id: String? = track.id
         let count = try? context.fetchCount(FetchDescriptor<Track>(predicate: #Predicate { $0.onlineID == id }))
@@ -54,7 +80,7 @@ final class DownloadManager {
     private func work() async {
         while !waiting.isEmpty {
             let track = waiting.removeFirst()
-            states[track.id] = .downloading
+            states[track.id] = .downloading(0)
             do {
                 try await download(track)
                 states[track.id] = .finished
@@ -67,9 +93,17 @@ final class DownloadManager {
         worker = nil
     }
 
+    /// Reports arrive late and out of order; the interface needs whole percents only.
+    private func advance(_ id: String, to share: Double) {
+        guard case let .downloading(shown)? = states[id], share - shown >= 0.01 else { return }
+        states[id] = .downloading(share)
+    }
+
     private func download(_ track: OnlineTrack) async throws {
         guard let address = track.downloadURL else { return }
-        let download = try await client.download(from: address)
+        let download = try await client.download(from: address) { [weak self] share in
+            Task { @MainActor in self?.advance(track.id, to: share) }
+        }
         defer { try? FileManager.default.removeItem(at: download.url) }
         let named = try Self.addExtension(to: download)
         defer { try? FileManager.default.removeItem(at: named) }

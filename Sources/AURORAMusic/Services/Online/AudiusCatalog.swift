@@ -18,12 +18,29 @@ struct AudiusCatalog: Sendable {
         return savable ? found.filter { $0.downloadURL != nil } : found
     }
 
-    func trending(genre: MusicGenre? = nil, savable: Bool = false) async throws -> [OnlineTrack] {
-        // About one popular song in ten can be saved, and "allTime" has the most of them.
-        var query = savable ? ["time": "allTime", "limit": "100"] : ["time": genre == nil ? "week" : "month", "limit": "30"]
-        if let genre { query["genre"] = genre.audiusName }
-        let found = try await tracks("trending", query.map { URLQueryItem(name: $0.key, value: $0.value) })
-        return savable ? found.filter { $0.downloadURL != nil } : found
+    func trending(genre: MusicGenre? = nil) async throws -> [OnlineTrack] {
+        var query = [URLQueryItem(name: "time", value: genre == nil ? "week" : "month"), URLQueryItem(name: "limit", value: "50")]
+        if let genre { query.append(URLQueryItem(name: "genre", value: genre.audiusName)) }
+        return try await tracks("trending", query)
+    }
+
+    /// Popular songs whose authors allow downloads. Among the trending ones only every tenth is.
+    func popularSavable(genre: MusicGenre? = nil) async throws -> [OnlineTrack] {
+        async let first = popularPage(from: 0, genre: genre)
+        async let second = popularPage(from: 100, genre: genre)
+        var known: Set<String> = []
+        return try await (first + second).filter { $0.downloadURL != nil && known.insert($0.id).inserted }
+    }
+
+    private func popularPage(from offset: Int, genre: MusicGenre?) async throws -> [OnlineTrack] {
+        var query = [
+            URLQueryItem(name: "has_downloads", value: "true"),
+            URLQueryItem(name: "sort_method", value: "popular"),
+            URLQueryItem(name: "limit", value: "100"),
+            URLQueryItem(name: "offset", value: String(offset)),
+        ]
+        if let genre { query.append(URLQueryItem(name: "genre", value: genre.audiusName)) }
+        return try await tracks("search", query)
     }
 
     private func tracks(_ path: String, _ query: [URLQueryItem]) async throws -> [OnlineTrack] {

@@ -10,13 +10,13 @@ struct OnlineView: View {
 
     @Environment(OnlineBrowser.self) private var browser
     @Environment(SongRecognition.self) private var recognition
+    @Environment(DownloadManager.self) private var downloads
     @State private var section = Section.music
     @State private var searchText = ""
     @State private var country: String?
     @State private var genre: MusicGenre?
     @State private var isSoundSearchPresented = false
     @State private var isSearchFieldActive = false
-    @AppStorage("aurora.online.only-savable") private var onlySavable = false
 
     /// Restarts loading when it changes; `retry` repeats a failed request.
     private struct Request: Equatable {
@@ -24,7 +24,6 @@ struct OnlineView: View {
         let text: String
         let country: String?
         let genre: MusicGenre?
-        let onlySavable: Bool
         let retry: Int
     }
 
@@ -32,7 +31,7 @@ struct OnlineView: View {
     @State private var handledRetry = 0
 
     private var request: Request {
-        Request(section: section, text: searchText, country: country, genre: genre, onlySavable: onlySavable, retry: retry)
+        Request(section: section, text: searchText, country: country, genre: genre, retry: retry)
     }
 
     var body: some View {
@@ -50,7 +49,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(searchText: searchText, genre: $genre, onlySavable: $onlySavable) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, genre: $genre) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -66,6 +65,7 @@ struct OnlineView: View {
             )
             .autocorrectionDisabled()
         }
+        .onAppear { downloads.refresh() }
         .task(id: request) { await load() }
         .sheet(isPresented: $isSoundSearchPresented) { SoundSearchView() }
         .onChange(of: requestedSearch, initial: true) { _, way in
@@ -101,7 +101,7 @@ struct OnlineView: View {
             guard !Task.isCancelled else { return }
         }
         switch section {
-        case .music: await browser.loadMusic(matching: searchText, genre: genre, savable: onlySavable, force: force)
+        case .music: await browser.loadMusic(matching: searchText, genre: genre, force: force)
         case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
         }
     }
@@ -149,26 +149,28 @@ private struct OnlineMusicList: View {
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
     @Binding var genre: MusicGenre?
-    @Binding var onlySavable: Bool
     let onRetry: () -> Void
 
     private var isSearching: Bool { !searchText.isEmpty }
 
-    /// Free songs that are what the user asked for come before the well-known ones.
-    private var matches: [OnlineTrack] {
-        isSearching ? OnlineBrowser.matches(for: searchText, in: browser.songs.items) : []
+    /// Shown instead of suggestions when these cannot be loaded, for example without internet.
+    private var savedSongs: [Track] {
+        guard !isSearching, case .failed = browser.songs else { return [] }
+        return library.filter { $0.onlineID != nil }
+    }
+
+    @State private var showsAllSongs = false
+    private static let shortList = 10
+
+    private var songs: OnlineBrowser.Content<OnlineTrack> {
+        guard isSearching, case let .loaded(songs) = browser.songs else { return browser.songs }
+        return .loaded(OnlineBrowser.matchesFirst(for: searchText, in: songs))
     }
 
     private var libraryMatches: [Track] {
         Array(library.filter {
             OnlineBrowser.contains(query: searchText, in: "\($0.displayArtist) \($0.title)")
         }.prefix(5))
-    }
-
-    private var otherSongs: OnlineBrowser.Content<OnlineTrack> {
-        guard case let .loaded(songs) = browser.songs else { return browser.songs }
-        let shown = matches
-        return .loaded(songs.filter { !shown.contains($0) })
     }
 
     var body: some View {
@@ -183,14 +185,43 @@ private struct OnlineMusicList: View {
                         SectionTitle("In your library")
                     }
                 }
-                if !matches.isEmpty {
-                    Section {
-                        ForEach(matches) { OnlineTrackRow(track: $0, queue: matches) }
-                            .listRowBackground(Color.clear)
-                    } header: {
-                        SectionTitle("Play here for free")
-                    }
+            }
+            if !savedSongs.isEmpty {
+                let saved = savedSongs
+                Section {
+                    ForEach(saved) { TrackRow(track: $0, playbackQueue: saved) }
+                        .listRowBackground(Color.clear)
+                } header: {
+                    SectionTitle("Saved, play without internet")
                 }
+            }
+            if !isSearching {
+                ChoiceBar(
+                    everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
+                )
+            }
+            downloadableSongs
+            // An empty result of a search is told once, for the songs.
+            if !isSearching || browser.albums != .loaded([]) {
+                Section {
+                    ContentRows(content: browser.albums, onRetry: onRetry) { album, _ in
+                        NavigationLink(value: album) { OnlineAlbumRow(album: album) }
+                    }
+                } header: {
+                    SectionTitle("Albums to download")
+                }
+            }
+            if isSearching ? browser.concerts != .loaded([]) : genre == nil {
+                Section {
+                    ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
+                        NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
+                    }
+                    NoteRow("Whole concerts, recorded and shared with the artists' permission.")
+                } header: {
+                    SectionTitle("Live concerts to download")
+                }
+            }
+            if isSearching {
                 Section {
                     ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
                         CatalogSongRow(song: song)
@@ -202,42 +233,48 @@ private struct OnlineMusicList: View {
                     SectionTitle("Well-known songs")
                 }
             }
-            if !isSearching {
-                ChoiceBar(
-                    everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
-                )
-            }
-            Section {
-                Toggle("Only songs I can save", isOn: $onlySavable)
-                    .listRowBackground(Color.clear)
-                ContentRows(content: otherSongs, onRetry: onRetry) { song, songs in
-                    OnlineTrackRow(track: song, queue: songs)
-                }
-            } header: {
-                SectionTitle(isSearching ? "More free songs" : "Popular and free")
-            }
-            Section {
-                ContentRows(content: browser.albums, onRetry: onRetry) { album, _ in
-                    NavigationLink(value: album) { OnlineAlbumRow(album: album) }
-                }
-                NoteRow("The arrow saves a song to your library. It is shown when the author allows it.")
-            } header: {
-                SectionTitle("Albums to keep")
-            }
-            if genre == nil || isSearching {
+            if browser.listening != .loaded([]) {
                 Section {
-                    ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
-                        NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
+                    ContentRows(content: browser.listening, onRetry: onRetry) { song, songs in
+                        OnlineTrackRow(track: song, queue: songs)
                     }
-                    NoteRow("Whole concerts, recorded and shared with the artists' permission.")
                 } header: {
-                    SectionTitle("Live concerts")
+                    SectionTitle("Only for listening")
                 }
             }
         }
+        .onChange(of: searchText) { showsAllSongs = false }
+        .onChange(of: genre) { showsAllSongs = false }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    private var downloadableSongs: some View {
+        let all = songs.items
+        return Section {
+            if !isSearching && all.count > 1 {
+                DownloadBar(tracks: all).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            ContentRows(content: showsAllSongs ? songs : songs.first(Self.shortList), onRetry: onRetry) { song, _ in
+                OnlineTrackRow(track: song, queue: all)
+            }
+            if !showsAllSongs && all.count > Self.shortList {
+                Button("Show all songs: \(all.count)") { showsAllSongs = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.violet)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .listRowBackground(Color.clear)
+            }
+        } header: {
+            SectionTitle("Download for free")
+        }
+    }
+}
+
+private extension OnlineBrowser.Content {
+    func first(_ count: Int) -> Self {
+        if case let .loaded(items) = self { .loaded(Array(items.prefix(count))) } else { self }
     }
 }
 
@@ -284,38 +321,6 @@ private struct RadioList: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
-    }
-}
-
-/// A row of buttons of which one is chosen.
-private struct ChoiceBar<Value: Hashable>: View {
-    /// The first button, which removes the choice.
-    let everything: LocalizedStringKey
-    let values: [Value]
-    let name: (Value) -> String
-    @Binding var selection: Value?
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                button(Text(everything), value: nil)
-                ForEach(values, id: \.self) { button(Text(verbatim: name($0)), value: $0) }
-            }
-        }
-        .scrollClipDisabled()
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-    }
-
-    private func button(_ title: Text, value: Value?) -> some View {
-        Button { selection = value } label: { title }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 36)
-            .background(selection == value ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selection == value ? .isSelected : [])
     }
 }
 

@@ -337,12 +337,12 @@
         }
       }
     },
-    "Albums to keep": {
+    "Albums to download": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Альбомы, которые можно сохранить"
+            "value": "Альбомы, которые можно скачать"
           }
         }
       }
@@ -383,6 +383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эмбиент"
+          }
+        }
+      }
+    },
+    "An excerpt. The whole song is in Apple Music.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отрывок. Вся песня есть в Apple Music."
           }
         }
       }
@@ -463,6 +473,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "По звуку"
+          }
+        }
+      }
+    },
+    "Can be downloaded": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно скачать"
           }
         }
       }
@@ -677,6 +697,106 @@
         }
       }
     },
+    "Download": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать"
+          }
+        }
+      }
+    },
+    "Download %lld songs?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать песни (%lld)?"
+          }
+        }
+      }
+    },
+    "Download again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать ещё раз"
+          }
+        }
+      }
+    },
+    "Download all songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать все песни"
+          }
+        }
+      }
+    },
+    "Download for free": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать бесплатно"
+          }
+        }
+      }
+    },
+    "Download to iPhone": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать на iPhone"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачанное"
+          }
+        }
+      }
+    },
+    "Downloaded, plays without internet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачано, играет без интернета"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачивается"
+          }
+        }
+      }
+    },
+    "Downloading %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачивается %@"
+          }
+        }
+      }
+    },
     "Electronic": {
       "localizations": {
         "ru": {
@@ -833,16 +953,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Найдено раньше"
-          }
-        }
-      }
-    },
-    "Free to listen and save": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Можно слушать и скачать"
           }
         }
       }
@@ -1057,12 +1167,12 @@
         }
       }
     },
-    "Live concerts": {
+    "Live concerts to download": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Живые концерты"
+            "value": "Живые концерты, которые можно скачать"
           }
         }
       }
@@ -1103,16 +1213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Больше баса"
-          }
-        }
-      }
-    },
-    "More free songs": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ещё бесплатные песни"
           }
         }
       }
@@ -1217,6 +1317,16 @@
         }
       }
     },
+    "Nothing downloaded yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не скачано"
+          }
+        }
+      }
+    },
     "Nothing found": {
       "localizations": {
         "ru": {
@@ -1317,12 +1427,12 @@
         }
       }
     },
-    "Only songs I can save": {
+    "Only for listening": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Только те, что можно скачать"
+            "value": "Только слушать"
           }
         }
       }
@@ -1413,16 +1523,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Играть следующей"
-          }
-        }
-      }
-    },
-    "Play here for free": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Послушать здесь бесплатно"
           }
         }
       }
@@ -1533,16 +1633,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поп"
-          }
-        }
-      }
-    },
-    "Popular and free": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Популярное и бесплатное"
           }
         }
       }
@@ -1757,32 +1847,12 @@
         }
       }
     },
-    "Save to the library": {
+    "Saved, play without internet": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохранить в медиатеку"
-          }
-        }
-      }
-    },
-    "Saved to the library": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохранено в медиатеку"
-          }
-        }
-      }
-    },
-    "Saving": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сохраняется"
+            "value": "Скачано, играет без интернета"
           }
         }
       }
@@ -1823,6 +1893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать"
+          }
+        }
+      }
+    },
+    "Show all songs: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать все песни: %lld"
           }
         }
       }
@@ -1977,6 +2057,16 @@
         }
       }
     },
+    "Stop downloading": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить скачивание"
+          }
+        }
+      }
+    },
     "Stop listening": {
       "localizations": {
         "ru": {
@@ -2027,6 +2117,16 @@
         }
       }
     },
+    "Tap the arrow next to a song in the Online tab. It will play here without internet.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите стрелку рядом с песней на вкладке «Онлайн». Она будет играть здесь без интернета."
+          }
+        }
+      }
+    },
     "Tap the heart in the player to keep a song here.": {
       "localizations": {
         "ru": {
@@ -2047,16 +2147,6 @@
         }
       }
     },
-    "The arrow saves a song to your library. It is shown when the author allows it.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Стрелка сохраняет песню в медиатеку. Она видна, если автор это разрешил."
-          }
-        }
-      }
-    },
     "The audio file for this track could not be found in your library.": {
       "localizations": {
         "ru": {
@@ -2073,6 +2163,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Устройство вывода звука сменилось, и воспроизведение прервалось."
+          }
+        }
+      }
+    },
+    "The author allows only listening": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автор разрешил только слушать"
+          }
+        }
+      }
+    },
+    "The author allows this song to be played here but not downloaded. Songs with an arrow can be downloaded.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автор разрешил слушать эту песню здесь, но не скачивать. Песни со стрелкой можно скачать."
           }
         }
       }
@@ -2117,22 +2227,22 @@
         }
       }
     },
+    "The song was not downloaded": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песня не скачалась"
+          }
+        }
+      }
+    },
     "The song was not recognized. Hold the iPhone closer to the sound and try again.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Песню не удалось узнать. Поднесите iPhone ближе к звуку и попробуйте ещё раз."
-          }
-        }
-      }
-    },
-    "The song was not saved": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песня не сохранена"
           }
         }
       }
@@ -2273,6 +2383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестный исполнитель"
+          }
+        }
+      }
+    },
+    "Up to %@. Keep AURORA open until everything is downloaded.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До %@. Не закрывайте AURORA, пока всё не скачается."
           }
         }
       }

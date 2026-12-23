@@ -17,13 +17,17 @@ struct OnlineAlbumView: View {
                 Text(album.title).font(.title2.bold()).multilineTextAlignment(.center)
                 Text(album.displayArtist).foregroundStyle(AuroraTheme.secondaryText)
                 if !tracks.isEmpty {
-                    HStack(spacing: 20) {
-                        Button("Play", systemImage: "play.fill") { player.play(tracks) }
-                            .buttonStyle(.borderedProminent)
-                        DownloadButton(tracks: tracks)
+                    Button { player.play(tracks) } label: {
+                        Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 32)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(.white)
+                    .foregroundStyle(.black)
+                    DownloadBar(tracks: tracks)
                 }
             }
+            .frame(maxWidth: 420)
             .frame(maxWidth: .infinity)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

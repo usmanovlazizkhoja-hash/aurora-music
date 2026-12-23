@@ -16,7 +16,10 @@ final class OnlineBrowser {
         }
     }
 
+    /// Songs that can be downloaded.
     private(set) var songs: Content<OnlineTrack> = .loading
+    /// Songs whose authors allow only listening.
+    private(set) var listening: Content<OnlineTrack> = .loading
     private(set) var albums: Content<OnlineAlbum> = .loading
     private(set) var concerts: Content<OnlineAlbum> = .loading
     private(set) var famousSongs: Content<CatalogSong> = .loaded([])
@@ -33,7 +36,6 @@ final class OnlineBrowser {
     private struct MusicRequest: Equatable {
         let text: String
         let genre: MusicGenre?
-        let savable: Bool
     }
 
     init(client: any HTTPClient) {
@@ -43,22 +45,27 @@ final class OnlineBrowser {
         apple = AppleCatalog(client: client)
     }
 
-    /// Searches for `text`, or loads suggestions of `genre` when it is empty. Repeating a request that
+    /// Searches for `text`, or loads suggestions when it is empty. `genre` narrows
+    /// the suggestions only. Repeating a request that
     /// has succeeded does nothing unless `force` is set.
-    func loadMusic(matching text: String, genre: MusicGenre? = nil, savable: Bool = false, force: Bool = false) async {
+    func loadMusic(matching text: String, genre: MusicGenre? = nil, force: Bool = false) async {
         let text = Self.query(text)
         let genre = text.isEmpty ? genre : nil
-        let request = MusicRequest(text: text, genre: genre, savable: savable)
+        let request = MusicRequest(text: text, genre: genre)
         if !force && musicRequest == request { return }
         musicRequest = request
         songs = .loading
+        listening = .loading
         albums = .loading
         // Concerts are not sorted by genre.
         concerts = genre == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         async let songs = Self.content { [audius] in
-            try await text.isEmpty ? audius.trending(genre: genre, savable: savable) : audius.search(text, savable: savable)
+            try await text.isEmpty ? audius.popularSavable(genre: genre) : audius.search(text, savable: true)
+        }
+        async let listening = Self.content { [audius] in
+            try await (text.isEmpty ? audius.trending(genre: genre) : audius.search(text)).filter { $0.downloadURL == nil }
         }
         async let albums = Self.content { [archive] in try await archive.albums(matching: text, genre: genre) }
         async let concerts = Self.content { [archive] in
@@ -68,6 +75,7 @@ final class OnlineBrowser {
             text.isEmpty ? [] : try await apple.songs(matching: text)
         }
         show(await songs, in: \.songs, for: request)
+        show(await listening, in: \.listening, for: request)
         show(await albums, in: \.albums, for: request)
         show(await concerts, in: \.concerts, for: request)
         show(await famous, in: \.famousSongs, for: request)
@@ -100,11 +108,10 @@ final class OnlineBrowser {
         self[keyPath: target] = content
     }
 
-    /// Songs whose name or artist contains every word of the search, at most five, and those that
-    /// can be saved first.
-    static func matches(for text: String, in songs: [OnlineTrack]) -> [OnlineTrack] {
-        let found = songs.filter { contains(query: text, in: "\($0.artist) \($0.title)") }
-        return Array((found.filter { $0.downloadURL != nil } + found.filter { $0.downloadURL == nil }).prefix(5))
+    /// Songs whose name or artist contains every word of the search come first.
+    static func matchesFirst(for text: String, in songs: [OnlineTrack]) -> [OnlineTrack] {
+        let fits = songs.map { contains(query: text, in: "\($0.artist) \($0.title)") }
+        return zip(songs, fits).filter(\.1).map(\.0) + zip(songs, fits).filter { !$0.1 }.map(\.0)
     }
 
     static func contains(query text: String, in name: String) -> Bool {

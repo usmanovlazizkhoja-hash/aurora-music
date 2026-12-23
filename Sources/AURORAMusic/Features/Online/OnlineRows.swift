@@ -28,14 +28,6 @@ struct OnlineTrackRow: View {
                         Text(track.artist)
                             .font(.subheadline)
                             .foregroundStyle(AuroraTheme.secondaryText)
-                        if track.downloadURL != nil {
-                            HStack(spacing: 4) {
-                                Image(systemName: "checkmark.seal.fill")
-                                Text("Free to listen and save").minimumScaleFactor(0.8)
-                            }
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.green)
-                        }
                     }
                     .lineLimit(1)
                     Spacer(minLength: 0)
@@ -50,8 +42,8 @@ struct OnlineTrackRow: View {
             .buttonStyle(.plain)
             if track.isLive {
                 StationFavoriteButton(station: track)
-            } else if track.downloadURL != nil {
-                DownloadButton(tracks: [track])
+            } else {
+                DownloadButton(track: track)
             }
         }
     }
@@ -96,45 +88,196 @@ struct StationFavoriteButton: View {
     }
 }
 
-/// Saves songs to the library and shows how far that is.
+/// Downloads a song to the library and shows how far that is, or says why it cannot be downloaded.
 struct DownloadButton: View {
     @Environment(DownloadManager.self) private var downloads
+    let track: OnlineTrack
+    @State private var notice: String?
+
+    private var state: DownloadManager.State? { downloads.states[track.id] }
+
+    var body: some View {
+        Button(action: act) {
+            icon
+                .font(.title2)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onChange(of: state) { _, new in
+            if case let .failed(reason)? = new { notice = reason }
+        }
+        .alert(
+            track.downloadURL == nil ? "Only for listening" : "The song was not downloaded",
+            isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })
+        ) {
+            Button("OK", role: .cancel) { notice = nil }
+        } message: {
+            Text(notice ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if track.downloadURL == nil {
+            Image(systemName: "lock")
+                .font(.callout)
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .accessibilityLabel("Only for listening")
+        } else {
+            switch state {
+            case .waiting, .downloading:
+                DownloadRing(share: state?.share ?? 0)
+                    .frame(width: 24, height: 24)
+                    .accessibilityLabel("Downloading")
+                    .accessibilityValue(Text(state?.share ?? 0, format: .percent.precision(.fractionLength(0))))
+            case .finished:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .accessibilityLabel("Downloaded")
+            case .failed:
+                Image(systemName: "exclamationmark.arrow.circlepath")
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel("Download again")
+            case nil:
+                Image(systemName: "arrow.down.circle.fill")
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, AuroraTheme.violet)
+                    .accessibilityLabel("Download")
+            }
+        }
+    }
+
+    private func act() {
+        guard track.downloadURL != nil else {
+            notice = String(localized: "The author allows this song to be played here but not downloaded. Songs with an arrow can be downloaded.")
+            return
+        }
+        // Tapping a downloaded song again does nothing, unless it was deleted meanwhile.
+        downloads.save([track])
+    }
+}
+
+private struct DownloadRing: View {
+    let share: Double
+
+    var body: some View {
+        Circle()
+            .stroke(AuroraTheme.violet.opacity(0.3), lineWidth: 3)
+            .overlay {
+                Circle()
+                    // A small piece from the start shows that something is happening.
+                    .trim(from: 0, to: max(share, 0.04))
+                    .stroke(AuroraTheme.violet, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.2), value: share)
+            }
+    }
+}
+
+extension DownloadManager.State {
+    /// The loaded share of a song that is on its way.
+    var share: Double {
+        switch self {
+        case let .downloading(share): share
+        case .finished: 1
+        case .waiting, .failed: 0
+        }
+    }
+}
+
+/// The wide download button of the player and of an album: it says in words what happens.
+struct DownloadBar: View {
+    @Environment(DownloadManager.self) private var downloads
     let tracks: [OnlineTrack]
-    @State private var message: String?
+    @State private var isConfirming = false
 
-    private var states: [DownloadManager.State?] { tracks.map { downloads.states[$0.id] } }
-
+    private var savable: [OnlineTrack] { tracks.filter { $0.downloadURL != nil } }
+    private var states: [DownloadManager.State?] { savable.map { downloads.states[$0.id] } }
+    private var isRunning: Bool {
+        states.contains { state in
+            switch state {
+            case .waiting, .downloading: true
+            case .finished, .failed, nil: false
+            }
+        }
+    }
     private var failure: String? {
-        for case let .failed(message)? in states { return message }
+        for case let .failed(reason)? in states { return reason }
         return nil
     }
 
+    /// Not yet downloaded songs.
+    private var missing: [OnlineTrack] { savable.filter { downloads.states[$0.id] != .finished } }
+    /// At 320 kbit/s, the most these services send as MP3.
+    private var size: String {
+        Int64(missing.reduce(0) { $0 + $1.duration } * 40_000).formatted(.byteCount(style: .file))
+    }
+
     var body: some View {
-        Group {
-            if states.contains(.downloading) || states.contains(.waiting) {
-                ProgressView().accessibilityLabel("Saving")
-            } else if !tracks.isEmpty && states.allSatisfy({ $0 == .finished }) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(AuroraTheme.violet)
-                    .accessibilityLabel("Saved to the library")
-            } else {
-                Button { downloads.save(tracks) } label: {
-                    Image(systemName: failure == nil ? "arrow.down.circle" : "exclamationmark.arrow.circlepath")
-                        .contentShape(Rectangle())
+        if savable.isEmpty {
+            Label(
+                tracks.first?.isExcerpt == true
+                    ? "An excerpt. The whole song is in Apple Music."
+                    : "The author allows only listening",
+                systemImage: "lock"
+            )
+            .font(.subheadline)
+            .foregroundStyle(.white.opacity(0.7))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if isRunning {
+            let share = states.reduce(0) { $0 + ($1?.share ?? 0) } / Double(states.count)
+            bar(Text("Downloading \(Text(share, format: .percent.precision(.fractionLength(0))))"), symbol: "arrow.down")
+                .overlay(alignment: .trailing) {
+                    if states.contains(.waiting) {
+                        Button { downloads.cancelWaiting(savable) } label: {
+                            Image(systemName: "xmark").frame(width: 48, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Stop downloading")
+                    }
+                }
+                .background(alignment: .leading) {
+                    GeometryReader { space in
+                        AuroraTheme.violet.opacity(0.7).frame(width: space.size.width * share)
+                    }
+                }
+                .background(.white.opacity(0.15))
+                .clipShape(Capsule())
+        } else if states.allSatisfy({ $0 == .finished }) {
+            bar(Text("Downloaded, plays without internet"), symbol: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .background(.green.opacity(0.15), in: Capsule())
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Button { if missing.count > 5 { isConfirming = true } else { downloads.save(savable) } } label: {
+                    bar(
+                        failure != nil ? Text("Download again")
+                            : tracks.count > 1 ? Text("Download all songs") : Text("Download to iPhone"),
+                        symbol: "arrow.down.circle.fill"
+                    )
+                    .background(AuroraTheme.violet, in: Capsule())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(failure == nil ? AuroraTheme.secondaryText : .orange)
-                .accessibilityLabel("Save to the library")
+                .confirmationDialog("Download \(missing.count) songs?", isPresented: $isConfirming, titleVisibility: .visible) {
+                    Button("Download") { downloads.save(savable) }
+                } message: {
+                    Text("Up to \(size). Keep AURORA open until everything is downloaded.")
+                }
+                if let failure { Text(failure).font(.footnote).foregroundStyle(.orange) }
             }
         }
-        .font(.title3)
-        .frame(width: 40, height: 44)
-        .onChange(of: failure) { _, new in message = new }
-        .alert("The song was not saved", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK", role: .cancel) { message = nil }
-        } message: {
-            Text(message ?? "")
-        }
+    }
+
+    private func bar(_ title: Text, symbol: String) -> some View {
+        Label { title } icon: { Image(systemName: symbol) }
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
 
@@ -150,6 +293,10 @@ struct OnlineAlbumRow: View {
                 Text(album.displayArtist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
             }
             .lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: album.allowsSaving ? "arrow.down.circle" : "lock")
+                .foregroundStyle(album.allowsSaving ? AuroraTheme.violet : AuroraTheme.secondaryText)
+                .accessibilityLabel(album.allowsSaving ? "Can be downloaded" : "Only for listening")
         }
     }
 }
