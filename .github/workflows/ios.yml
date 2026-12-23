@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-test:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -25,3 +25,26 @@ jobs:
             | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           xcodebuild -project AURORAMusic.xcodeproj -scheme AURORAMusic \
             -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO build test
+      # From here on: an unsigned app for a real iPhone, attached to the "iphone-build" release.
+      # In the same job as the tests, so that it needs one Mac and is only published once they passed.
+      # It must be signed with an Apple ID while installing, for example with Sideloadly.
+      - name: Build for iPhone
+        if: github.ref_name == 'main' || github.ref_name == 'online'
+        run: |
+          xcodebuild -project AURORAMusic.xcodeproj -scheme AURORAMusic \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package
+        if: github.ref_name == 'main' || github.ref_name == 'online'
+        run: |
+          mkdir Payload
+          cp -R "build/Build/Products/Release-iphoneos/AURORA Music.app" Payload/
+          zip -qry AURORA-Music.ipa Payload
+      - name: Publish
+        if: github.ref_name == 'main' || github.ref_name == 'online'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete iphone-build --yes --cleanup-tag || true
+          gh release create iphone-build AURORA-Music.ipa --target "$GITHUB_SHA" --prerelease \
+            --title "AURORA Music for iPhone" --notes "Unsigned build of ${GITHUB_SHA::7}."
