@@ -41,7 +41,8 @@ The Online tab needs the internet; everything else works without it. There is no
 | Source | Used for | Saving to the library |
 |---|---|---|
 | [Audius](https://audius.co) | Songs musicians publish themselves | Only songs whose author allows downloads |
-| [Internet Archive, netlabels](https://archive.org/details/netlabels) | Albums that name a Creative Commons licence | Yes |
+| [Internet Archive, open albums](https://archive.org/details/audio): net labels, Jamendo albums, Free Music Archive, Musopen | Albums that name a Creative Commons licence | Yes |
+| [Live Music Archive](https://archive.org/details/etree) | Concerts shared with the artists' permission for non-commercial use | Yes, unless the artist permits listening only |
 | [Radio Browser](https://www.radio-browser.info) | Radio stations | No |
 | Apple's search | Well-known songs: an excerpt of half a minute with Apple's badge, and links to Apple Music, YouTube and Spotify | No |
 

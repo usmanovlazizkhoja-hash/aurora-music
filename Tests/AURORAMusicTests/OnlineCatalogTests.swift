@@ -53,8 +53,56 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(albums.map(\.artist), ["One, Two", Track.unknownArtist])
         let query = URLComponents(url: try XCTUnwrap(client.requests.first), resolvingAgainstBaseURL: false)?
             .queryItems?.first { $0.name == "q" }?.value
-        XCTAssertEqual(query?.contains("title:(ambient night)"), true, query ?? "")
+        XCTAssertEqual(query?.contains("(title:(ambient) OR creator:(ambient) OR subject:(ambient)) AND (title:(night)"), true, query ?? "")
         XCTAssertEqual(query?.contains("creativecommons"), true)
+    }
+
+    func testConcertsOfArtistsWhoPermitOnlyListeningCannotBeSaved() async throws {
+        client.answer("advancedsearch", """
+        {"response":{"docs":[
+          {"identifier":"c1","title":"Band Live at Hall on 2008-06-14","creator":"Band","collection":["Band","etree"]},
+          {"identifier":"c2","title":"Dead Live at Hall","creator":"Dead","collection":["Dead","etree","stream_only"]}
+        ]}}
+        """)
+        client.answer("metadata", #"{"files":[{"name":"1.mp3","title":"One"}]}"#)
+        let catalog = ArchiveCatalog(client: client)
+        let concerts = try await catalog.concerts(matching: "")
+
+        XCTAssertEqual(concerts.map(\.title), ["Live at Hall on 2008-06-14", "Live at Hall"])
+        XCTAssertEqual(concerts.map(\.allowsSaving), [true, false])
+        XCTAssertEqual(concerts[0].license, ArchiveCatalog.concertTerms)
+        XCTAssertNil(LicenseLabel.address(ArchiveCatalog.concertTerms))
+        let free = try await catalog.tracks(of: concerts[0])
+        let listenOnly = try await catalog.tracks(of: concerts[1])
+        XCTAssertNotNil(free.first?.downloadURL)
+        XCTAssertNil(listenOnly.first?.downloadURL)
+        XCTAssertNotNil(listenOnly.first?.streamURL)
+    }
+
+    func testTheArtistIsNotRepeatedInTheTitle() {
+        XCTAssertEqual(ArchiveCatalog.title("Anna - Rain", without: "Anna"), "Rain")
+        XCTAssertEqual(ArchiveCatalog.title("Anna - ", without: "Anna"), "Anna - ")
+        XCTAssertEqual(ArchiveCatalog.title("Rain - Anna", without: "Anna"), "Rain - Anna")
+        XCTAssertEqual(ArchiveCatalog.title("Rain", without: nil), "Rain")
+    }
+
+    @MainActor
+    func testAGenreNarrowsTheSuggestionsButNotASearch() async {
+        client.answer("api.audius.co", #"{"data":[]}"#)
+        client.answer("advancedsearch", #"{"response":{"docs":[]}}"#)
+        client.answer("itunes.apple.com", #"{"results":[]}"#)
+        let browser = OnlineBrowser(client: client)
+        await browser.loadMusic(matching: "", genre: .hipHop)
+        let addresses = client.requests.map(\.absoluteString)
+        XCTAssertTrue(addresses.contains { $0.contains("genre=Hip-Hop/Rap") }, "\(addresses)")
+        XCTAssertTrue(addresses.contains { $0.contains("hiphop") })
+        XCTAssertFalse(addresses.contains { $0.contains("etree") })
+        XCTAssertEqual(browser.concerts, .loaded([]))
+
+        await browser.loadMusic(matching: "rain", genre: .hipHop)
+        let later = client.requests.dropFirst(addresses.count).map(\.absoluteString)
+        XCTAssertFalse(later.contains { $0.contains("genre=") || $0.contains("hiphop") })
+        XCTAssertTrue(later.contains { $0.contains("etree") })
     }
 
     func testArchiveKeepsTheBestMP3OfEachSongInOrder() async throws {

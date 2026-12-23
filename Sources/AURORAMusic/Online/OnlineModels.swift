@@ -39,13 +39,59 @@ struct OnlineTrack: Identifiable, Equatable, Codable, Sendable {
     var isExcerpt: Bool { source == .excerpt }
 }
 
-/// An album of the Internet Archive. Its songs are requested when it is opened.
+/// An album or a concert of the Internet Archive. Its songs are requested when it is opened.
 struct OnlineAlbum: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
     let artist: String
     let artworkURL: URL?
     let license: String?
+    /// `false` when the artist permits only listening.
+    var allowsSaving = true
+}
+
+/// Narrows the suggestions of all sources to one kind of music.
+enum MusicGenre: String, CaseIterable, Identifiable, Sendable {
+    case pop, rock, hipHop, electronic, jazz, classical, folk, metal, ambient
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .pop: String(localized: "Pop")
+        case .rock: String(localized: "Rock")
+        case .hipHop: String(localized: "Hip-hop")
+        case .electronic: String(localized: "Electronic")
+        case .jazz: String(localized: "Jazz")
+        case .classical: String(localized: "Classical")
+        case .folk: String(localized: "Folk")
+        case .metal: String(localized: "Metal")
+        case .ambient: String(localized: "Ambient")
+        }
+    }
+
+    /// The name Audius uses.
+    var audiusName: String {
+        switch self {
+        case .pop: "Pop"
+        case .rock: "Rock"
+        case .hipHop: "Hip-Hop/Rap"
+        case .electronic: "Electronic"
+        case .jazz: "Jazz"
+        case .classical: "Classical"
+        case .folk: "Folk"
+        case .metal: "Metal"
+        case .ambient: "Ambient"
+        }
+    }
+
+    /// The subjects the Internet Archive files it under.
+    var archiveSubjects: String {
+        switch self {
+        case .hipHop: #"("hip hop" OR hiphop OR "hip-hop" OR rap)"#
+        default: rawValue
+        }
+    }
 }
 
 /// A song of a commercial catalogue. AURORA plays Apple's excerpt of it and links to services

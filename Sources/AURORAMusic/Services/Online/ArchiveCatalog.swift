@@ -1,15 +1,47 @@
 import Foundation
 
-/// Net labels at the Internet Archive: albums that labels and musicians published there under
-/// open licences. Only albums that name such a licence are shown.
+/// The Internet Archive. Two parts of it are used:
+/// - albums that musicians and labels released under open licences, from the archive's net labels,
+///   its copies of Jamendo and the Free Music Archive, and Musopen's classical recordings. Only
+///   albums that name such a licence are shown;
+/// - the Live Music Archive: concerts recorded and shared with the artists' permission for
+///   non-commercial use. Some artists permit listening only.
+///
+/// The archive's open uploads are left out: anybody can put any licence on them.
 struct ArchiveCatalog: Sendable {
+    /// Shown as the licence of concerts, which have no licence text of their own.
+    static let concertTerms = "Live Music Archive, non-commercial use only"
+    private static let openAlbums = "mediatype:audio AND licenseurl:*creativecommons*"
+        + " AND collection:(netlabels OR jamendo-albums OR freemusicarchive OR musopen)"
+    private static let concerts = "mediatype:etree AND collection:etree"
+
     let client: any HTTPClient
 
-    func albums(matching text: String) async throws -> [OnlineAlbum] {
-        let words = Self.searchable(text)
-        var query = "mediatype:audio AND collection:netlabels AND licenseurl:*creativecommons*"
-        if !words.isEmpty { query += " AND (title:(\(words)) OR creator:(\(words)) OR subject:(\(words)))" }
-        let fields = ["identifier", "title", "creator", "licenseurl"]
+    func albums(matching text: String, genre: MusicGenre? = nil) async throws -> [OnlineAlbum] {
+        var query = Self.openAlbums + Self.condition(for: text)
+        if let genre { query += " AND subject:\(genre.archiveSubjects)" }
+        return try await items(query)
+    }
+
+    func concerts(matching text: String) async throws -> [OnlineAlbum] {
+        try await items(Self.concerts + Self.condition(for: text)).map {
+            OnlineAlbum(
+                id: $0.id, title: $0.title, artist: $0.artist, artworkURL: $0.artworkURL,
+                license: $0.license ?? Self.concertTerms, allowsSaving: $0.allowsSaving
+            )
+        }
+    }
+
+    /// Every word must occur, but each may be in another field: artist and title are often
+    /// typed together.
+    private static func condition(for text: String) -> String {
+        searchable(text).split(separator: " ").map {
+            " AND (title:(\($0)) OR creator:(\($0)) OR subject:(\($0)))"
+        }.joined()
+    }
+
+    private func items(_ query: String) async throws -> [OnlineAlbum] {
+        let fields = ["identifier", "title", "creator", "licenseurl", "collection"]
         guard let url = URL(string: "https://archive.org/advancedsearch.php")?.appending(queryItems:
             [URLQueryItem(name: "q", value: query)]
                 + fields.map { URLQueryItem(name: "fl[]", value: $0) }
@@ -21,15 +53,28 @@ struct ArchiveCatalog: Sendable {
                 ]
         ) else { return [] }
         let answer = try await client.json(SearchAnswer.self, from: url)
-        return answer.response.docs.elements.map {
-            OnlineAlbum(
-                id: $0.identifier,
-                title: $0.title?.text ?? $0.identifier,
-                artist: $0.creator?.text ?? Track.unknownArtist,
-                artworkURL: URL(string: "https://archive.org/services/img")?.appending(path: $0.identifier),
-                license: $0.licenseurl?.text
+        return answer.response.docs.elements.map { item in
+            let artist = item.creator?.text
+            let title = item.title?.text ?? item.identifier
+            return OnlineAlbum(
+                id: item.identifier,
+                title: Self.title(title, without: artist),
+                artist: artist ?? Track.unknownArtist,
+                artworkURL: URL(string: "https://archive.org/services/img")?.appending(path: item.identifier),
+                license: item.licenseurl?.text,
+                allowsSaving: item.collection?.text.contains("stream_only") != true
             )
         }
+    }
+
+    /// "Artist - Album" and "Artist Live at …" repeat the artist, who is shown separately.
+    static func title(_ title: String, without artist: String?) -> String {
+        guard let artist, !artist.isEmpty else { return title }
+        for prefix in ["\(artist) - ", "\(artist) Live "] where title.hasPrefix(prefix) {
+            let rest = title.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+            if !rest.isEmpty { return prefix.hasSuffix("Live ") ? "Live \(rest)" : rest }
+        }
+        return title
     }
 
     func tracks(of album: OnlineAlbum) async throws -> [OnlineTrack] {
@@ -59,7 +104,7 @@ struct ArchiveCatalog: Sendable {
                 trackNumber: file.track.flatMap { LibraryStore.parseTrackNumber($0.text) },
                 artworkURL: album.artworkURL,
                 streamURL: address,
-                downloadURL: address,
+                downloadURL: album.allowsSaving ? address : nil,
                 pageURL: page,
                 license: album.license
             )
@@ -92,6 +137,7 @@ struct ArchiveCatalog: Sendable {
             let title: FlexibleText?
             let creator: FlexibleText?
             let licenseurl: FlexibleText?
+            let collection: FlexibleText?
         }
         let response: Response
     }

@@ -18,9 +18,10 @@ struct AudiusCatalog: Sendable {
         return savable ? found.filter { $0.downloadURL != nil } : found
     }
 
-    func trending(savable: Bool = false) async throws -> [OnlineTrack] {
+    func trending(genre: MusicGenre? = nil, savable: Bool = false) async throws -> [OnlineTrack] {
         // About one popular song in ten can be saved, and "allTime" has the most of them.
-        let query = savable ? ["time": "allTime", "limit": "100"] : ["time": "week", "limit": "30"]
+        var query = savable ? ["time": "allTime", "limit": "100"] : ["time": genre == nil ? "week" : "month", "limit": "30"]
+        if let genre { query["genre"] = genre.audiusName }
         let found = try await tracks("trending", query.map { URLQueryItem(name: $0.key, value: $0.value) })
         return savable ? found.filter { $0.downloadURL != nil } : found
     }
