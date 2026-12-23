@@ -13,6 +13,7 @@ struct OnlineView: View {
     @State private var section = Section.music
     @State private var searchText = ""
     @State private var country: String?
+    @State private var genre: MusicGenre?
     @State private var isSoundSearchPresented = false
     @State private var isSearchFieldActive = false
     @AppStorage("aurora.online.only-savable") private var onlySavable = false
@@ -22,6 +23,7 @@ struct OnlineView: View {
         let section: Section
         let text: String
         let country: String?
+        let genre: MusicGenre?
         let onlySavable: Bool
         let retry: Int
     }
@@ -30,7 +32,7 @@ struct OnlineView: View {
     @State private var handledRetry = 0
 
     private var request: Request {
-        Request(section: section, text: searchText, country: country, onlySavable: onlySavable, retry: retry)
+        Request(section: section, text: searchText, country: country, genre: genre, onlySavable: onlySavable, retry: retry)
     }
 
     var body: some View {
@@ -48,7 +50,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(searchText: searchText, onlySavable: $onlySavable) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, genre: $genre, onlySavable: $onlySavable) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -99,7 +101,7 @@ struct OnlineView: View {
             guard !Task.isCancelled else { return }
         }
         switch section {
-        case .music: await browser.loadMusic(matching: searchText, savable: onlySavable, force: force)
+        case .music: await browser.loadMusic(matching: searchText, genre: genre, savable: onlySavable, force: force)
         case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
         }
     }
@@ -146,6 +148,7 @@ private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
+    @Binding var genre: MusicGenre?
     @Binding var onlySavable: Bool
     let onRetry: () -> Void
 
@@ -200,6 +203,11 @@ private struct OnlineMusicList: View {
                     Text("AURORA plays half a minute of these songs. Their owners allow the whole song only in paid services.")
                 }
             }
+            if !isSearching {
+                ChoiceBar(
+                    everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
+                )
+            }
             Section {
                 Toggle("Only songs I can save", isOn: $onlySavable)
                     .listRowBackground(Color.clear)
@@ -217,6 +225,17 @@ private struct OnlineMusicList: View {
                 SectionTitle("Albums to keep")
             } footer: {
                 Text("The arrow saves a song to your library. It is shown when the author allows it.")
+            }
+            if genre == nil || isSearching {
+                Section {
+                    ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
+                        NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
+                    }
+                } header: {
+                    SectionTitle("Live concerts")
+                } footer: {
+                    Text("Whole concerts, recorded and shared with the artists' permission.")
+                }
             }
         }
         .listStyle(.plain)
@@ -252,17 +271,12 @@ private struct RadioList: View {
                 }
             }
             Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        countryButton(String(localized: "Whole world"), code: nil)
-                        ForEach(countries, id: \.self) { code in
-                            countryButton(Locale.current.localizedString(forRegionCode: code) ?? code, code: code)
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                ChoiceBar(
+                    everything: "Whole world",
+                    values: countries,
+                    name: { Locale.current.localizedString(forRegionCode: $0) ?? $0 },
+                    selection: $country
+                )
                 ContentRows(content: browser.stations, onRetry: onRetry) { station, stations in
                     OnlineTrackRow(track: station, queue: stations)
                 }
@@ -274,16 +288,37 @@ private struct RadioList: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
     }
+}
 
-    private func countryButton(_ name: String, code: String?) -> some View {
-        Button(name) { country = code }
+/// A row of buttons of which one is chosen.
+private struct ChoiceBar<Value: Hashable>: View {
+    /// The first button, which removes the choice.
+    let everything: LocalizedStringKey
+    let values: [Value]
+    let name: (Value) -> String
+    @Binding var selection: Value?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                button(Text(everything), value: nil)
+                ForEach(values, id: \.self) { button(Text(verbatim: name($0)), value: $0) }
+            }
+        }
+        .scrollClipDisabled()
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private func button(_ title: Text, value: Value?) -> some View {
+        Button { selection = value } label: { title }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(country == code ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
+            .background(selection == value ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
             .buttonStyle(.plain)
-            .accessibilityAddTraits(country == code ? .isSelected : [])
+            .accessibilityAddTraits(selection == value ? .isSelected : [])
     }
 }
 

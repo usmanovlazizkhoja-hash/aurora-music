@@ -18,6 +18,7 @@ final class OnlineBrowser {
 
     private(set) var songs: Content<OnlineTrack> = .loading
     private(set) var albums: Content<OnlineAlbum> = .loading
+    private(set) var concerts: Content<OnlineAlbum> = .loading
     private(set) var famousSongs: Content<CatalogSong> = .loaded([])
     private(set) var stations: Content<OnlineTrack> = .loading
 
@@ -31,6 +32,7 @@ final class OnlineBrowser {
 
     private struct MusicRequest: Equatable {
         let text: String
+        let genre: MusicGenre?
         let savable: Bool
     }
 
@@ -41,26 +43,33 @@ final class OnlineBrowser {
         apple = AppleCatalog(client: client)
     }
 
-    /// Searches for `text`, or loads suggestions when it is empty. Repeating a request that
+    /// Searches for `text`, or loads suggestions of `genre` when it is empty. Repeating a request that
     /// has succeeded does nothing unless `force` is set.
-    func loadMusic(matching text: String, savable: Bool = false, force: Bool = false) async {
+    func loadMusic(matching text: String, genre: MusicGenre? = nil, savable: Bool = false, force: Bool = false) async {
         let text = Self.query(text)
-        let request = MusicRequest(text: text, savable: savable)
+        let genre = text.isEmpty ? genre : nil
+        let request = MusicRequest(text: text, genre: genre, savable: savable)
         if !force && musicRequest == request { return }
         musicRequest = request
         songs = .loading
         albums = .loading
+        // Concerts are not sorted by genre.
+        concerts = genre == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         async let songs = Self.content { [audius] in
-            try await text.isEmpty ? audius.trending(savable: savable) : audius.search(text, savable: savable)
+            try await text.isEmpty ? audius.trending(genre: genre, savable: savable) : audius.search(text, savable: savable)
         }
-        async let albums = Self.content { [archive] in try await archive.albums(matching: text) }
+        async let albums = Self.content { [archive] in try await archive.albums(matching: text, genre: genre) }
+        async let concerts = Self.content { [archive] in
+            genre != nil ? [] : try await archive.concerts(matching: text)
+        }
         async let famous = Self.content { [apple] in
             text.isEmpty ? [] : try await apple.songs(matching: text)
         }
         show(await songs, in: \.songs, for: request)
         show(await albums, in: \.albums, for: request)
+        show(await concerts, in: \.concerts, for: request)
         show(await famous, in: \.famousSongs, for: request)
     }
 
