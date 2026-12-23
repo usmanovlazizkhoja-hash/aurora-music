@@ -41,7 +41,7 @@ struct SettingsView: View {
                 } header: {
                     Text("AURORA")
                 } footer: {
-                    Text("Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, not the recording.")
+                    Text("Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have entered a key of AudD, sends AudD a recording of 8 seconds.")
                 }
             }
             .scrollContentBackground(.hidden)

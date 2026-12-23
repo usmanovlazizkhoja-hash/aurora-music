@@ -50,7 +50,7 @@ The Online tab needs the internet; everything else works without it. There is no
 - The source page and licence of a saved song are kept with it and shown in its menu.
 - The equalizer and balance work for streams too, except HLS radio. Crossfade, speed and volume levelling apply to files in the library.
 - **Downloads** go to the library, where "Downloaded" lists them, and play without internet. The arrow downloads; a lock marks songs whose author allows only listening.
-- **Search by sound** uses ShazamKit. Apple refuses it to an app signed with a free Apple ID (error 202, seen on a device). In that case AURORA explains how to make a shortcut named `Aurora` from the "Recognize Music" action, runs it, and receives the text at `auroramusic://recognized`.
+- **Search by sound** uses ShazamKit. Apple refuses it to an app signed with a free Apple ID (error 202, seen on a device). In that case AURORA uses [AudD](https://audd.io) with the user's own key, which is entered once and kept in the Keychain. The app and this repository contain no key. A search sends AudD a recording of 8 seconds from the microphone; it is deleted from the device at once. For the App Store, a key must not be asked of users or put into the app: use ShazamKit with a paid developer account, or a server.
 - **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)", and takes the name from the artist field when the title says only "song". The user confirms them; the files are not changed.
 
 ## Sound engine

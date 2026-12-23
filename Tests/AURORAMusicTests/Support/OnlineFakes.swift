@@ -25,6 +25,14 @@ final class FakeHTTPClient: HTTPClient, @unchecked Sendable {
         }
     }
 
+    /// The bodies of posted requests.
+    private(set) var posted: [Data] = []
+
+    func post(_ body: Data, contentType: String, to url: URL) async throws -> Data {
+        lock.withLock { posted.append(body) }
+        return try await data(from: url)
+    }
+
     func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile {
         progress(0.5)
         let data = try await data(from: url)
@@ -54,8 +62,29 @@ final class FakeStreamEngine: StreamEngine {
 @MainActor
 final class FakeSongListener: SongListening {
     var result = ListenResult.nothing
-    func listen() async -> ListenResult { result }
+    private(set) var listens = 0
+    func listen() async -> ListenResult { listens += 1; return result }
     func cancel() {}
+}
+
+@MainActor
+final class FakeKeyStore: RecognitionKeyStoring {
+    private(set) var key: String?
+    init(key: String? = nil) { self.key = key }
+    func save(_ key: String?) throws { self.key = key }
+}
+
+@MainActor
+final class FakeRecorder: SoundRecording {
+    var result: Result<Data, any Error> = .success(Data("sound".utf8))
+    func record(for duration: Duration) async throws -> Data { try result.get() }
+}
+
+extension SongRecognition {
+    /// Shazam only, without a key.
+    convenience init(listener: any SongListening, defaults: UserDefaults) {
+        self.init(shazam: listener, audD: FakeSongListener(), keys: FakeKeyStore(), defaults: defaults)
+    }
 }
 
 extension OnlineTrack {

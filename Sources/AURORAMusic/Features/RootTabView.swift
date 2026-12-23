@@ -4,7 +4,6 @@ struct RootTabView: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.scenePhase) private var scenePhase
     @Environment(OnlinePlayer.self) private var onlinePlayer
-    @Environment(SongRecognition.self) private var recognition
     @State private var isPlayerPresented = false
     @State private var isOnlinePlayerPresented = false
     @State private var tab = Tab.home
@@ -43,13 +42,6 @@ struct RootTabView: View {
         .sheet(isPresented: $isOnlinePlayerPresented) {
             OnlineNowPlayingView()
                 .presentationDragIndicator(.visible)
-        }
-        .onOpenURL { url in
-            if recognition.handle(url) {
-                isPlayerPresented = false
-                isOnlinePlayerPresented = false
-                tab = .online
-            }
         }
         .onChange(of: scenePhase) { _, phase in
             player.setSceneActive(phase == .active)

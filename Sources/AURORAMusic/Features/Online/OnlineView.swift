@@ -83,7 +83,7 @@ struct OnlineView: View {
                 searchText = song
                 isSoundSearchPresented = false
                 recognition.outcome = nil
-            case .nothing, .failed, .microphoneDenied, .microphoneBusy, .noConnection:
+            case .nothing, .failed, .keyRejected, .limitReached, .microphoneDenied, .microphoneBusy, .noConnection:
                 // The sheet explains what went wrong.
                 isSoundSearchPresented = true
             case nil:

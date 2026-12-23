@@ -61,6 +61,13 @@ struct AppDependencies {
         playerController.onSleepTimerFired = { onlinePlayer.pause() }
         let downloads = DownloadManager(client: client, libraryStore: libraryStore, context: modelContext)
         downloads.onSaved = { Task { await loudnessAnalyzer.analyzeMissing() } }
+        let microphone = Microphone(audioSession: audioSession)
+        let keys = KeychainKeyStore()
+        let recognition = SongRecognition(
+            shazam: ShazamListener(microphone: microphone),
+            audD: AudDListener(recorder: MicrophoneRecorder(microphone: microphone), client: client, keys: keys),
+            keys: keys
+        )
         return AppDependencies(
             playerController: playerController,
             libraryStore: libraryStore,
@@ -69,7 +76,7 @@ struct AppDependencies {
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
-            recognition: SongRecognition(listener: ShazamListener(audioSession: audioSession))
+            recognition: recognition
         )
     }
 }

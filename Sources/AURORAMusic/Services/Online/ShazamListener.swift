@@ -1,43 +1,34 @@
-import AVFAudio
+import Foundation
 import ShazamKit
 
 /// `SongListening` backed by ShazamKit. Only a fingerprint of the sound leaves the device, not
 /// the recording.
 ///
-/// Apple decides per developer account whether an app may use its catalogue. With a free Apple
-/// ID that is not certain, so a refusal is reported as `.unavailable` and the interface offers
-/// the Shortcuts app instead.
+/// Apple decides per developer account whether an app may use its catalogue. It refuses copies
+/// signed with a free Apple ID (error 202), which is reported as `.unavailable`.
 @MainActor
 final class ShazamListener: SongListening {
-    private let audioSession: any AudioSessionControlling
+    private let microphone: Microphone
     private var session: SHManagedSession?
     private var isCancelled = false
     private static let patience = Duration.seconds(20)
 
-    init(audioSession: any AudioSessionControlling) {
-        self.audioSession = audioSession
+    init(microphone: Microphone) {
+        self.microphone = microphone
     }
 
     func listen() async -> ListenResult {
         cancel()
         isCancelled = false
-        guard await AVAudioApplication.requestRecordPermission() else { return .microphoneDenied }
-        guard !isCancelled else { return .cancelled }
-
-        let system = AVAudioSession.sharedInstance()
         do {
-            try system.setCategory(.record)
-            try system.setActive(true)
+            try await microphone.open()
+        } catch Microphone.Refusal.denied {
+            return .microphoneDenied
         } catch {
-            AppLog.audioSession.error("The microphone could not be used: \(error.localizedDescription, privacy: .public)")
-            audioSession.invalidateConfiguration()
-            return .microphoneBusy
+            return error is CancellationError ? .cancelled : .microphoneBusy
         }
-        defer {
-            // Playback sets its own category again before the next song.
-            audioSession.invalidateConfiguration()
-            audioSession.deactivate()
-        }
+        defer { microphone.close() }
+        guard !isCancelled else { return .cancelled }
 
         let session = SHManagedSession()
         self.session = session

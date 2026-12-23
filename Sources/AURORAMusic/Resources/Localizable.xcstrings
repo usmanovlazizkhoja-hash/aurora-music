@@ -397,12 +397,12 @@
         }
       }
     },
-    "Apple does not let this copy of AURORA listen by itself, because it is installed with a free Apple ID. The Shortcuts app on your iPhone will listen for it. Make a shortcut once:": {
+    "Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead. It needs your own key, once:": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple не разрешает этой копии AURORA слушать самой, потому что она установлена с бесплатным Apple ID. Вместо неё послушает приложение «Команды» (Shortcuts) на вашем iPhone. Один раз создайте команду:"
+            "value": "Apple не разрешает этой копии AURORA использовать Shazam, потому что она установлена с бесплатным Apple ID. Вместо него песни будет узнавать сервис AudD. Один раз нужен ваш собственный ключ:"
           }
         }
       }
@@ -433,6 +433,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Артисты"
+          }
+        }
+      }
+    },
+    "AudD does not know this key. Copy it again and paste it here.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AudD не знает этот ключ. Скопируйте его ещё раз и вставьте сюда."
           }
         }
       }
@@ -507,6 +517,16 @@
         }
       }
     },
+    "Change key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сменить ключ"
+          }
+        }
+      }
+    },
     "Choose a name for your playlist.": {
       "localizations": {
         "ru": {
@@ -543,6 +563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть плеер"
+          }
+        }
+      }
+    },
+    "Copy your key there. It is called API token.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопируйте там свой ключ. Он называется API token."
           }
         }
       }
@@ -977,26 +1007,6 @@
         }
       }
     },
-    "How to set up": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Как настроить"
-          }
-        }
-      }
-    },
-    "I made it, listen": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Команда готова, слушать"
-          }
-        }
-      }
-    },
     "If boosted sound becomes distorted, lower the preamp.": {
       "localizations": {
         "ru": {
@@ -1093,6 +1103,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Джаз"
+          }
+        }
+      }
+    },
+    "Key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ"
           }
         }
       }
@@ -1447,12 +1467,12 @@
         }
       }
     },
-    "Open Shortcuts": {
+    "Open AudD": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть «Команды»"
+            "value": "Открыть AudD"
           }
         }
       }
@@ -1807,12 +1827,12 @@
         }
       }
     },
-    "Return to AURORA and tap I made it, listen.": {
+    "Return to AURORA, tap Paste, then Save and listen.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вернитесь в AURORA и нажмите «Команда готова, слушать»."
+            "value": "Вернитесь в AURORA, нажмите «Вставить», затем «Сохранить и слушать»."
           }
         }
       }
@@ -1857,6 +1877,16 @@
         }
       }
     },
+    "Save and listen": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить и слушать"
+          }
+        }
+      }
+    },
     "Saved, play without internet": {
       "localizations": {
         "ru": {
@@ -1873,26 +1903,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Настройки"
-          }
-        }
-      }
-    },
-    "Shortcuts could not run the Aurora shortcut. Most often it does not exist yet or has another name. Go through the steps below.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Команды» не смогли запустить команду Aurora. Чаще всего её ещё нет или она названа иначе. Пройдите шаги ниже."
-          }
-        }
-      }
-    },
-    "Shortcuts says: %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«Команды» сообщают: %@"
           }
         }
       }
@@ -2107,22 +2117,12 @@
         }
       }
     },
-    "Tap Open Shortcuts below. An empty shortcut opens.": {
+    "Tap Open AudD and sign up. The first 300 searches within 14 days are free, no bank card is needed.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите ниже «Открыть «Команды»». Откроется пустая команда."
-          }
-        }
-      }
-    },
-    "Tap Search Actions, type Recognize Music and tap the action that appears.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нажмите на поиск действий (Search Actions), введите «Распознать музыку» (Recognize Music) и выберите найденное действие."
+            "value": "Нажмите «Открыть AudD» и зарегистрируйтесь. Первые 300 поисков за 14 дней бесплатны, банковская карта не нужна."
           }
         }
       }
@@ -2157,12 +2157,12 @@
         }
       }
     },
-    "Tap the name at the top, choose Rename, type Aurora and tap Done.": {
+    "The AudD service did not answer the question. Try again later.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите на название вверху, выберите «Переименовать» (Rename), введите Aurora и нажмите «Готово» (Done)."
+            "value": "Сервис AudD не смог ответить. Попробуйте позже."
           }
         }
       }
@@ -2217,12 +2217,32 @@
         }
       }
     },
+    "The key stays in the protected storage of this iPhone. For each search, AudD receives a recording of 8 seconds from the microphone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ хранится в защищённом хранилище этого iPhone. При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
+          }
+        }
+      }
+    },
     "The microphone is busy. End the call or the recording and try again.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Микрофон занят. Завершите звонок или запись и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "The searches in your AudD account are used up, or the free trial has ended.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиски в вашем аккаунте AudD закончились, или закончилась бесплатная проба."
           }
         }
       }
@@ -2287,6 +2307,16 @@
         }
       }
     },
+    "This does not look like a key. Copy only the key, without other words.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не похоже на ключ. Скопируйте только ключ, без других слов."
+          }
+        }
+      }
+    },
     "This file could not be opened by the current playback engine. %@": {
       "localizations": {
         "ru": {
@@ -2347,22 +2377,22 @@
         }
       }
     },
+    "Try Shazam again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробовать Shazam ещё раз"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
-          }
-        }
-      }
-    },
-    "Try without Shortcuts again": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Попробовать ещё раз без «Команд»"
           }
         }
       }
@@ -2507,12 +2537,12 @@
         }
       }
     },
-    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, not the recording.": {
+    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have entered a key of AudD, sends AudD a recording of 8 seconds.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука, а не запись."
+            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы ввели ключ AudD, отправляет в AudD запись длиной 8 секунд."
           }
         }
       }

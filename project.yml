@@ -46,10 +46,6 @@ targets:
         # Many radio stations have no https address. Applies to audio and video streams only.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoadsForMedia: true
-        # Shortcuts returns the name of a recognised song to this address.
-        CFBundleURLTypes:
-          - CFBundleURLName: io.github.usmanovlazizkhoja-hash.auroramusic
-            CFBundleURLSchemes: [auroramusic]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.usmanovlazizkhoja-hash.auroramusic

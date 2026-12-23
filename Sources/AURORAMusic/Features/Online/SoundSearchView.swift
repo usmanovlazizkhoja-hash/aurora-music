@@ -8,25 +8,25 @@ struct SoundSearchView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    /// Shortcuts is used only when AURORA may not listen itself and the shortcut exists.
-    private var usesShortcut: Bool { recognition.refusal != nil && recognition.hasShortcut }
-    private var needsSetup: Bool { recognition.refusal != nil && !recognition.hasShortcut }
+    @State private var key = ""
+    /// Why the entered key could not be used.
+    @State private var keyProblem: String?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
-                    if !needsSetup { listenButton }
+                    if !recognition.needsKey { listenButton }
                     if let message {
                         Text(message).foregroundStyle(.orange).multilineTextAlignment(.center)
                     }
                     if case let .failed(reason) = recognition.outcome, !reason.isEmpty {
-                        Text("Shortcuts says: \(reason)").font(.footnote).foregroundStyle(AuroraTheme.secondaryText)
+                        Text(verbatim: reason).font(.footnote).foregroundStyle(AuroraTheme.secondaryText)
                     }
                     if recognition.outcome == .microphoneDenied, let url = URL(string: UIApplication.openSettingsURLString) {
                         Button("Open iPhone settings") { openURL(url) }.buttonStyle(.bordered)
                     }
-                    if needsSetup { setup }
+                    if recognition.needsKey { setup }
                     otherWay
                     if !recognition.history.isEmpty { history }
                 }
@@ -39,10 +39,9 @@ struct SoundSearchView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                if usesShortcut {
+                if recognition.hasKey {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { recognition.hasShortcut = false } label: { Image(systemName: "questionmark.circle") }
-                            .accessibilityLabel("How to set up")
+                        Button("Change key") { recognition.forgetKey() }.disabled(recognition.isListening)
                     }
                 }
             }
@@ -56,7 +55,9 @@ struct SoundSearchView: View {
     private var message: LocalizedStringKey? {
         switch recognition.outcome {
         case .nothing: "The song was not recognized. Hold the iPhone closer to the sound and try again."
-        case .failed: "Shortcuts could not run the Aurora shortcut. Most often it does not exist yet or has another name. Go through the steps below."
+        case .failed: "The AudD service did not answer the question. Try again later."
+        case .keyRejected: "AudD does not know this key. Copy it again and paste it here."
+        case .limitReached: "The searches in your AudD account are used up, or the free trial has ended."
         case .microphoneDenied: "AURORA may not use the microphone. Allow it in the iPhone settings."
         case .microphoneBusy: "The microphone is busy. End the call or the recording and try again."
         case .noConnection: "There is no internet connection."
@@ -88,26 +89,40 @@ struct SoundSearchView: View {
     private var setup: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("One small setup is needed").font(.title3.bold())
-            Text("Apple does not let this copy of AURORA listen by itself, because it is installed with a free Apple ID. The Shortcuts app on your iPhone will listen for it. Make a shortcut once:")
+            Text("Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead. It needs your own key, once:")
                 .foregroundStyle(AuroraTheme.secondaryText)
-            step(1, "Tap Open Shortcuts below. An empty shortcut opens.")
-            step(2, "Tap Search Actions, type Recognize Music and tap the action that appears.")
-            step(3, "Tap the name at the top, choose Rename, type Aurora and tap Done.")
-            step(4, "Return to AURORA and tap I made it, listen.")
+            step(1, "Tap Open AudD and sign up. The first 300 searches within 14 days are free, no bank card is needed.")
+            step(2, "Copy your key there. It is called API token.")
+            step(3, "Return to AURORA, tap Paste, then Save and listen.")
             Button {
-                if let url = URL(string: "shortcuts://create-shortcut") { openURL(url) }
+                if let url = URL(string: "https://dashboard.audd.io/signup") { openURL(url) }
             } label: {
-                Text("Open Shortcuts").frame(maxWidth: .infinity, minHeight: 36)
+                Text("Open AudD").frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.bordered)
-            Button {
-                recognition.hasShortcut = true
-                listen()
-            } label: {
-                Text("I made it, listen").frame(maxWidth: .infinity, minHeight: 36)
+            HStack(spacing: 10) {
+                SecureField("Key", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(AuroraTheme.elevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                PasteButton(payloadType: String.self) { texts in
+                    guard let text = texts.first else { return }
+                    Task { @MainActor in key = text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+                .labelStyle(.iconOnly)
+            }
+            if let keyProblem { Text(keyProblem).font(.footnote).foregroundStyle(.orange) }
+            Button(action: saveKey) {
+                Text("Save and listen").frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
-            Button("Try without Shortcuts again") { listenHere() }
+            .disabled(key.isEmpty)
+            Text("The key stays in the protected storage of this iPhone. For each search, AudD receives a recording of 8 seconds from the microphone.")
+                .font(.footnote)
+                .foregroundStyle(AuroraTheme.secondaryText)
+            Button("Try Shazam again", action: listen)
                 .font(.footnote)
                 .disabled(recognition.isListening)
             if let refusal = recognition.refusal {
@@ -117,6 +132,20 @@ struct SoundSearchView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(AuroraTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func saveKey() {
+        do {
+            guard try recognition.useKey(key) else {
+                keyProblem = String(localized: "This does not look like a key. Copy only the key, without other words.")
+                return
+            }
+            key = ""
+            keyProblem = nil
+            listen()
+        } catch {
+            keyProblem = error.localizedDescription
+        }
     }
 
     private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
@@ -159,23 +188,11 @@ struct SoundSearchView: View {
     }
 
     private func listen() {
-        guard usesShortcut else { listenHere(); return }
-        guard let url = SongRecognition.requestURL else { return }
-        silencePlayers()
-        recognition.outcome = nil
-        openURL(url) { accepted in
-            guard !accepted else { return }
-            recognition.hasShortcut = false
-            recognition.outcome = .failed("")
-        }
-    }
-
-    private func listenHere() {
         silencePlayers()
         Task { await recognition.listen() }
     }
 
-    /// Otherwise Shazam would hear AURORA itself.
+    /// Otherwise the microphone would hear AURORA itself.
     private func silencePlayers() {
         onlinePlayer.pause()
         player.pause()
