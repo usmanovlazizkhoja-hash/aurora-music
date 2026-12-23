@@ -3,8 +3,8 @@ import SwiftUI
 import XCTest
 @testable import AURORAMusic
 
-/// Shows the real screen in a window: the answer of Shortcuts must start a search both when
-/// AURORA was waiting in the background and when iOS had to start it again.
+/// Shows the real screen in a window: a recognised song must start a search both when the
+/// screen is open and when it appears afterwards.
 @MainActor
 final class OnlineViewTests: XCTestCase {
     private let client = FakeHTTPClient()
@@ -66,12 +66,12 @@ final class OnlineViewTests: XCTestCase {
         try showScreen()
         let isReady = await waitUntil(timeout: .seconds(10)) { browser.songs.items.first?.title == "Popular" }
         XCTAssertTrue(isReady)
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://recognized?result=Song"))))
+        recognition.accept("Song")
         try await assertSearchIsShown()
     }
 
-    func testARecognizedSongIsSearchedWhenTheAppHadToStart() async throws {
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://recognized?result=Song"))))
+    func testARecognizedSongIsSearchedWhenTheScreenAppearsLater() async throws {
+        recognition.accept("Song")
         try showScreen()
         try await assertSearchIsShown()
     }

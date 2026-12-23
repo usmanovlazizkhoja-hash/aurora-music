@@ -7,7 +7,11 @@ enum ListenResult: Equatable, Sendable {
     case microphoneDenied
     case microphoneBusy
     case noConnection
-    /// Apple does not serve this copy of the app; the text says why.
+    /// The service does not know the user's key.
+    case keyRejected
+    /// The searches the user's plan includes are used up.
+    case limitReached
+    /// The service refuses to answer; the text says why.
     case unavailable(String)
     case cancelled
 }
@@ -17,4 +21,12 @@ enum ListenResult: Equatable, Sendable {
 protocol SongListening: AnyObject {
     func listen() async -> ListenResult
     func cancel()
+}
+
+/// Keeps the user's key of the recognition service. It is the user's own: AURORA contains none.
+@MainActor
+protocol RecognitionKeyStoring: AnyObject {
+    var key: String? { get }
+    /// `nil` removes the key.
+    func save(_ key: String?) throws
 }

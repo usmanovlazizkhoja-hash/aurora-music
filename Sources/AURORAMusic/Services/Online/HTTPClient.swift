@@ -3,6 +3,8 @@ import Foundation
 /// The network as the online services see it. Tests answer with prepared responses.
 protocol HTTPClient: Sendable {
     func data(from url: URL) async throws -> Data
+    /// Returns the answer whatever its status is: services explain refusals in it.
+    func post(_ body: Data, contentType: String, to url: URL) async throws -> Data
     /// Downloads into a temporary file, which the caller owns.
     /// - Parameter progress: Receives the loaded share, from 0 to 1, if the size is known.
     func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile
@@ -32,6 +34,17 @@ struct URLSessionHTTPClient: HTTPClient {
             let (data, response) = try await session.data(from: url)
             try Self.check(response, from: url)
             return data
+        } catch {
+            throw Self.translate(error, url: url)
+        }
+    }
+
+    func post(_ body: Data, contentType: String, to url: URL) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        do {
+            return try await session.upload(for: request, from: body).0
         } catch {
             throw Self.translate(error, url: url)
         }

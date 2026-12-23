@@ -12,40 +12,10 @@ final class SongRecognitionTests: XCTestCase {
         )
     }
 
-    func testTheRequestNamesTheShortcutAndTheWayBack() throws {
-        let url = try XCTUnwrap(SongRecognition.requestURL)
-        XCTAssertEqual(url.scheme, "shortcuts")
-        XCTAssertEqual(url.host(), "x-callback-url")
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        XCTAssertEqual(items?.first { $0.name == "name" }?.value, "Aurora")
-        XCTAssertEqual(items?.first { $0.name == "x-success" }?.value, "auroramusic://recognized")
-    }
-
-    /// iOS opens AURORA at this address only if the built app declares it.
-    func testTheAppDeclaresItsAddress() throws {
-        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
-        let schemes = types?.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
-        XCTAssertEqual(schemes, [SongRecognition.scheme])
-    }
-
     /// Plain http is allowed for radio streams and nothing else.
     func testInsecureAddressesAreAllowedForMediaOnly() throws {
         let rules = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any])
         XCTAssertEqual(rules as? [String: Bool], ["NSAllowsArbitraryLoadsForMedia": true])
-    }
-
-    func testAnswersOfShortcuts() throws {
-        let recognition = try makeRecognition()
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://recognized?result=Cadillac%0AMORGENSHTERN"))))
-        XCTAssertEqual(recognition.outcome, .found("Cadillac – MORGENSHTERN"))
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://recognized?result="))))
-        XCTAssertEqual(recognition.outcome, .nothing)
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://failed?errorMessage=No"))))
-        XCTAssertEqual(recognition.outcome, .failed("No"))
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://cancelled"))))
-        XCTAssertNil(recognition.outcome)
-        XCTAssertFalse(recognition.handle(try XCTUnwrap(URL(string: "https://example.org/recognized?result=x"))))
-        XCTAssertEqual(recognition.history, ["Cadillac – MORGENSHTERN"])
     }
 
     func testAuroraListensItselfFirst() async throws {
@@ -60,20 +30,95 @@ final class SongRecognitionTests: XCTestCase {
         XCTAssertEqual(recognition.outcome, .noConnection)
     }
 
-    func testARefusalLeadsToTheSetupAndAFailedShortcutBackToIt() async throws {
-        let recognition = try makeRecognition()
-        listener.result = .unavailable("Missing entitlements")
+    func testARefusalOfAppleLeadsToTheKeyAndTheKeyToAudD() async throws {
+        let audD = FakeSongListener()
+        let keys = FakeKeyStore()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "recognition-\(UUID().uuidString)"))
+        let recognition = SongRecognition(shazam: listener, audD: audD, keys: keys, defaults: defaults)
+        listener.result = .unavailable("Error 202")
         await recognition.listen()
-        XCTAssertEqual(recognition.refusal, "Missing entitlements")
+        XCTAssertEqual(recognition.refusal, "Error 202")
         XCTAssertNil(recognition.outcome)
-        recognition.hasShortcut = true
-        XCTAssertTrue(recognition.handle(try XCTUnwrap(URL(string: "auroramusic://failed?errorMessage=No%20shortcut"))))
-        XCTAssertFalse(recognition.hasShortcut)
-        XCTAssertEqual(recognition.outcome, .failed("No shortcut"))
-        // Apple allows it later: the setup disappears.
+        XCTAssertTrue(recognition.needsKey)
+
+        XCTAssertFalse(try recognition.useKey("my key is abc"))
+        XCTAssertFalse(try recognition.useKey(""))
+        XCTAssertTrue(recognition.needsKey)
+        XCTAssertTrue(try recognition.useKey(" 0123456789abcdef\n"))
+        XCTAssertEqual(keys.key, "0123456789abcdef")
+        XCTAssertFalse(recognition.needsKey)
+
+        audD.result = .found("Song – Artist")
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .found("Song – Artist"))
+        XCTAssertEqual(listener.listens, 1)
+        XCTAssertEqual(audD.listens, 1)
+        // The key is found again after a restart.
+        XCTAssertTrue(SongRecognition(shazam: listener, audD: audD, keys: keys, defaults: defaults).hasKey)
+
+        audD.result = .limitReached
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .limitReached)
+        XCTAssertTrue(recognition.hasKey)
+        audD.result = .keyRejected
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .keyRejected)
+        XCTAssertNil(keys.key)
+        XCTAssertTrue(recognition.needsKey)
+    }
+
+    func testShazamIsUsedAgainWhenAppleAllowsIt() async throws {
+        let recognition = try makeRecognition()
+        listener.result = .unavailable("Error 202")
+        await recognition.listen()
         listener.result = .nothing
         await recognition.listen()
         XCTAssertNil(recognition.refusal)
+        XCTAssertFalse(recognition.needsKey)
+    }
+
+    func testAudDReceivesTheRecordingAndTheKey() async throws {
+        let client = FakeHTTPClient()
+        client.answer("api.audd.io", #"{"status":"success","result":{"artist":"Artist","title":"Song","album":"A"}}"#)
+        let audD = AudDListener(recorder: FakeRecorder(), client: client, keys: FakeKeyStore(key: "secret-key"))
+        let result = await audD.listen()
+        XCTAssertEqual(result, .found("Song – Artist"))
+        let form = String(decoding: try XCTUnwrap(client.posted.first), as: UTF8.self)
+        XCTAssertTrue(form.contains("name=\"api_token\"\r\n\r\nsecret-key\r\n"), form)
+        XCTAssertTrue(form.contains("filename=\"sound.wav\"\r\nContent-Type: audio/wav\r\n\r\nsound\r\n--"), form)
+        XCTAssertEqual(client.requests.map(\.absoluteString), ["https://api.audd.io/"])
+    }
+
+    func testAnswersOfAudD() async throws {
+        let answers: [(String, ListenResult)] = [
+            (#"{"status":"success","result":null}"#, .nothing),
+            (#"{"status":"success","result":[]}"#, .nothing),
+            (#"{"status":"error","error":{"error_code":900,"error_message":"Wrong"}}"#, .keyRejected),
+            (#"{"status":"error","error":{"error_code":902,"error_message":"Limit"}}"#, .limitReached),
+            (#"{"status":"error","error":{"error_code":300,"error_message":"Small"}}"#, .nothing),
+            (#"{"status":"error","error":{"error_code":19,"error_message":"Other"}}"#, .unavailable("Other (19)")),
+        ]
+        for (answer, expected) in answers {
+            let client = FakeHTTPClient()
+            client.answer("api.audd.io", answer)
+            let result = try await AudDCatalog(client: client).song(in: Data(), key: "k")
+            XCTAssertEqual(result, expected, answer)
+        }
+    }
+
+    func testProblemsBeforeAudDAnswers() async {
+        let client = FakeHTTPClient()
+        client.fail("api.audd.io", .noConnection)
+        let recorder = FakeRecorder()
+        let audD = AudDListener(recorder: recorder, client: client, keys: FakeKeyStore(key: "k"))
+        let offline = await audD.listen()
+        XCTAssertEqual(offline, .noConnection)
+        recorder.result = .failure(Microphone.Refusal.denied)
+        let denied = await audD.listen()
+        XCTAssertEqual(denied, .microphoneDenied)
+        recorder.result = .failure(Microphone.Refusal.busy)
+        let busy = await audD.listen()
+        XCTAssertEqual(busy, .microphoneBusy)
     }
 
     func testReasonsOfShazam() {
