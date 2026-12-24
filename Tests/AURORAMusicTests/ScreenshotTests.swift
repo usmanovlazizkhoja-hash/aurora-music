@@ -60,7 +60,7 @@ final class ScreenshotTests: XCTestCase {
         net.answer("advancedsearch", #"{"response":{"docs":[{"identifier":"x1","title":"Sample Album","creator":"Demo Label","licenseurl":"https://creativecommons.org/licenses/by/3.0/"},{"identifier":"x2","title":"Second Album","creator":"Demo Label"}]}}"#)
         net.answer("metadata", #"{"files":[{"name":"1.mp3","format":"VBR MP3","title":"Opening","track":"1","length":"3:12"},{"name":"2.mp3","format":"VBR MP3","title":"Closing","track":"2","length":"4:05"}]}"#)
         net.answer("radio-browser", #"[{"stationuuid":"1","name":"Sample FM","url_resolved":"https://r.example/1","country":"Uzbekistan","codec":"MP3","bitrate":128},{"stationuuid":"2","name":"Demo Jazz","url_resolved":"https://r.example/2","country":"France","codec":"AAC","bitrate":64}]"#)
-        net.answer("itunes", #"{"results":[{"trackId":1,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x","previewUrl":"https://a.example/p.m4a"}]}"#)
+        net.answer("itunes.apple.com/search", #"{"results":[{"trackId":1,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x","previewUrl":"https://a.example/p.m4a"}]}"#)
         let focus = PlaybackFocus(session: FakeAudioSession(), nowPlaying: FakeNowPlaying(), remoteCommands: FakeRemoteCommands())
         let stream = FakeStreamEngine()
         let online = OnlinePlayer(engine: stream, focus: focus, sessionEvents: FakeAudioSessionEvents(), loadArtwork: { _ in nil })
@@ -68,12 +68,10 @@ final class ScreenshotTests: XCTestCase {
         let downloads = DownloadManager(client: net, libraryStore: store, context: context)
         let recognition = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "r-\(UUID().uuidString)")))
         let stations = FavoriteStations(defaults: try XCTUnwrap(UserDefaults(suiteName: "s-\(UUID().uuidString)")))
-        net.answer("oauth2.googleapis.com", #"{"access_token":"a","expires_in":3600}"#)
-        net.answer("youtube/v3/playlists", #"{"items":[{"id":"PL1","snippet":{"title":"Road trip"},"contentDetails":{"itemCount":23}},{"id":"PL2","snippet":{"title":"Evening"},"contentDetails":{"itemCount":1}}]}"#)
-        let youTube = YouTubeAccount(http: net, keys: FakeKeyStore(key: "k"))
+        net.answer("rss/topsongs", #"{"feed":{"entry":[{"im:name":{"label":"World Hit"},"im:artist":{"label":"Demo Star"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/x"}},{"attributes":{"rel":"enclosure","href":"https://a.example/p.m4a"}}],"id":{"attributes":{"im:id":"11"}}},{"im:name":{"label":"A Long Name of a Popular Song"},"im:artist":{"label":"Demo Star & Another Singer"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/y"}}],"id":{"attributes":{"im:id":"12"}}}]}}"#)
         func show(_ view: some View) {
             window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark)
-                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(youTube).environment(stations).environment(\.libraryStore, store).modelContainer(container))
+                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(\.libraryStore, store).modelContainer(container))
             window.makeKeyAndVisible()
         }
         func shoot(_ name: String) async throws {
@@ -94,7 +92,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let answer = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "a-\(UUID().uuidString)")))
         window.rootViewController = UIHostingController(rootView: OnlineView(requestedSearch: .constant(nil)).preferredColorScheme(.dark)
-            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(youTube).environment(stations).modelContainer(container))
+            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(stations).modelContainer(container))
         answer.outcome = .found("Demo Star – Sample Hit")
         try await Task.sleep(for: .seconds(2))
         try await Task.sleep(for: .seconds(2))
@@ -109,19 +107,7 @@ final class ScreenshotTests: XCTestCase {
         let songs = try await browser.tracks(of: album)
         online.play(songs); stream.duration = 192; stream.onEvent?(.playing); stream.onEvent?(.progress(64))
         show(OnlineNowPlayingView()); try await shoot("8-player")
-        show(NavigationStack { YouTubeLibraryView() }); try await shoot("9-youtube")
-        show(NavigationStack { List { YouTubeSettingsSection() } }); try await shoot("9b-settings")
-        show(NavigationStack { List { YouTubeSettingsSection() } }.environment(YouTubeAccount(http: net))); try await shoot("9c-settings")
-        func video(_ id: String, _ title: String) -> YouTubeVideo {
-            YouTubeVideo(id: id, title: title, channel: "Sample channel", artworkURL: nil, duration: 212, isEmbeddable: true, isMusic: true)
-        }
-        // The real player with real videos: does YouTube accept the page of the app?
-        var reports: [String] = []
-        let queue = YouTubeQueue(videos: [video("M7lc1UVf-VE", "First video"), video("aqz-KE-bpKQ", "Second video")])
-        window.rootViewController = UIHostingController(rootView: YouTubePlayerView(videoID: "M7lc1UVf-VE", isActive: true) { reports.append("\($0)") }.frame(height: 220))
-        for _ in 0..<40 where !reports.contains("state(1)") { try await Task.sleep(for: .milliseconds(500)) }
-        print("YOUTUBE REPORTS", reports)
-        show(YouTubeScreen(queue: queue)); try await Task.sleep(for: .seconds(10)); try await shoot("9d-video")
-        queue.next(); try await Task.sleep(for: .seconds(8)); print("YOUTUBE REFUSED", queue.hasFailed); try await shoot("9e-next")
+        show(NavigationStack { CollectionView(collection: .mood(.chill)) }); try await shoot("9-collection")
+        show(NavigationStack { ChartView() }); try await shoot("9b-chart")
     }
 }
