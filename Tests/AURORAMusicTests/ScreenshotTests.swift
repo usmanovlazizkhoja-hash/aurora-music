@@ -68,9 +68,12 @@ final class ScreenshotTests: XCTestCase {
         let downloads = DownloadManager(client: net, libraryStore: store, context: context)
         let recognition = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "r-\(UUID().uuidString)")))
         let stations = FavoriteStations(defaults: try XCTUnwrap(UserDefaults(suiteName: "s-\(UUID().uuidString)")))
+        net.answer("oauth2.googleapis.com", #"{"access_token":"a","expires_in":3600}"#)
+        net.answer("youtube/v3/playlists", #"{"items":[{"id":"PL1","snippet":{"title":"Road trip"},"contentDetails":{"itemCount":23}},{"id":"PL2","snippet":{"title":"Evening"},"contentDetails":{"itemCount":1}}]}"#)
+        let youTube = YouTubeAccount(http: net, keys: FakeKeyStore(key: "k"))
         func show(_ view: some View) {
             window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark)
-                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(\.libraryStore, store).modelContainer(container))
+                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(youTube).environment(stations).environment(\.libraryStore, store).modelContainer(container))
             window.makeKeyAndVisible()
         }
         func shoot(_ name: String) async throws {
@@ -91,7 +94,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let answer = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "a-\(UUID().uuidString)")))
         window.rootViewController = UIHostingController(rootView: OnlineView(requestedSearch: .constant(nil)).preferredColorScheme(.dark)
-            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(stations).modelContainer(container))
+            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(youTube).environment(stations).modelContainer(container))
         answer.outcome = .found("Demo Star – Sample Hit")
         try await Task.sleep(for: .seconds(2))
         try await Task.sleep(for: .seconds(2))
@@ -106,5 +109,19 @@ final class ScreenshotTests: XCTestCase {
         let songs = try await browser.tracks(of: album)
         online.play(songs); stream.duration = 192; stream.onEvent?(.playing); stream.onEvent?(.progress(64))
         show(OnlineNowPlayingView()); try await shoot("8-player")
+        show(NavigationStack { YouTubeLibraryView() }); try await shoot("9-youtube")
+        show(NavigationStack { List { YouTubeSettingsSection() } }); try await shoot("9b-settings")
+        show(NavigationStack { List { YouTubeSettingsSection() } }.environment(YouTubeAccount(http: net))); try await shoot("9c-settings")
+        func video(_ id: String, _ title: String) -> YouTubeVideo {
+            YouTubeVideo(id: id, title: title, channel: "Sample channel", artworkURL: nil, duration: 212, isEmbeddable: true, isMusic: true)
+        }
+        // The real player with real videos: does YouTube accept the page of the app?
+        var reports: [String] = []
+        let queue = YouTubeQueue(videos: [video("M7lc1UVf-VE", "First video"), video("aqz-KE-bpKQ", "Second video")])
+        window.rootViewController = UIHostingController(rootView: YouTubePlayerView(videoID: "M7lc1UVf-VE", isActive: true) { reports.append("\($0)") }.frame(height: 220))
+        for _ in 0..<40 where !reports.contains("state(1)") { try await Task.sleep(for: .milliseconds(500)) }
+        print("YOUTUBE REPORTS", reports)
+        show(YouTubeScreen(queue: queue)); try await Task.sleep(for: .seconds(10)); try await shoot("9d-video")
+        queue.next(); try await Task.sleep(for: .seconds(8)); print("YOUTUBE REFUSED", queue.isRefused); try await shoot("9e-next")
     }
 }
