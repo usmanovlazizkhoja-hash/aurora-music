@@ -122,6 +122,39 @@ final class SongRecognitionTests: XCTestCase {
         XCTAssertEqual(client.requests.map(\.absoluteString), ["https://api.audd.io/"])
     }
 
+    func testARecognizedSongLeadsToItsVideo() async throws {
+        let client = FakeHTTPClient()
+        client.answer("api.audd.io", """
+        {"status":"success","result":{"artist":"Artist","title":"Song","song_link":"https://lis.tn/NbkVb"}}
+        """)
+        let audD = AudDListener(recorder: FakeRecorder(), client: client, keys: FakeKeyStore(key: "k"))
+        let recognition = SongRecognition(
+            shazam: listener, audD: audD, keys: FakeKeyStore(key: "k"),
+            defaults: try XCTUnwrap(UserDefaults(suiteName: "recognition-\(UUID().uuidString)"))
+        )
+        await recognition.listen()
+        XCTAssertEqual(recognition.outcome, .found("Song – Artist"))
+        let page = try XCTUnwrap(recognition.links["Song – Artist"])
+        XCTAssertEqual(ServiceLinks.youTubeVideo(songPage: page)?.absoluteString, "https://lis.tn/NbkVb?youtube")
+        let elsewhere = try XCTUnwrap(URL(string: "https://example.com/song"))
+        XCTAssertNil(ServiceLinks.youTubeVideo(songPage: elsewhere))
+    }
+
+    func testALongerRecordingFollowsOnlyWhenTheShortOneIsNotEnough() async {
+        let client = FakeHTTPClient()
+        client.answer("api.audd.io", #"{"status":"success","result":null}"#)
+        let recorder = FakeRecorder()
+        let result = await AudDListener(recorder: recorder, client: client, keys: FakeKeyStore(key: "k")).listen()
+        XCTAssertEqual(result, .nothing)
+        XCTAssertEqual(recorder.lengths, AudDListener.lengths)
+
+        let answering = FakeHTTPClient()
+        answering.answer("api.audd.io", #"{"status":"success","result":{"artist":"A","title":"S"}}"#)
+        let quick = FakeRecorder()
+        _ = await AudDListener(recorder: quick, client: answering, keys: FakeKeyStore(key: "k")).listen()
+        XCTAssertEqual(quick.lengths.count, 1)
+    }
+
     func testAnswersOfAudD() async throws {
         let answers: [(String, ListenResult)] = [
             (#"{"status":"success","result":null}"#, .nothing),

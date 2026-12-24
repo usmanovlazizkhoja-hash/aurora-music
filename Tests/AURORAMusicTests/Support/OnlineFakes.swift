@@ -93,7 +93,11 @@ final class FakeKeyStore: RecognitionKeyStoring {
 @MainActor
 final class FakeRecorder: SoundRecording {
     var result: Result<Data, any Error> = .success(Data("sound".utf8))
-    func record(for duration: Duration) async throws -> Data { try result.get() }
+    private(set) var lengths: [Duration] = []
+    func record(for duration: Duration) async throws -> Data {
+        lengths.append(duration)
+        return try result.get()
+    }
 }
 
 extension SongRecognition {

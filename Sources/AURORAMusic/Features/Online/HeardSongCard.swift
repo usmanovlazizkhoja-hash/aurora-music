@@ -28,6 +28,8 @@ struct HeardSongName: Equatable {
 struct HeardSongCard: View {
     let name: HeardSongName
     let catalog: [CatalogSong]
+    /// AudD's page of the song.
+    let songPage: URL?
     @State private var page: WebPage?
 
     var body: some View {
@@ -47,7 +49,7 @@ struct HeardSongCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            Button { page = .youTube(name.searchText) } label: {
+            Button(action: listen) {
                 HStack(spacing: 8) {
                     Image(systemName: "play.fill").accessibilityHidden(true)
                     Text("Listen to the whole song")
@@ -60,9 +62,16 @@ struct HeardSongCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens YouTube inside AURORA")
+            Text("Or listen here:").font(.footnote).foregroundStyle(AuroraTheme.secondaryText)
+            SearchElsewhereRow(text: name.searchText)
         }
         .padding(16)
         .background(AuroraTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .webPage($page)
+    }
+
+    /// Straight to the video when AudD knows it, otherwise to the videos YouTube finds.
+    private func listen() {
+        page = songPage.flatMap(ServiceLinks.youTubeVideo).map(WebPage.init) ?? .youTube(name.searchText)
     }
 }

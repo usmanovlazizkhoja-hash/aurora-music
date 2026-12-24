@@ -94,6 +94,64 @@ enum MusicGenre: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What to listen to at a certain moment. AURORA collects songs for it from the names the
+/// services file such music under.
+enum MusicMood: String, CaseIterable, Identifiable, Sendable {
+    case chill, sleep, focus, workout, party, romantic, happy, sad
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .chill: String(localized: "Chill")
+        case .sleep: String(localized: "Sleep")
+        case .focus: String(localized: "Focus")
+        case .workout: String(localized: "Workout")
+        case .party: String(localized: "Party")
+        case .romantic: String(localized: "Romantic")
+        case .happy: String(localized: "Good mood")
+        case .sad: String(localized: "Sad")
+        }
+    }
+
+    var filter: MusicFilter {
+        switch self {
+        case .chill:
+            MusicFilter(genres: ["Lo-Fi", "Downtempo"], subjects: "(chillout OR chill OR lounge OR downtempo)")
+        case .sleep:
+            MusicFilter(genres: ["Ambient", "Classical"], moods: ["Peaceful"], subjects: "(sleep OR relaxing OR meditation)")
+        case .focus:
+            MusicFilter(genres: ["Lo-Fi", "Classical", "Soundtrack"], moods: ["Peaceful"], subjects: "(piano OR instrumental)")
+        case .workout:
+            MusicFilter(moods: ["Energizing", "Excited"], subjects: #"(techno OR "drum and bass" OR energetic)"#)
+        case .party:
+            MusicFilter(genres: ["House", "Tech House", "Disco"], subjects: "(dance OR house OR disco)")
+        case .romantic:
+            MusicFilter(moods: ["Romantic", "Tender"], subjects: "(love OR romantic)")
+        case .happy:
+            MusicFilter(moods: ["Upbeat"], subjects: "(happy OR summer OR fun)")
+        case .sad:
+            MusicFilter(moods: ["Melancholy"], subjects: "(sad OR melancholic OR melancholy)")
+        }
+    }
+
+    /// Leaves out ringtones, samples and hour-long mixes, which do not belong in a mix of songs.
+    static func fits(_ track: OnlineTrack) -> Bool { (60...900).contains(track.duration) }
+}
+
+/// The names under which the services file a kind of music.
+struct MusicFilter: Equatable, Sendable {
+    /// Audius: any of these genres, and any of these moods.
+    var genres: [String] = []
+    var moods: [String] = []
+    /// The Internet Archive.
+    let subjects: String
+}
+
+extension MusicGenre {
+    var filter: MusicFilter { MusicFilter(genres: [audiusName], subjects: archiveSubjects) }
+}
+
 /// A song of a commercial catalogue. AURORA plays Apple's excerpt of it and links to services
 /// that have the right to play it in full.
 struct CatalogSong: Identifiable, Equatable, Codable, Sendable {
@@ -120,6 +178,24 @@ struct CatalogSong: Identifiable, Equatable, Codable, Sendable {
 enum ServiceLinks {
     static func youTube(_ text: String) -> URL? {
         URL(string: "https://www.youtube.com/results")?.appending(queryItems: [URLQueryItem(name: "search_query", value: text)])
+    }
+
+    static func soundCloud(_ text: String) -> URL? {
+        URL(string: "https://soundcloud.com/search")?.appending(queryItems: [URLQueryItem(name: "q", value: text)])
+    }
+
+    static func deezer(_ text: String) -> URL? {
+        URL(string: "https://www.deezer.com/search")?.appending(path: text)
+    }
+
+    static func yandexMusic(_ text: String) -> URL? {
+        URL(string: "https://music.yandex.ru/search")?.appending(queryItems: [URLQueryItem(name: "text", value: text)])
+    }
+
+    /// The video of a recognized song. AudD's pages on lis.tn lead on to a service named after "?".
+    static func youTubeVideo(songPage: URL) -> URL? {
+        guard songPage.host() == "lis.tn", songPage.query() == nil else { return nil }
+        return URL(string: songPage.absoluteString + "?youtube")
     }
 
     static func spotify(_ text: String) -> URL? {

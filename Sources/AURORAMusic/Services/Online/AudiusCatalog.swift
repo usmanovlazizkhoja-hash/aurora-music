@@ -25,21 +25,26 @@ struct AudiusCatalog: Sendable {
     }
 
     /// Popular songs whose authors allow downloads. Among the trending ones only every tenth is.
-    func popularSavable(genre: MusicGenre? = nil) async throws -> [OnlineTrack] {
-        async let first = popularPage(from: 0, genre: genre)
-        async let second = popularPage(from: 100, genre: genre)
+    func popularSavable(_ filter: MusicFilter? = nil) async throws -> [OnlineTrack] {
+        async let first = popularPage(from: 0, filter, savable: true)
+        async let second = popularPage(from: 100, filter, savable: true)
         var known: Set<String> = []
         return try await (first + second).filter { $0.downloadURL != nil && known.insert($0.id).inserted }
     }
 
-    private func popularPage(from offset: Int, genre: MusicGenre?) async throws -> [OnlineTrack] {
+    func popular(_ filter: MusicFilter) async throws -> [OnlineTrack] {
+        try await popularPage(from: 0, filter, savable: false)
+    }
+
+    private func popularPage(from offset: Int, _ filter: MusicFilter?, savable: Bool) async throws -> [OnlineTrack] {
         var query = [
-            URLQueryItem(name: "has_downloads", value: "true"),
             URLQueryItem(name: "sort_method", value: "popular"),
             URLQueryItem(name: "limit", value: "100"),
             URLQueryItem(name: "offset", value: String(offset)),
         ]
-        if let genre { query.append(URLQueryItem(name: "genre", value: genre.audiusName)) }
+        if savable { query.append(URLQueryItem(name: "has_downloads", value: "true")) }
+        query += (filter?.genres ?? []).map { URLQueryItem(name: "genre", value: $0) }
+        query += (filter?.moods ?? []).map { URLQueryItem(name: "mood", value: $0) }
         return try await tracks("search", query)
     }
 

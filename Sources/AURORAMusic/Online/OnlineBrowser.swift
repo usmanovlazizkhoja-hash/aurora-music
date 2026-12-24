@@ -37,6 +37,7 @@ final class OnlineBrowser {
     private struct MusicRequest: Equatable {
         let text: String
         let genre: MusicGenre?
+        let mood: MusicMood?
     }
 
     init(client: any HTTPClient) {
@@ -46,26 +47,31 @@ final class OnlineBrowser {
         apple = AppleCatalog(client: client)
     }
 
-    /// Searches for `text`, or loads suggestions when it is empty. `genre` narrows
+    /// Searches for `text`, or loads suggestions when it is empty. `mood` or `genre` narrows
     /// the suggestions only. Repeating a request that
     /// has succeeded does nothing unless `force` is set.
-    func loadMusic(matching text: String, genre: MusicGenre? = nil, force: Bool = false) async {
+    func loadMusic(matching text: String, genre: MusicGenre? = nil, mood: MusicMood? = nil, force: Bool = false) async {
         let (text, searches) = (Self.query(text), Self.searches(for: text))
         let genre = text.isEmpty ? genre : nil
-        let request = MusicRequest(text: text, genre: genre)
+        let mood = text.isEmpty ? mood : nil
+        let filter = mood?.filter ?? genre?.filter
+        let request = MusicRequest(text: text, genre: genre, mood: mood)
         if !force && musicRequest == request { return }
         musicRequest = request
         songs = .loading
         listening = .loading
         albums = .loading
-        // Concerts and old records are not sorted by genre.
-        concerts = genre == nil ? .loading : .loaded([])
-        records = genre == nil ? .loading : .loaded([])
+        // Concerts and old records are not sorted by mood or genre.
+        concerts = filter == nil ? .loading : .loaded([])
+        records = filter == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         // Each part is shown as soon as its source has answered.
         async let songsShown: Void = load(for: request, into: { $0.songs = $1 }) { [audius] in
-            if text.isEmpty { return try await audius.popularSavable(genre: genre) }
+            if text.isEmpty {
+                let popular = try await audius.popularSavable(filter)
+                return mood == nil ? popular : popular.filter(MusicMood.fits)
+            }
             return try await Self.firstFound(searches) { search in
                 let found = try await audius.search(search, savable: true)
                 // A shorter search brings many other songs: only those with these words are meant.
@@ -73,16 +79,23 @@ final class OnlineBrowser {
             }
         }
         async let listeningShown: Void = load(for: request, into: { $0.listening = $1 }) { [audius] in
-            try await (text.isEmpty ? audius.trending(genre: genre) : audius.search(text)).filter { $0.downloadURL == nil }
+            let found = if let mood {
+                try await audius.popular(mood.filter).filter(MusicMood.fits)
+            } else if text.isEmpty {
+                try await audius.trending(genre: genre)
+            } else {
+                try await audius.search(text)
+            }
+            return found.filter { $0.downloadURL == nil }
         }
         async let albumsShown: Void = load(for: request, into: { $0.albums = $1 }) { [archive] in
-            try await archive.albums(matching: text, genre: genre)
+            try await archive.albums(matching: text, filter: filter)
         }
         async let concertsShown: Void = load(for: request, into: { $0.concerts = $1 }) { [archive] in
-            genre != nil ? [] : try await archive.concerts(matching: text)
+            filter != nil ? [] : try await archive.concerts(matching: text)
         }
         async let recordsShown: Void = load(for: request, into: { $0.records = $1 }) { [archive] in
-            genre != nil ? [] : try await archive.records(matching: text)
+            filter != nil ? [] : try await archive.records(matching: text)
         }
         async let famousShown: Void = load(for: request, into: { $0.famousSongs = $1 }) { [apple] in
             try await Self.firstFound(searches) { try await apple.songs(matching: $0) }
