@@ -28,13 +28,15 @@ final class LibrarySyncTests: XCTestCase {
             container = try ModelContainer(
                 for: Track.self, Playlist.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: "sync-\(UUID().uuidString)"))
+            let suite = "sync-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             account = AuroraAccount(
                 service: FirebaseAuth(key: "K", http: http), google: nil, http: http, web: FakeWebSignIn(),
                 keys: FakeKeyStore(key: "r"), defaults: defaults
             )
             downloads = DownloadManager(
-                client: http, libraryStore: LibraryStore(musicDirectory: directory), context: container.mainContext
+                client: http, libraryStore: LibraryStore(musicDirectory: directory), context: container.mainContext,
+                suite: suite
             )
             stations = FavoriteStations(defaults: defaults)
             sync = LibrarySync(

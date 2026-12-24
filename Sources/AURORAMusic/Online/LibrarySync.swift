@@ -66,7 +66,8 @@ final class LibrarySync {
     func saveIfLinked() async {
         guard isLinked, account.isSignedIn else { return }
         await run { backups, session in
-            if self.stored == nil || self.stored != (try self.current()) { try await self.store(in: backups, session) }
+            let library = try self.current()
+            if self.stored != library { try await self.store(in: backups, session) }
         }
     }
 
