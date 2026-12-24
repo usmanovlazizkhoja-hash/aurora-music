@@ -378,10 +378,10 @@ struct CatalogSongRow: View {
 /// Opens YouTube with the song. Used for songs that AURORA may neither play whole nor download.
 struct WholeSongButton: View {
     let song: String
-    @State private var wanted: WholeSong?
+    @State private var page: WebPage?
 
     var body: some View {
-        Button { wanted = WholeSong(name: song) } label: {
+        Button { page = .youTube(song) } label: {
             HStack(spacing: 5) {
                 Image(systemName: "play.rectangle.fill").accessibilityHidden(true)
                 Text("Whole song")
@@ -398,7 +398,7 @@ struct WholeSongButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens YouTube inside AURORA")
-        .wholeSong($wanted)
+        .webPage($page)
     }
 }
 

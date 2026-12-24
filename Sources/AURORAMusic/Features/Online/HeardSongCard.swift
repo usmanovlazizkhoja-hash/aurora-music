@@ -30,8 +30,7 @@ struct HeardSongCard: View {
     let catalog: [CatalogSong]
     /// AudD's page of the song.
     let songPage: URL?
-    @Environment(YouTubeAccount.self) private var youTube
-    @State private var wanted: WholeSong?
+    @State private var page: WebPage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -50,13 +49,9 @@ struct HeardSongCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            Button { wanted = WholeSong(name: name.searchText, page: songPage) } label: {
+            Button(action: listen) {
                 HStack(spacing: 8) {
-                    if wanted != nil && youTube.isConnected {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "play.fill").accessibilityHidden(true)
-                    }
+                    Image(systemName: "play.fill").accessibilityHidden(true)
                     Text("Listen to the whole song")
                 }
                 .font(.headline)
@@ -72,6 +67,11 @@ struct HeardSongCard: View {
         }
         .padding(16)
         .background(AuroraTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .wholeSong($wanted)
+        .webPage($page)
+    }
+
+    /// Straight to the video when AudD knows it, otherwise to the videos YouTube finds.
+    private func listen() {
+        page = songPage.flatMap(ServiceLinks.youTubeVideo).map(WebPage.init) ?? .youTube(name.searchText)
     }
 }

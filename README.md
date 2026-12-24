@@ -53,7 +53,6 @@ The Online tab needs the internet; everything else works without it. There is no
 - **Downloads** go to the library, where "Downloaded" lists them, and play without internet. The system loads them (background `URLSession`), also while the screen is locked; songs still on their way are remembered when the app closes. The arrow downloads; a lock marks songs whose author allows only listening.
 - **Moods** (chill, sleep, focus, workout and others) collect songs by the genres and moods musicians chose on Audius and by the subjects of the Internet Archive. "Play the mix" plays them in random order. Pieces shorter than one minute or longer than 15 are left out.
 - **Search by sound** uses ShazamKit. Apple refuses it to an app signed with a free Apple ID (error 202, seen on a device). In that case AURORA uses [AudD](https://audd.io) with the user's own key, which is entered once and kept in the Keychain. It can be tried without a key first: AudD publishes the token `test` for up to 10 searches a day. The app and this repository contain no private key. A search sends AudD 5 seconds from the microphone, and another 9 if those are not enough; the recording is deleted from the device at once. For the App Store, a key must not be asked of users or put into the app: use ShazamKit with a paid developer account, or a server.
-- **YouTube account** (optional): the user signs in on Google's page in the system's sign-in window (OAuth with PKCE, read-only access to playlists). The renewing token stays in the Keychain; YouTube's answers are not stored. Liked songs, playlists and the videos of recognized songs play in YouTube's embedded player, with its picture, controls and ads, and pause when AURORA leaves the screen. Disconnecting returns the permission to Google. This needs `GOOGLE_CLIENT_ID` in `project.yml` (type iOS, YouTube Data API v3 enabled); without it the feature is hidden. By default Google allows 100 song searches a day for all users together, and 100 users until it has verified the app. YouTube's terms forbid charging for this part.
 - **Tidy song names** (Library, sort menu) suggests names without additions such as "(muzod.net)", and takes the name from the artist field when the title says only "song". The user confirms them; the files are not changed.
 
 ## Sound engine
@@ -116,7 +115,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.5.0`, `CFBundleVersion` is `13`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.7`, `CFBundleVersion` is `12`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -124,8 +123,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.5.0` | `MARKETING_VERSION` |
-| Build number | `13` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.4.7` | `MARKETING_VERSION` |
+| Build number | `12` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |
@@ -144,7 +143,7 @@ English is the source language; Russian is in `Resources/Localizable.xcstrings`.
 - **`UserDefaults`** (reason CA92.1: the app reads only its own data): the playback queue, sort order, sound settings, favourite stations, songs found by sound and unfinished downloads.
 - No tracking.
 
-Not declared: words typed into the online search go to Apple, Audius, the Internet Archive, Radio Browser and, for a user who has connected it, YouTube only to answer that search. Playlists are read from YouTube to show them and are not kept. The user's own music files are never uploaded. An App Store release also needs a privacy policy that says all this. Update the manifest whenever another API category that requires a reason, or a third-party SDK, is introduced.
+Not declared: words typed into the online search go to Apple, Audius, the Internet Archive and Radio Browser only to answer that search. The user's own music files are never uploaded. An App Store release also needs a privacy policy that says all this. Update the manifest whenever another API category that requires a reason, or a third-party SDK, is introduced.
 
 ## Install without a Mac
 After its tests pass, every push to `main` or `online` also builds the app for a real iPhone and attaches an unsigned `AURORA-Music.ipa` to the `iphone-build` release. A tool such as Sideloadly signs it with an Apple ID while installing. With a free Apple ID the app stops opening after 7 days and must be installed again over the existing one.

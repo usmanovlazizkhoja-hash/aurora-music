@@ -5,7 +5,6 @@ struct SettingsView: View {
     @Environment(\.libraryStore) private var libraryStore
     @Query private var tracks: [Track]
     @Environment(AudioSettingsStore.self) private var audioSettings
-    @Environment(YouTubeAccount.self) private var youTube
     @State private var storageUsed: Int64?
 
     private var version: String {
@@ -29,7 +28,6 @@ struct SettingsView: View {
                 } footer: {
                     Text("Turn this on only if the sound stutters or disappears. The equalizer, crossfade and volume levelling do not work with it. Restart AURORA after changing this.")
                 }
-                if youTube.isAvailable { YouTubeSettingsSection() }
                 Section("Library") {
                     LabeledContent("Songs", value: tracks.count.formatted())
                     LabeledContent(
@@ -43,7 +41,7 @@ struct SettingsView: View {
                 } header: {
                     Text("AURORA")
                 } footer: {
-                    Text("Your music stays on this device. AURORA needs no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser, Apple and, if you have connected it, YouTube. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.")
+                    Text("Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.")
                 }
             }
             .scrollContentBackground(.hidden)

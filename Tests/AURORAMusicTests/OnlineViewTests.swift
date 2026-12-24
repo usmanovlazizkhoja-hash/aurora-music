@@ -38,7 +38,6 @@ final class OnlineViewTests: XCTestCase {
         let view = OnlineView(requestedSearch: .constant(nil))
             .environment(browser)
             .environment(recognition)
-            .environment(YouTubeAccount(http: client))
             .environment(PlayerHarness().controller)
             .environment(OnlinePlayer(
                 engine: FakeStreamEngine(), focus: focus, sessionEvents: FakeAudioSessionEvents(), loadArtwork: { _ in nil }
