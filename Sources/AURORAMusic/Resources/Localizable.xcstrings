@@ -1197,6 +1197,16 @@
         }
       }
     },
+    "Listen to the whole song": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слушать песню целиком"
+          }
+        }
+      }
+    },
     "Listening… Tap to stop": {
       "localizations": {
         "ru": {
@@ -1783,6 +1793,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Недавно слушали"
+          }
+        }
+      }
+    },
+    "Recognized": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узнала песню"
           }
         }
       }
