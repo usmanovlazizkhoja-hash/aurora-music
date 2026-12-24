@@ -2699,6 +2699,16 @@
         }
       }
     },
+    "This video did not play here. Try another one from the list, or open it on YouTube.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это видео здесь не включилось. Выберите другое из списка или откройте его на YouTube."
+          }
+        }
+      }
+    },
     "Tidy song names": {
       "localizations": {
         "ru": {
