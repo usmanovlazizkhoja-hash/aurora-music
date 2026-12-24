@@ -34,6 +34,14 @@ final class FakeHTTPClient: HTTPClient, FileDownloading, @unchecked Sendable {
         return try await data(from: url)
     }
 
+    /// The tokens sent with the requests of a signed-in user.
+    private(set) var tokens: [String] = []
+
+    func data(from url: URL, token: String) async throws -> Data {
+        lock.withLock { tokens.append(token) }
+        return try await data(from: url)
+    }
+
     func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile {
         progress(0.5)
         let data = try await data(from: url)
@@ -97,6 +105,24 @@ final class FakeRecorder: SoundRecording {
     func record(for duration: Duration) async throws -> Data {
         lengths.append(duration)
         return try result.get()
+    }
+}
+
+@MainActor
+final class FakeWebSignIn: WebSignIn {
+    /// Makes the address the page ends with from the address of the page.
+    var answer: (URL, String) throws -> URL = { _, _ in throw CancellationError() }
+    private(set) var pages: [URL] = []
+
+    func open(_ page: URL, returningTo scheme: String) async throws -> URL {
+        pages.append(page)
+        return try answer(page, scheme)
+    }
+}
+
+extension YouTubeAccount {
+    convenience init(http: FakeHTTPClient, web: FakeWebSignIn = FakeWebSignIn(), keys: FakeKeyStore = FakeKeyStore()) {
+        self.init(client: GoogleClient(id: "123-abc.apps.googleusercontent.com"), http: http, web: web, keys: keys)
     }
 }
 

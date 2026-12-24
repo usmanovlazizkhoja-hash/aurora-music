@@ -13,6 +13,7 @@ struct AURORAMusicApp: App {
     @State private var onlineBrowser: OnlineBrowser
     @State private var downloads: DownloadManager
     @State private var recognition: SongRecognition
+    @State private var youTube: YouTubeAccount
     @State private var favoriteStations = FavoriteStations()
 
     init() {
@@ -32,6 +33,7 @@ struct AURORAMusicApp: App {
         _onlineBrowser = State(initialValue: dependencies.onlineBrowser)
         _downloads = State(initialValue: dependencies.downloads)
         _recognition = State(initialValue: dependencies.recognition)
+        _youTube = State(initialValue: dependencies.youTube)
     }
 
     var body: some Scene {
@@ -45,6 +47,7 @@ struct AURORAMusicApp: App {
                 .environment(onlineBrowser)
                 .environment(downloads)
                 .environment(recognition)
+                .environment(youTube)
                 .environment(favoriteStations)
                 .task { await loudnessAnalyzer.analyzeMissing() }
                 .environment(\.libraryStore, libraryStore)
