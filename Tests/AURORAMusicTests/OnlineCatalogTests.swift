@@ -63,13 +63,64 @@ final class OnlineCatalogTests: XCTestCase {
         client.answer("api.audius.co", #"{"data":[{"id":"d","title":"Stream","user":{"name":"U"},"duration":200}]}"#)
         client.answer("archive.org", #"{"response":{"docs":[]}}"#)
         let browser = OnlineBrowser(client: client)
-        await browser.loadMusic(matching: "", mood: .sleep)
-        XCTAssertEqual(browser.songs.items.map(\.title), ["Song"])
-        XCTAssertEqual(browser.listening.items.map(\.title), ["Stream"])
+        let songs = await browser.songs(of: .mood(.sleep))
+        XCTAssertEqual(songs?.items.map(\.title), ["Song", "Stream"])
+        _ = await browser.albums(of: .mood(.sleep))
         let addresses = client.requests.map(\.absoluteString)
         XCTAssertEqual(addresses.filter { $0.contains("audius") && $0.contains("genre=Ambient&genre=Classical&mood=Peaceful") }.count, 3)
         XCTAssertEqual(addresses.filter { $0.contains("archive.org") && $0.contains("meditation") }.count, 1)
-        XCTAssertEqual(addresses.count, 4, "Concerts and records have no mood: \(addresses)")
+        XCTAssertEqual(addresses.count, 4)
+    }
+
+    func testAPlaylistHasManyArtistsAndDownloadsFirst() {
+        var songs = (0..<5).map { index in
+            var song = OnlineTrack.sample("a\(index)")
+            song.duration = 200
+            return song
+        }
+        let savable = OnlineTrack(
+            id: "b", source: .audius, title: "b", artist: "Other", duration: 200,
+            streamURL: songs[0].streamURL, downloadURL: songs[0].streamURL
+        )
+        songs += [savable, savable]
+        XCTAssertEqual(MusicCollection.arranged(songs, savableFirst: true).map(\.title), ["b", "a0", "a1", "a2"])
+        XCTAssertEqual(MusicCollection.arranged(songs, savableFirst: false).map(\.title), ["a0", "a1", "a2", "b"])
+        XCTAssertEqual(Set(MusicCollection.all).count, MusicCollection.all.count)
+    }
+
+    private func chart(_ songs: [(Int, String)]) -> String {
+        let entries = songs.map {
+            """
+            {"im:name":{"label":"\($0.1)"},"im:artist":{"label":"Star"},"im:image":[{"label":"https://i/55.png"},{"label":"https://i/170.png"}],
+            "link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/\($0.0)"}},{"attributes":{"rel":"enclosure","href":"https://a/\($0.0).m4a"}}],
+            "id":{"label":"x","attributes":{"im:id":"\($0.0)"}}}
+            """
+        }
+        return #"{"feed":{"entry":["# + entries.joined(separator: ",") + "]}}"
+    }
+
+    @MainActor
+    func testTheWorldListJoinsCountriesAndSurvivesASilentOne() async {
+        client.answer("/us/rss", chart([(1, "Only here"), (2, "Everywhere")]))
+        client.answer("/gb/rss", chart([(2, "Everywhere"), (3, "Third")]))
+        client.answer("/de/rss", chart([(2, "Everywhere")]))
+        client.answer("/uz/rss", #"{"feed":{}}"#)
+        let browser = OnlineBrowser(client: client)
+        XCTAssertEqual(browser.chart(of: nil), .loading)
+        await browser.loadChart(of: nil)
+        let songs = browser.chart(of: nil).items
+        XCTAssertEqual(songs.map(\.title), ["Everywhere", "Only here", "Third"])
+        XCTAssertEqual(songs.first?.excerptURL?.absoluteString, "https://a/2.m4a")
+        XCTAssertEqual(songs.first?.artworkURL?.absoluteString, "https://i/170.png")
+        let count = client.requests.count
+        await browser.loadChart(of: nil)
+        XCTAssertEqual(client.requests.count, count, "A list is loaded once")
+        await browser.loadChart(of: "UZ")
+        XCTAssertEqual(browser.chart(of: "UZ"), .loaded([]))
+        await browser.loadChart(of: "FR")
+        guard case .failed = browser.chart(of: "FR") else { return XCTFail("An error must be told") }
+        XCTAssertEqual(OnlineBrowser.countries(own: "TR").first, "TR")
+        XCTAssertEqual(OnlineBrowser.countries(own: "001").first, "UZ")
     }
 
     @MainActor

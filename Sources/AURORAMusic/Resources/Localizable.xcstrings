@@ -217,6 +217,16 @@
         }
       }
     },
+    "AURORA playlists": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плейлисты Авроры"
+          }
+        }
+      }
+    },
     "Acoustic": {
       "localizations": {
         "ru": {
@@ -347,6 +357,16 @@
         }
       }
     },
+    "All popular songs and countries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь список и страны"
+          }
+        }
+      }
+    },
     "All selected tracks are already in your library.": {
       "localizations": {
         "ru": {
@@ -383,16 +403,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отрывок. Вся песня есть в Apple Music."
-          }
-        }
-      }
-    },
-    "Any mood": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Любое настроение"
           }
         }
       }
@@ -483,6 +493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Баланс"
+          }
+        }
+      }
+    },
+    "Best of all time": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучшее за всё время"
           }
         }
       }
@@ -797,6 +817,16 @@
         }
       }
     },
+    "Download as a playlist": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать плейлистом"
+          }
+        }
+      }
+    },
     "Download for free": {
       "localizations": {
         "ru": {
@@ -1063,6 +1093,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хип-хоп"
+          }
+        }
+      }
+    },
+    "Hits of the week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хиты недели"
           }
         }
       }
@@ -1367,6 +1407,16 @@
         }
       }
     },
+    "New talents": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые таланты"
+          }
+        }
+      }
+    },
     "Next track": {
       "localizations": {
         "ru": {
@@ -1657,16 +1707,6 @@
         }
       }
     },
-    "Play the mix: %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить подборку: %@"
-          }
-        }
-      }
-    },
     "Playback": {
       "localizations": {
         "ru": {
@@ -1773,6 +1813,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поп"
+          }
+        }
+      }
+    },
+    "Popular": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное"
+          }
+        }
+      }
+    },
+    "Popular in the world": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное в мире"
           }
         }
       }
@@ -2373,6 +2433,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Автор разрешил слушать эту песню здесь, но не скачивать. Песни со стрелкой можно скачать."
+          }
+        }
+      }
+    },
+    "The best-selling songs of the iTunes Store. The world list joins the lists of large countries. Tap a song to hear half a minute; Whole song opens YouTube. These songs cannot be downloaded.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самые продаваемые песни iTunes Store. Мировой список собран из списков больших стран. Нажмите на песню, чтобы услышать полминуты, а «Целиком» откроет YouTube. Скачать эти песни нельзя."
           }
         }
       }

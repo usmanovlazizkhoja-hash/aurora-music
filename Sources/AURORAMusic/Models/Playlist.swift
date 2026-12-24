@@ -44,6 +44,20 @@ final class Playlist {
         trackOrder = order
     }
 
+    /// Adds a downloaded song at its place in `order`, a list of `onlineID`s: songs of a
+    /// playlist arrive in any order.
+    func add(_ track: Track, following order: [String]) {
+        guard !contains(track) else { return }
+        func place(_ track: Track) -> Int { track.onlineID.flatMap { order.firstIndex(of: $0) } ?? .max }
+        let present = orderedTracks
+        let own = place(track)
+        let position = present.firstIndex { place($0) > own } ?? present.count
+        var ids = present.map(\.id)
+        ids.insert(track.id, at: position)
+        tracks.append(track)
+        trackOrder = ids
+    }
+
     /// `offsets` refer to `orderedTracks`.
     func removeTracks(at offsets: IndexSet) {
         let ordered = orderedTracks

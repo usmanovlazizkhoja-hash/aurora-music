@@ -24,6 +24,17 @@ final class DownloadManager {
     @ObservationIgnored private var pending: [OnlineTrack] = [] {
         didSet { remember() }
     }
+    /// Playlists whose songs are still on their way.
+    private struct Wish: Codable {
+        let playlist: UUID
+        /// All songs of the playlist in their order, by `OnlineTrack.id`.
+        let order: [String]
+        var missing: Set<String>
+    }
+
+    @ObservationIgnored private var wishes: [Wish] = [] {
+        didSet { rememberWishes() }
+    }
     @ObservationIgnored private var jobs: [String: Task<Void, Never>] = [:]
     /// Files are added one after another, so that equal ones are noticed.
     @ObservationIgnored private var lastImport: Task<Void, Never>?
@@ -33,6 +44,7 @@ final class DownloadManager {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let defaults: UserDefaults
     private static let pendingKey = "aurora.downloads.pending"
+    private static let wishesKey = "aurora.downloads.playlists"
 
     init(
         downloader: any FileDownloading,
@@ -47,6 +59,8 @@ final class DownloadManager {
         self.context = context
         self.defaults = defaults
         refresh()
+        wishes = rememberedWishes()
+        fillPlaylists()
         save(remembered())
     }
 
@@ -93,6 +107,71 @@ final class DownloadManager {
             pending.append(track)
             jobs[track.id] = Task { await load(track) }
         }
+    }
+
+    /// Saves the songs and collects them in a playlist, which is created when there is none of
+    /// this name. Songs that are already in the library join it at once.
+    func save(_ tracks: [OnlineTrack], asPlaylist name: String?) {
+        if let name { wish(for: tracks.filter { $0.downloadURL != nil }.map(\.id), in: name) }
+        save(tracks)
+    }
+
+    private func wish(for ids: [String], in name: String) {
+        guard !ids.isEmpty else { return }
+        do {
+            let playlist: Playlist
+            if let known = try context.fetch(FetchDescriptor<Playlist>(predicate: #Predicate { $0.name == name })).first {
+                playlist = known
+            } else {
+                playlist = Playlist(name: name)
+                context.insert(playlist)
+                try context.save()
+            }
+            let id = playlist.id
+            wishes.removeAll { $0.playlist == id }
+            wishes.append(Wish(playlist: id, order: ids, missing: Set(ids)))
+            fillPlaylists()
+        } catch {
+            context.rollback()
+            AppLog.library.error("A playlist was not created: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Puts songs that have reached the library into the playlists that wait for them.
+    private func fillPlaylists() {
+        guard !wishes.isEmpty else { return }
+        do {
+            let playlists = try context.fetch(FetchDescriptor<Playlist>())
+            let saved = try context.fetch(FetchDescriptor<Track>(predicate: #Predicate { $0.onlineID != nil }))
+            var rest: [Wish] = []
+            // A playlist the user has deleted waits for nothing.
+            for var wish in wishes {
+                guard let playlist = playlists.first(where: { $0.id == wish.playlist }) else { continue }
+                for track in saved {
+                    guard let id = track.onlineID, wish.missing.remove(id) != nil else { continue }
+                    playlist.add(track, following: wish.order)
+                }
+                if !wish.missing.isEmpty { rest.append(wish) }
+            }
+            try context.save()
+            wishes = rest
+        } catch {
+            context.rollback()
+            AppLog.library.error("A playlist was not filled: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func rememberWishes() {
+        do {
+            defaults.set(try JSONEncoder().encode(wishes), forKey: Self.wishesKey)
+        } catch {
+            AppLog.online.error("Playlists could not be remembered: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func rememberedWishes() -> [Wish] {
+        guard let data = defaults.data(forKey: Self.wishesKey) else { return [] }
+        return (try? JSONDecoder().decode([Wish].self, from: data)) ?? []
     }
 
     /// Takes back songs whose download has not begun. Those being downloaded are finished.
@@ -157,6 +236,7 @@ final class DownloadManager {
         do {
             try await importFile(result.get(), as: track)
             states[track.id] = .finished
+            fillPlaylists()
             onSaved?()
         } catch {
             AppLog.online.error("A song was not saved: \(error.localizedDescription, privacy: .public)")

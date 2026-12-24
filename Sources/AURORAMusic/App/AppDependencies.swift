@@ -65,6 +65,8 @@ struct AppDependencies {
         downloads.onSaved = { Task { await loudnessAnalyzer.analyzeMissing() } }
         let microphone = Microphone(audioSession: audioSession)
         let keys = KeychainKeyStore()
+        // Version 0.5.0 could connect YouTube; its permission is not used any more.
+        try? KeychainKeyStore(account: "google").save(nil)
         let recognition = SongRecognition(
             shazam: ShazamListener(microphone: microphone),
             audD: AudDListener(recorder: MicrophoneRecorder(microphone: microphone), client: client, keys: keys),
