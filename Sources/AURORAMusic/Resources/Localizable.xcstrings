@@ -387,6 +387,16 @@
         }
       }
     },
+    "Any mood": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любое настроение"
+          }
+        }
+      }
+    },
     "Apple does not let this copy of AURORA use Shazam, because it is installed with a free Apple ID. The AudD service will recognize songs instead.": {
       "localizations": {
         "ru": {
@@ -533,6 +543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сменить ключ"
+          }
+        }
+      }
+    },
+    "Chill": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чилл"
           }
         }
       }
@@ -977,6 +997,16 @@
         }
       }
     },
+    "Focus": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для работы"
+          }
+        }
+      }
+    },
     "Folk": {
       "localizations": {
         "ru": {
@@ -987,12 +1017,12 @@
         }
       }
     },
-    "For each search, AudD receives a recording of 8 seconds from the microphone.": {
+    "For each search, AudD receives a short recording from the microphone.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
+            "value": "При каждом поиске AudD получает короткую запись с микрофона."
           }
         }
       }
@@ -1013,6 +1043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Найдено раньше"
+          }
+        }
+      }
+    },
+    "Good mood": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хорошее настроение"
           }
         }
       }
@@ -1557,12 +1597,32 @@
         }
       }
     },
+    "Or listen here:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Или послушайте здесь:"
+          }
+        }
+      }
+    },
     "Or paste a name": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Или вставьте название"
+          }
+        }
+      }
+    },
+    "Party": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вечеринка"
           }
         }
       }
@@ -1593,6 +1653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Играть следующей"
+          }
+        }
+      }
+    },
+    "Play the mix: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить подборку: %@"
           }
         }
       }
@@ -1907,6 +1977,26 @@
         }
       }
     },
+    "Romantic": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Романтика"
+          }
+        }
+      }
+    },
+    "Sad": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Грустное"
+          }
+        }
+      }
+    },
     "Same volume for all songs": {
       "localizations": {
         "ru": {
@@ -2003,6 +2093,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Простой плеер"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для сна"
           }
         }
       }
@@ -2537,12 +2637,12 @@
         }
       }
     },
-    "Up to 10 searches a day, no sign-up. For each search, AudD receives a recording of 8 seconds from the microphone.": {
+    "Up to 10 searches a day, no sign-up. For each search, AudD receives a short recording from the microphone.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "До 10 поисков в день, без регистрации. При каждом поиске AudD получает запись с микрофона длиной 8 секунд."
+            "value": "До 10 поисков в день, без регистрации. При каждом поиске AudD получает короткую запись с микрофона."
           }
         }
       }
@@ -2637,6 +2737,16 @@
         }
       }
     },
+    "Workout": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тренировка"
+          }
+        }
+      }
+    },
     "Your library is waiting": {
       "localizations": {
         "ru": {
@@ -2647,12 +2757,12 @@
         }
       }
     },
-    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have entered a key of AudD, sends AudD a recording of 8 seconds.": {
+    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы ввели ключ AudD, отправляет в AudD запись длиной 8 секунд."
+            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD короткую запись."
           }
         }
       }

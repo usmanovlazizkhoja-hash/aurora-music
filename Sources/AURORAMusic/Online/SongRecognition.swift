@@ -40,6 +40,9 @@ final class SongRecognition {
         didSet { defaults.set(history, forKey: Self.historyKey) }
     }
 
+    /// Pages of the songs recognized since AURORA was opened, by the name of the song.
+    private(set) var links: [String: URL] = [:]
+
     /// Neither Shazam nor AudD can be used yet.
     var needsKey: Bool { refusal != nil && !hasKey }
 
@@ -85,7 +88,9 @@ final class SongRecognition {
             }
         }
         switch result {
-        case let .found(song): accept(song)
+        case let .found(song, link):
+            if let link, let name = Self.songName(in: song) { links[name] = link }
+            accept(song)
         case .nothing: outcome = .nothing
         case .microphoneDenied: outcome = .microphoneDenied
         case .microphoneBusy: outcome = .microphoneBusy

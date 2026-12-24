@@ -17,6 +17,7 @@ struct OnlineView: View {
     @State private var heardSong: String?
     @State private var country: String?
     @State private var genre: MusicGenre?
+    @State private var mood: MusicMood?
     @State private var isSoundSearchPresented = false
     @State private var isSearchFieldActive = false
 
@@ -26,6 +27,7 @@ struct OnlineView: View {
         let text: String
         let country: String?
         let genre: MusicGenre?
+        let mood: MusicMood?
         let retry: Int
     }
 
@@ -33,7 +35,7 @@ struct OnlineView: View {
     @State private var handledRetry = 0
 
     private var request: Request {
-        Request(section: section, text: searchText, country: country, genre: genre, retry: retry)
+        Request(section: section, text: searchText, country: country, genre: genre, mood: mood, retry: retry)
     }
 
     var body: some View {
@@ -51,7 +53,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre, mood: $mood) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -100,12 +102,12 @@ struct OnlineView: View {
         let force = retry != handledRetry
         handledRetry = retry
         // Wait until the user stops typing.
-        if !searchText.isEmpty && !force {
+        if !searchText.isEmpty && searchText != heardSong && !force {
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
         }
         switch section {
-        case .music: await browser.loadMusic(matching: searchText, genre: genre, force: force)
+        case .music: await browser.loadMusic(matching: searchText, genre: genre, mood: mood, force: force)
         case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
         }
     }
@@ -150,10 +152,13 @@ struct SearchWays: View {
 
 private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
+    @Environment(SongRecognition.self) private var recognition
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
     let heardSong: String?
+    /// Only one of the two is chosen at a time.
     @Binding var genre: MusicGenre?
+    @Binding var mood: MusicMood?
     let onRetry: () -> Void
 
     private var isSearching: Bool { !searchText.isEmpty }
@@ -182,7 +187,11 @@ private struct OnlineMusicList: View {
     var body: some View {
         List {
             if isHeard {
-                HeardSongCard(name: HeardSongName(searchText), catalog: browser.famousSongs.items)
+                HeardSongCard(
+                    name: HeardSongName(searchText),
+                    catalog: browser.famousSongs.items,
+                    songPage: recognition.links[searchText]
+                )
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -208,8 +217,16 @@ private struct OnlineMusicList: View {
             }
             if !isSearching {
                 ChoiceBar(
+                    everything: "Any mood", values: MusicMood.allCases, name: \.title, selection: $mood
+                )
+                ChoiceBar(
                     everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
                 )
+            }
+            if !isSearching, let mood {
+                MixButton(mood: mood, songs: browser.songs.items + browser.listening.items)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             if isHeard && browser.songs == .loaded([]) {
                 // Nothing to download: what can be heard comes first.
@@ -227,7 +244,7 @@ private struct OnlineMusicList: View {
                     SectionTitle("Albums to download")
                 }
             }
-            if isSearching ? browser.concerts != .loaded([]) : genre == nil {
+            if isSearching ? browser.concerts != .loaded([]) : genre == nil && mood == nil {
                 Section {
                     ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
                         NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
@@ -237,7 +254,7 @@ private struct OnlineMusicList: View {
                     SectionTitle("Live concerts to download")
                 }
             }
-            if isSearching ? browser.records != .loaded([]) : genre == nil {
+            if isSearching ? browser.records != .loaded([]) : genre == nil && mood == nil {
                 Section {
                     ContentRows(content: browser.records, onRetry: onRetry) { record, _ in
                         NavigationLink(value: record) { OnlineAlbumRow(album: record) }
@@ -259,7 +276,14 @@ private struct OnlineMusicList: View {
             }
         }
         .onChange(of: searchText) { showsAllSongs = false }
-        .onChange(of: genre) { showsAllSongs = false }
+        .onChange(of: genre) {
+            showsAllSongs = false
+            if genre != nil { mood = nil }
+        }
+        .onChange(of: mood) {
+            showsAllSongs = false
+            if mood != nil { genre = nil }
+        }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
@@ -270,8 +294,11 @@ private struct OnlineMusicList: View {
             ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
                 CatalogSongRow(song: song)
             }
-            SearchElsewhereRow(text: OnlineBrowser.query(searchText))
-                .listRowBackground(Color.clear)
+            // The card of a recognized song already has these.
+            if !isHeard {
+                SearchElsewhereRow(text: OnlineBrowser.query(searchText))
+                    .listRowBackground(Color.clear)
+            }
             NoteRow("Tap a song to hear half a minute of it. Whole song opens YouTube here: choose a video there. YouTube may show ads, and these songs cannot be downloaded.")
         } header: {
             SectionTitle("Well-known songs")

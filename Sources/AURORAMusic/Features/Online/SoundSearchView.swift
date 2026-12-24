@@ -92,7 +92,7 @@ struct SoundSearchView: View {
                     .multilineTextAlignment(.center)
             }
             if recognition.hasKey {
-                Text("For each search, AudD receives a recording of 8 seconds from the microphone.")
+                Text("For each search, AudD receives a short recording from the microphone.")
                     .font(.footnote)
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .multilineTextAlignment(.center)
@@ -109,7 +109,7 @@ struct SoundSearchView: View {
                 Text("Try without a key").frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
-            Text("Up to 10 searches a day, no sign-up. For each search, AudD receives a recording of 8 seconds from the microphone.")
+            Text("Up to 10 searches a day, no sign-up. For each search, AudD receives a short recording from the microphone.")
                 .font(.footnote)
                 .foregroundStyle(AuroraTheme.secondaryText)
             Divider()

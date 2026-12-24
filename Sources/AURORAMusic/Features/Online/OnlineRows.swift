@@ -432,14 +432,25 @@ struct SearchElsewhereRow: View {
     @State private var page: WebPage?
 
     var body: some View {
-        HStack(spacing: 10) {
-            link("Apple Music", to: ServiceLinks.appleMusic(text))
-            Button { page = .youTube(text) } label: { caption("YouTube") }
-                .buttonStyle(.borderless)
-            link("Spotify", to: ServiceLinks.spotify(text))
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                inside("YouTube", ServiceLinks.youTube(text))
+                inside("SoundCloud", ServiceLinks.soundCloud(text))
+                link("Spotify", to: ServiceLinks.spotify(text))
+                link("Apple Music", to: ServiceLinks.appleMusic(text))
+                link("Yandex Music", to: ServiceLinks.yandexMusic(text))
+                link("Deezer", to: ServiceLinks.deezer(text))
+            }
         }
+        .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
         .webPage($page)
+    }
+
+    /// Plays without an account, so it opens inside AURORA. The others work best in their own apps.
+    private func inside(_ name: String, _ url: URL?) -> some View {
+        Button { page = url.map(WebPage.init) } label: { caption(name) }
+            .buttonStyle(.borderless)
     }
 
     @ViewBuilder
@@ -457,10 +468,10 @@ struct SearchElsewhereRow: View {
         Text(verbatim: name)
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .fixedSize()
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 40)
             .background(AuroraTheme.elevated, in: Capsule())
     }
 }

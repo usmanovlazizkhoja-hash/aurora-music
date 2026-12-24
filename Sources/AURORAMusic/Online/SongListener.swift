@@ -1,8 +1,8 @@
 import Foundation
 
 enum ListenResult: Equatable, Sendable {
-    /// Title and artist.
-    case found(String)
+    /// Title and artist, and the page that leads to the song in other services if there is one.
+    case found(String, link: URL? = nil)
     case nothing
     case microphoneDenied
     case microphoneBusy

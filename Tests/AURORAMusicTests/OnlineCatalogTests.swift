@@ -47,10 +47,29 @@ final class OnlineCatalogTests: XCTestCase {
           {"id":"b","title":"Listen only","user":{"name":"B"},"is_downloadable":false}
         ]}
         """)
-        let songs = try await AudiusCatalog(client: client).popularSavable(genre: .rock)
+        let songs = try await AudiusCatalog(client: client).popularSavable(MusicGenre.rock.filter)
         XCTAssertEqual(songs.map(\.title), ["Open"])
         XCTAssertEqual(client.requests.count, 2)
         XCTAssertTrue(client.requests.allSatisfy { $0.absoluteString.contains("genre=Rock") })
+    }
+
+    @MainActor
+    func testAMoodCollectsSongsOfFittingLength() async {
+        client.answer("has_downloads=true", """
+        {"data":[{"id":"a","title":"Song","user":{"name":"U"},"is_downloadable":true,"duration":180},
+        {"id":"b","title":"Ringtone","user":{"name":"U"},"is_downloadable":true,"duration":20},
+        {"id":"c","title":"Hour","user":{"name":"U"},"is_downloadable":true,"duration":3600}]}
+        """)
+        client.answer("api.audius.co", #"{"data":[{"id":"d","title":"Stream","user":{"name":"U"},"duration":200}]}"#)
+        client.answer("archive.org", #"{"response":{"docs":[]}}"#)
+        let browser = OnlineBrowser(client: client)
+        await browser.loadMusic(matching: "", mood: .sleep)
+        XCTAssertEqual(browser.songs.items.map(\.title), ["Song"])
+        XCTAssertEqual(browser.listening.items.map(\.title), ["Stream"])
+        let addresses = client.requests.map(\.absoluteString)
+        XCTAssertEqual(addresses.filter { $0.contains("audius") && $0.contains("genre=Ambient&genre=Classical&mood=Peaceful") }.count, 3)
+        XCTAssertEqual(addresses.filter { $0.contains("archive.org") && $0.contains("meditation") }.count, 1)
+        XCTAssertEqual(addresses.count, 4, "Concerts and records have no mood: \(addresses)")
     }
 
     @MainActor

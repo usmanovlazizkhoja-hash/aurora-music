@@ -49,7 +49,8 @@ final class MicrophoneRecorder: SoundRecording {
         defer { try? FileManager.default.removeItem(at: file) }
         let recorder = try AVAudioRecorder(url: file, settings: [
             AVFormatIDKey: kAudioFormatLinearPCM,
-            AVSampleRateKey: 44_100,
+            // Enough to recognize a song, and half as much to send as CD quality.
+            AVSampleRateKey: 22_050,
             AVNumberOfChannelsKey: 1,
             AVLinearPCMBitDepthKey: 16,
         ])

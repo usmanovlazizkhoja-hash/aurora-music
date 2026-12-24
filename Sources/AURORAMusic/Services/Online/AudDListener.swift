@@ -3,8 +3,8 @@ import Foundation
 /// `SongListening` backed by AudD: a short recording is sent there and deleted at once.
 @MainActor
 final class AudDListener: SongListening {
-    /// The service compares at most the first 12 seconds; a few are usually enough.
-    static let length = Duration.seconds(8)
+    /// A few seconds are usually enough. Only when they are not, a longer piece follows.
+    static let lengths = [Duration.seconds(5), .seconds(9)]
 
     private let recorder: any SoundRecording
     private let catalog: AudDCatalog
@@ -22,8 +22,12 @@ final class AudDListener: SongListening {
         guard let key = keys.key else { return .keyRejected }
         let work = Task { [recorder, catalog] () -> ListenResult in
             do {
-                let recording = try await recorder.record(for: Self.length)
-                return try await catalog.song(in: recording, key: key)
+                for length in Self.lengths {
+                    let recording = try await recorder.record(for: length)
+                    let result = try await catalog.song(in: recording, key: key)
+                    if result != .nothing { return result }
+                }
+                return .nothing
             } catch is CancellationError {
                 return .cancelled
             } catch Microphone.Refusal.denied {

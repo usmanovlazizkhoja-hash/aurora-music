@@ -27,9 +27,9 @@ struct ArchiveCatalog: Sendable {
 
     let client: any HTTPClient
 
-    func albums(matching text: String, genre: MusicGenre? = nil) async throws -> [OnlineAlbum] {
+    func albums(matching text: String, filter: MusicFilter? = nil) async throws -> [OnlineAlbum] {
         var query = Self.openAlbums + Self.condition(for: text)
-        if let genre { query += " AND subject:\(genre.archiveSubjects)" }
+        if let filter { query += " AND subject:\(filter.subjects)" }
         return try await items(query)
     }
 

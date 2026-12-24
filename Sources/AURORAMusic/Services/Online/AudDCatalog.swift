@@ -46,13 +46,14 @@ struct AudDCatalog: Sendable {
             }
         }
         let names = [answer.song?.title, answer.song?.artist].compactMap { $0 }.filter { !$0.isEmpty }
-        return names.isEmpty ? .nothing : .found(names.joined(separator: " – "))
+        return names.isEmpty ? .nothing : .found(names.joined(separator: " – "), link: URL(secure: answer.song?.song_link))
     }
 
     private struct Answer: Decodable {
         struct Song: Decodable {
             let title: String?
             let artist: String?
+            let song_link: String?
         }
         struct Refusal: Decodable {
             let error_code: Int?
