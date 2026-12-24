@@ -2827,22 +2827,22 @@
         }
       }
     },
-    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD короткую запись."
-          }
-        }
-      }
-    },
     "Your music.\nYour sound.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Ваша музыка.\nВаш звук."
+          }
+        }
+      }
+    },
+    "Your own music files are never sent anywhere, and AURORA's developer receives no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши файлы с музыкой никуда не отправляются, и разработчик AURORA не получает данных. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD несколько секунд звука с микрофона. Эти сервисы обращаются с полученным по своим правилам."
           }
         }
       }
