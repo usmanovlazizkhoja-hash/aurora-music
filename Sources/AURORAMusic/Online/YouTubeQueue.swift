@@ -28,9 +28,8 @@ final class YouTubeQueue: Identifiable {
 
     init(videos: [YouTubeVideo], startingAt start: YouTubeVideo? = nil) {
         self.videos = videos
-        let first = start.flatMap { videos.firstIndex(of: $0) } ?? 0
-        index = first
-        isRefused = videos.indices.contains(first) && !videos[first].isEmbeddable
+        index = start.flatMap { videos.firstIndex(of: $0) } ?? 0
+        isRefused = videos.indices.contains(index) && !videos[index].isEmbeddable
     }
 
     var current: YouTubeVideo? { videos.indices.contains(index) ? videos[index] : nil }

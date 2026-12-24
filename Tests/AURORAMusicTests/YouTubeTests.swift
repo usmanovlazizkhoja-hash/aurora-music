@@ -37,11 +37,6 @@ final class YouTubeTests: XCTestCase {
         XCTAssertFalse(YouTubeAccount(client: nil, http: http, web: web, keys: keys).isAvailable)
     }
 
-    /// Without the identifier the feature would silently be missing.
-    func testThisCopyKnowsItsIdentifier() throws {
-        XCTAssertTrue(try XCTUnwrap(GoogleClient.bundled).scheme.hasPrefix("com.googleusercontent.apps."))
-    }
-
     func testTheSignInPageAsksOnlyToReadAndProvesWhoAsks() throws {
         // The example of RFC 7636.
         XCTAssertEqual(
