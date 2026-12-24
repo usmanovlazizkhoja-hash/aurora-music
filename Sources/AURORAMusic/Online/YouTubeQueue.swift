@@ -23,10 +23,8 @@ final class YouTubeQueue: Identifiable {
 
     let videos: [YouTubeVideo]
     private(set) var index: Int
-    /// The owner of the current video allows it on YouTube's own pages only.
+    /// The current video cannot be shown inside AURORA.
     private(set) var isRefused: Bool
-    /// YouTube's player could not play the current video. It says itself why.
-    private(set) var hasFailed = false
 
     init(videos: [YouTubeVideo], startingAt start: YouTubeVideo? = nil) {
         self.videos = videos
@@ -43,7 +41,6 @@ final class YouTubeQueue: Identifiable {
         guard let position = videos.firstIndex(of: video) else { return }
         index = position
         isRefused = !video.isEmbeddable
-        hasFailed = false
     }
 
     func next() { neighbour(after: index).map { show(videos[$0]) } }
@@ -52,10 +49,7 @@ final class YouTubeQueue: Identifiable {
     func handle(_ report: Report) {
         switch report {
         case .state(0): next()
-        case .state(1): hasFailed = false
-        case let .error(code):
-            AppLog.online.error("YouTube's player reported error \(code)")
-            hasFailed = true
+        case .error: isRefused = true
         case .ready, .state: break
         }
     }

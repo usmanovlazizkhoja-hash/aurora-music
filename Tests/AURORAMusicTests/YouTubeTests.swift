@@ -178,11 +178,8 @@ final class YouTubeTests: XCTestCase {
         queue.handle(.state(0))
         XCTAssertEqual(queue.current?.id, "c")
         queue.handle(.error(150))
-        // YouTube's own explanation stays visible.
-        XCTAssertTrue(queue.hasFailed)
-        XCTAssertFalse(queue.isRefused)
+        XCTAssertTrue(queue.isRefused)
         queue.previous()
-        XCTAssertFalse(queue.hasFailed)
         XCTAssertEqual(queue.current?.id, "a")
         XCTAssertFalse(queue.isRefused)
         XCTAssertTrue(YouTubeQueue(videos: videos, startingAt: videos[1]).isRefused)

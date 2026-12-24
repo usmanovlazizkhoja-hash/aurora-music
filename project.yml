@@ -56,8 +56,8 @@ targets:
         # `@testable import AURORAMusic` resolves.
         PRODUCT_NAME: "AURORA Music"
         PRODUCT_MODULE_NAME: AURORAMusic
-        MARKETING_VERSION: "0.5.1"
-        CURRENT_PROJECT_VERSION: "14"
+        MARKETING_VERSION: "0.5.0"
+        CURRENT_PROJECT_VERSION: "13"
         # The identifier of AURORA at Google (type iOS). It is public by design, not a secret.
         GOOGLE_CLIENT_ID: 113890072428-dom4b0ni75fvjt25dpr5eoqllob3gdb3.apps.googleusercontent.com
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
