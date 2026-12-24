@@ -19,6 +19,17 @@ struct YouTubeScreen: View {
                             .frame(minHeight: 200)
                     }
                     controls(for: video)
+                    if queue.hasFailed {
+                        VStack(spacing: 10) {
+                            Text("This video did not play here. Try another one from the list, or open it on YouTube.")
+                                .font(.subheadline)
+                                .foregroundStyle(AuroraTheme.secondaryText)
+                                .multilineTextAlignment(.center)
+                            openButton(for: video)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                    }
                 }
                 List {
                     ForEach(queue.videos) { video in
@@ -44,12 +55,17 @@ struct YouTubeScreen: View {
     private func refusal(of video: YouTubeVideo) -> some View {
         VStack(spacing: 14) {
             Text("This video cannot be played here.").font(.headline).foregroundStyle(.white)
-            if let page = video.pageURL {
-                Button("Open YouTube") { openURL(page) }.buttonStyle(.borderedProminent).tint(AuroraTheme.violet)
-            }
+            openButton(for: video)
         }
         .frame(maxWidth: .infinity, minHeight: 200)
         .background(AuroraTheme.surface)
+    }
+
+    @ViewBuilder
+    private func openButton(for video: YouTubeVideo) -> some View {
+        if let page = video.pageURL {
+            Button("Open YouTube") { openURL(page) }.buttonStyle(.borderedProminent).tint(AuroraTheme.violet)
+        }
     }
 
     private func controls(for video: YouTubeVideo) -> some View {

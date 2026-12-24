@@ -20,6 +20,8 @@ struct YouTubePlayerView: UIViewRepresentable {
         view.isOpaque = false
         view.backgroundColor = .black
         view.scrollView.isScrollEnabled = false
+        // Otherwise the page moves up under the navigation bar.
+        view.scrollView.contentInsetAdjustmentBehavior = .never
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         // YouTube learns which app embeds the player from this address.
