@@ -112,6 +112,7 @@ private struct SignInView: View {
 
 private struct SignedInView: View {
     @Environment(AuroraAccount.self) private var account
+    @Environment(LibrarySync.self) private var sync
     @State private var isAskingToDelete = false
 
     var body: some View {
@@ -120,17 +121,62 @@ private struct SignedInView: View {
                 LabeledContent("Email") { Text(verbatim: account.email).lineLimit(1) }
                 Button("Sign out") { account.signOut() }
             }
+            if sync.isAvailable { SyncSection() }
             Section {
                 Button("Delete the account", role: .destructive) { isAskingToDelete = true }
                     .disabled(account.isBusy)
                     .confirmationDialog("Delete the account?", isPresented: $isAskingToDelete, titleVisibility: .visible) {
                         Button("Delete the account", role: .destructive) { Task { await account.deleteAccount() } }
                     } message: {
-                        Text("Your account is removed for good. The music on this iPhone stays.")
+                        Text("Your account and the playlists kept in it are removed for good. The music on this iPhone stays.")
                     }
             } footer: {
                 if let problem = account.problem { Text(verbatim: problem).foregroundStyle(.orange) }
             }
         }
+    }
+}
+
+/// What the account keeps, and what to do with it on this iPhone.
+private struct SyncSection: View {
+    @Environment(LibrarySync.self) private var sync
+    @State private var isAskingToReplace = false
+
+    var body: some View {
+        Section {
+            if let stored = sync.stored {
+                LabeledContent("Songs", value: stored.songs.count.formatted())
+                LabeledContent("Playlists", value: stored.playlists.count.formatted())
+                if let date = sync.savedAt {
+                    LabeledContent("Saved", value: date.formatted(date: .abbreviated, time: .shortened))
+                }
+            }
+            if sync.isLinked {
+                Button("Save now") { Task { await sync.save() } }.disabled(sync.isBusy)
+                if !sync.awaited.isEmpty {
+                    Button("Download the missing songs: \(sync.awaited.count)") { Task { await sync.restore() } }.disabled(sync.isBusy)
+                }
+            } else if sync.stored != nil {
+                Button("Download to this iPhone") { Task { await sync.restore() } }.disabled(sync.isBusy)
+                Button("Replace with this iPhone's songs", role: .destructive) { isAskingToReplace = true }
+                    .disabled(sync.isBusy)
+                    .confirmationDialog("Replace what the account keeps?", isPresented: $isAskingToReplace, titleVisibility: .visible) {
+                        Button("Replace", role: .destructive) { Task { await sync.save() } }
+                    } message: {
+                        Text("The playlists kept in the account until now will be lost.")
+                    }
+            } else if !sync.isBusy {
+                Button("Try again") { Task { await sync.refresh() } }
+            }
+            if sync.isBusy { ProgressView().frame(maxWidth: .infinity) }
+        } header: {
+            Text("In your account")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                if let problem = sync.problem { Text(verbatim: problem).foregroundStyle(.orange) }
+                Text("Your account keeps the list of songs from the Online tab, favorites, playlists and radio stations. On a new iPhone they are downloaded again. Files you imported yourself are not included.")
+            }
+        }
+        .task { if sync.stored == nil { await sync.refresh() } }
     }
 }

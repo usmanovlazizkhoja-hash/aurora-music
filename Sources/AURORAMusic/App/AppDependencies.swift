@@ -15,6 +15,8 @@ struct AppDependencies {
     let downloads: DownloadManager
     let recognition: SongRecognition
     let account: AuroraAccount
+    let sync: LibrarySync
+    let favoriteStations: FavoriteStations
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -73,6 +75,11 @@ struct AppDependencies {
             audD: AudDListener(recorder: MicrophoneRecorder(microphone: microphone), client: client, keys: keys),
             keys: keys
         )
+        let account = AuroraAccount(
+            service: FirebaseAuth(key: FirebaseAuth.bundledKey, http: client), google: .bundled, http: client,
+            web: SystemWebSignIn(), keys: KeychainKeyStore(account: "aurora-account")
+        )
+        let favoriteStations = FavoriteStations()
         return AppDependencies(
             playerController: playerController,
             libraryStore: libraryStore,
@@ -82,10 +89,12 @@ struct AppDependencies {
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
             recognition: recognition,
-            account: AuroraAccount(
-                service: FirebaseAuth(key: FirebaseAuth.bundledKey, http: client), google: .bundled, http: client,
-                web: SystemWebSignIn(), keys: KeychainKeyStore(account: "aurora-account")
-            )
+            account: account,
+            sync: LibrarySync(
+                account: account, backups: FirestoreBackups(project: FirestoreBackups.bundledProject, http: client),
+                http: client, downloads: downloads, stations: favoriteStations, context: modelContext
+            ),
+            favoriteStations: favoriteStations
         )
     }
 }

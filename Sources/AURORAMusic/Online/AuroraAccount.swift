@@ -16,6 +16,11 @@ final class AuroraAccount {
     var isAvailable: Bool { service != nil }
     var canUseGoogle: Bool { service != nil && google != nil }
 
+    /// Called when the user has signed out or deleted the account.
+    @ObservationIgnored var onForget: (@MainActor () -> Void)?
+    /// Removes what is kept for the account; the account itself stays when this fails.
+    @ObservationIgnored var beforeDelete: (@MainActor (AccountSession) async throws -> Void)?
+
     @ObservationIgnored private let service: FirebaseAuth?
     @ObservationIgnored private let google: GoogleClient?
     @ObservationIgnored private let http: any HTTPClient
@@ -95,7 +100,9 @@ final class AuroraAccount {
         problem = nil
         defer { isBusy = false }
         do {
-            try await service.delete(try await currentSession())
+            let session = try await currentSession()
+            try await beforeDelete?(session)
+            try await service.delete(session)
             try forget()
         } catch is CancellationError {
             return
@@ -150,6 +157,7 @@ final class AuroraAccount {
         email = ""
         defaults.removeObject(forKey: Self.emailKey)
         isSignedIn = false
+        onForget?()
     }
 
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

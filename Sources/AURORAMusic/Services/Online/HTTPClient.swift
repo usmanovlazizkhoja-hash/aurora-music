@@ -5,6 +5,8 @@ protocol HTTPClient: Sendable {
     func data(from url: URL) async throws -> Data
     /// Returns the answer whatever its status is: services explain refusals in it.
     func post(_ body: Data, contentType: String, to url: URL) async throws -> Data
+    /// Sends a prepared request. Returns the answer with its status, whatever it is.
+    func answer(to request: URLRequest) async throws -> (Data, Int)
 }
 
 struct URLSessionHTTPClient: HTTPClient {
@@ -38,6 +40,15 @@ struct URLSessionHTTPClient: HTTPClient {
             return try await session.upload(for: request, from: body).0
         } catch {
             throw Self.translate(error, url: url)
+        }
+    }
+
+    func answer(to request: URLRequest) async throws -> (Data, Int) {
+        do {
+            let (data, response) = try await session.data(for: request)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        } catch {
+            throw Self.translate(error, url: request.url)
         }
     }
 

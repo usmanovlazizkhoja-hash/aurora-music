@@ -24,6 +24,18 @@ struct AudiusCatalog: Sendable {
         return try await tracks("trending", query)
     }
 
+    /// Songs by their identifiers at Audius. Those that no longer exist are missing.
+    func tracks(ids: [String]) async throws -> [OnlineTrack] {
+        var found: [OnlineTrack] = []
+        for start in stride(from: 0, to: ids.count, by: 50) {
+            let part = ids[start..<min(start + 50, ids.count)]
+            guard let url = Self.base?.appending(queryItems: part.map { URLQueryItem(name: "id", value: $0) } + [Self.application])
+            else { continue }
+            found += (try await client.json(Answer.self, from: url).data?.elements ?? []).compactMap(\.track)
+        }
+        return found
+    }
+
     /// The songs that are heard most, over a week or since Audius began.
     func hits(ofAllTime: Bool) async throws -> [OnlineTrack] {
         try await tracks("trending", [

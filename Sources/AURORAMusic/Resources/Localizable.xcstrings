@@ -917,12 +917,32 @@
         }
       }
     },
+    "Download the missing songs: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Докачать песни: %lld"
+          }
+        }
+      }
+    },
     "Download to iPhone": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Скачать на iPhone"
+          }
+        }
+      }
+    },
+    "Download to this iPhone": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать на этот iPhone"
           }
         }
       }
@@ -1303,6 +1323,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Музыка добавляется"
+          }
+        }
+      }
+    },
+    "In your account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В вашем аккаунте"
           }
         }
       }
@@ -2147,6 +2177,36 @@
         }
       }
     },
+    "Replace": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить"
+          }
+        }
+      }
+    },
+    "Replace what the account keeps?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить то, что хранится в аккаунте?"
+          }
+        }
+      }
+    },
+    "Replace with this iPhone's songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменить песнями с этого iPhone"
+          }
+        }
+      }
+    },
     "Return to AURORA, tap Paste, then Save and listen.": {
       "localizations": {
         "ru": {
@@ -2223,6 +2283,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить и слушать"
+          }
+        }
+      }
+    },
+    "Save now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить сейчас"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранено"
           }
         }
       }
@@ -2687,6 +2767,16 @@
         }
       }
     },
+    "The playlists kept in the account until now will be lost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плейлисты, которые хранились в аккаунте раньше, пропадут."
+          }
+        }
+      }
+    },
     "The searches in your AudD account are used up, or the free trial has ended.": {
       "localizations": {
         "ru": {
@@ -3057,12 +3147,22 @@
         }
       }
     },
-    "Your account is removed for good. The music on this iPhone stays.": {
+    "Your account and the playlists kept in it are removed for good. The music on this iPhone stays.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Аккаунт удалится навсегда. Музыка на этом iPhone останется."
+            "value": "Аккаунт и плейлисты в нём удалятся навсегда. Музыка на этом iPhone останется."
+          }
+        }
+      }
+    },
+    "Your account keeps the list of songs from the Online tab, favorites, playlists and radio stations. On a new iPhone they are downloaded again. Files you imported yourself are not included.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт хранит список песен с вкладки «Онлайн», избранное, плейлисты и радиостанции. На новом iPhone они скачаются снова. Файлы, которые вы добавили сами, сюда не входят."
           }
         }
       }
@@ -3087,12 +3187,12 @@
         }
       }
     },
-    "Your own music files are never sent anywhere, and playing music needs no account. If you create one, AURORA keeps your email with Google's Firebase service until you delete the account. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.": {
+    "Your own music files are never sent anywhere, and playing music needs no account. If you create one, AURORA keeps your email and the list of your online songs and playlists with Google's Firebase service until you delete the account. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши файлы с музыкой никуда не отправляются, и для музыки аккаунт не нужен. Если вы его создадите, ваша почта хранится в сервисе Google Firebase, пока вы не удалите аккаунт. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD несколько секунд звука с микрофона. Эти сервисы обращаются с полученным по своим правилам."
+            "value": "Ваши файлы с музыкой никуда не отправляются, и для музыки аккаунт не нужен. Если вы его создадите, ваша почта и список онлайн-песен и плейлистов хранятся в сервисе Google Firebase, пока вы не удалите аккаунт. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD несколько секунд звука с микрофона. Эти сервисы обращаются с полученным по своим правилам."
           }
         }
       }
