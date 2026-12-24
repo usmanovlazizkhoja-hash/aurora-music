@@ -153,6 +153,7 @@ struct SearchWays: View {
 private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
     @Environment(SongRecognition.self) private var recognition
+    @Environment(YouTubeAccount.self) private var youTube
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
     let heardSong: String?
@@ -205,6 +206,9 @@ private struct OnlineMusicList: View {
                         SectionTitle("In your library")
                     }
                 }
+            }
+            if !isSearching && youTube.isAvailable {
+                YouTubeEntryRow().listRowBackground(Color.clear)
             }
             if !savedSongs.isEmpty {
                 let saved = savedSongs

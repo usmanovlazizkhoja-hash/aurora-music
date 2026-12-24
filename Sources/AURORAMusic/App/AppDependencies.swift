@@ -14,6 +14,7 @@ struct AppDependencies {
     let onlineBrowser: OnlineBrowser
     let downloads: DownloadManager
     let recognition: SongRecognition
+    let youTube: YouTubeAccount
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -78,7 +79,10 @@ struct AppDependencies {
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
-            recognition: recognition
+            recognition: recognition,
+            youTube: YouTubeAccount(
+                client: .bundled, http: client, web: SystemWebSignIn(), keys: KeychainKeyStore(account: "google")
+            )
         )
     }
 }
