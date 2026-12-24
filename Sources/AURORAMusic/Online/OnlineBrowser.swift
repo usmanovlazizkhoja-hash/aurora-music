@@ -50,7 +50,7 @@ final class OnlineBrowser {
     /// the suggestions only. Repeating a request that
     /// has succeeded does nothing unless `force` is set.
     func loadMusic(matching text: String, genre: MusicGenre? = nil, force: Bool = false) async {
-        let text = Self.query(text)
+        let (text, searches) = (Self.query(text), Self.searches(for: text))
         let genre = text.isEmpty ? genre : nil
         let request = MusicRequest(text: text, genre: genre)
         if !force && musicRequest == request { return }
@@ -65,7 +65,12 @@ final class OnlineBrowser {
 
         // Each part is shown as soon as its source has answered.
         async let songsShown: Void = load(for: request, into: { $0.songs = $1 }) { [audius] in
-            try await text.isEmpty ? audius.popularSavable(genre: genre) : audius.search(text, savable: true)
+            if text.isEmpty { return try await audius.popularSavable(genre: genre) }
+            return try await Self.firstFound(searches) { search in
+                let found = try await audius.search(search, savable: true)
+                // A shorter search brings many other songs: only those with these words are meant.
+                return search == text ? found : found.filter { Self.contains(query: search, in: "\($0.artist) \($0.title)") }
+            }
         }
         async let listeningShown: Void = load(for: request, into: { $0.listening = $1 }) { [audius] in
             try await (text.isEmpty ? audius.trending(genre: genre) : audius.search(text)).filter { $0.downloadURL == nil }
@@ -80,7 +85,7 @@ final class OnlineBrowser {
             genre != nil ? [] : try await archive.records(matching: text)
         }
         async let famousShown: Void = load(for: request, into: { $0.famousSongs = $1 }) { [apple] in
-            text.isEmpty ? [] : try await apple.songs(matching: text)
+            try await Self.firstFound(searches) { try await apple.songs(matching: $0) }
         }
         _ = await (songsShown, listeningShown, albumsShown, concertsShown, recordsShown, famousShown)
     }
@@ -119,7 +124,7 @@ final class OnlineBrowser {
         return zip(songs, fits).filter(\.1).map(\.0) + zip(songs, fits).filter { !$0.1 }.map(\.0)
     }
 
-    static func contains(query text: String, in name: String) -> Bool {
+    nonisolated static func contains(query text: String, in name: String) -> Bool {
         query(text).split(separator: " ").allSatisfy { name.localizedStandardContains($0) }
     }
 
@@ -136,8 +141,28 @@ final class OnlineBrowser {
         }
     }
 
+    /// The search itself, then shorter ones for when it finds nothing. A song recognized by its
+    /// sound often has a name or a singer that a catalogue writes differently, for example a cover.
+    nonisolated static func searches(for text: String) -> [String] {
+        let plain = text.replacing(#/\s*[(\[][^)\]]*[)\]]/#, with: "")
+        let name = plain.replacingOccurrences(of: " — ", with: " – ").replacingOccurrences(of: " - ", with: " – ")
+            .components(separatedBy: " – ")[0]
+        var seen: Set<String> = []
+        return [text, plain, name].map(query).filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    nonisolated private static func firstFound<Item: Sendable>(
+        _ searches: [String], _ find: @Sendable (String) async throws -> [Item]
+    ) async throws -> [Item] {
+        for search in searches {
+            let found = try await find(search)
+            if !found.isEmpty { return found }
+        }
+        return []
+    }
+
     /// The dash between artist and title means "without" in some search languages.
-    static func query(_ text: String) -> String {
+    nonisolated static func query(_ text: String) -> String {
         text.components(separatedBy: CharacterSet(charactersIn: "–—"))
             .joined(separator: " ")
             .replacingOccurrences(of: " - ", with: " ")

@@ -13,6 +13,8 @@ struct OnlineView: View {
     @Environment(DownloadManager.self) private var downloads
     @State private var section = Section.music
     @State private var searchText = ""
+    /// The song recognized last by its sound.
+    @State private var heardSong: String?
     @State private var country: String?
     @State private var genre: MusicGenre?
     @State private var isSoundSearchPresented = false
@@ -49,7 +51,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(searchText: searchText, genre: $genre) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -80,6 +82,7 @@ struct OnlineView: View {
             switch outcome {
             case let .found(song):
                 section = .music
+                heardSong = song
                 searchText = song
                 isSoundSearchPresented = false
                 recognition.outcome = nil
@@ -149,10 +152,12 @@ private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
+    let heardSong: String?
     @Binding var genre: MusicGenre?
     let onRetry: () -> Void
 
     private var isSearching: Bool { !searchText.isEmpty }
+    private var isHeard: Bool { isSearching && searchText == heardSong }
 
     /// Shown instead of suggestions when these cannot be loaded, for example without internet.
     private var savedSongs: [Track] {
@@ -176,6 +181,11 @@ private struct OnlineMusicList: View {
 
     var body: some View {
         List {
+            if isHeard {
+                HeardSongCard(name: HeardSongName(searchText), catalog: browser.famousSongs.items)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
             if isSearching {
                 let owned = libraryMatches
                 if !owned.isEmpty {
@@ -201,7 +211,12 @@ private struct OnlineMusicList: View {
                     everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
                 )
             }
-            downloadableSongs
+            if isHeard && browser.songs == .loaded([]) {
+                // Nothing to download: what can be heard comes first.
+                famousSongs
+            } else {
+                downloadableSongs
+            }
             // An empty result of a search is told once, for the songs.
             if !isSearching || browser.albums != .loaded([]) {
                 Section {
@@ -232,18 +247,7 @@ private struct OnlineMusicList: View {
                     SectionTitle("Old records to download")
                 }
             }
-            if isSearching {
-                Section {
-                    ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
-                        CatalogSongRow(song: song)
-                    }
-                    SearchElsewhereRow(text: OnlineBrowser.query(searchText))
-                        .listRowBackground(Color.clear)
-                    NoteRow("Tap a song to hear half a minute of it. Whole song opens YouTube here: choose a video there. YouTube may show ads, and these songs cannot be downloaded.")
-                } header: {
-                    SectionTitle("Well-known songs")
-                }
-            }
+            if isSearching && !(isHeard && browser.songs == .loaded([])) { famousSongs }
             if browser.listening != .loaded([]) {
                 Section {
                     ContentRows(content: browser.listening, onRetry: onRetry) { song, songs in
@@ -259,6 +263,19 @@ private struct OnlineMusicList: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    private var famousSongs: some View {
+        Section {
+            ContentRows(content: browser.famousSongs, onRetry: onRetry) { song, _ in
+                CatalogSongRow(song: song)
+            }
+            SearchElsewhereRow(text: OnlineBrowser.query(searchText))
+                .listRowBackground(Color.clear)
+            NoteRow("Tap a song to hear half a minute of it. Whole song opens YouTube here: choose a video there. YouTube may show ads, and these songs cannot be downloaded.")
+        } header: {
+            SectionTitle("Well-known songs")
+        }
     }
 
     private var downloadableSongs: some View {

@@ -114,7 +114,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.5`, `CFBundleVersion` is `10`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.4.6`, `CFBundleVersion` is `11`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -122,8 +122,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.4.5` | `MARKETING_VERSION` |
-| Build number | `10` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.4.6` | `MARKETING_VERSION` |
+| Build number | `11` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

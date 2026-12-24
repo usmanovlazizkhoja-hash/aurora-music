@@ -259,6 +259,46 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertGreaterThan(client.requests.count, count)
     }
 
+    /// Seen on a device: the full name of a recognized cover is in no catalogue.
+    @MainActor
+    func testARecognizedSongIsAlsoSearchedByItsNameAlone() async {
+        client.answer("itunes.apple.com/search?term=Cheap%20Thrill&", """
+        {"results":[{"trackId":7,"trackName":"Cheap Thrills","artistName":"Sia","trackViewUrl":"https://music.apple.com/7"}]}
+        """)
+        client.answer("itunes.apple.com", #"{"results":[]}"#)
+        client.answer("query=Cheap%20Thrill&", """
+        {"data":[{"id":"a","title":"Another","user":{"name":"U"},"is_downloadable":true},
+        {"id":"b","title":"Cheap Thrill","user":{"name":"U"},"is_downloadable":true}]}
+        """)
+        client.answer("api.audius.co", #"{"data":[]}"#)
+        client.answer("archive.org", #"{"response":{"docs":[]}}"#)
+        let browser = OnlineBrowser(client: client)
+        await browser.loadMusic(matching: "Cheap Thrill (Live) – Cover Singer")
+        XCTAssertEqual(browser.famousSongs.items.map(\.title), ["Cheap Thrills"])
+        XCTAssertEqual(browser.songs.items.map(\.title), ["Cheap Thrill"])
+    }
+
+    @MainActor
+    func testShorterSearches() {
+        XCTAssertEqual(OnlineBrowser.searches(for: "rain"), ["rain"])
+        XCTAssertEqual(OnlineBrowser.searches(for: ""), [])
+        XCTAssertEqual(
+            OnlineBrowser.searches(for: "Song (Live) – Artist"), ["Song (Live) Artist", "Song Artist", "Song"]
+        )
+    }
+
+    func testTheNameOfARecognizedSongIsTakenApart() throws {
+        let name = HeardSongName("Song – Part Two – Artist")
+        XCTAssertEqual(name.title, "Song – Part Two")
+        XCTAssertEqual(name.artist, "Artist")
+        XCTAssertEqual(HeardSongName("Song by Artist").searchText, "Song by Artist")
+        let link = try XCTUnwrap(URL(string: "https://music.apple.com/1"))
+        let other = CatalogSong(id: 1, title: "Song", artist: "Other", artworkURL: nil, appleMusicURL: link)
+        let same = CatalogSong(id: 2, title: "Song (Remastered)", artist: "Artist & Friend", artworkURL: nil, appleMusicURL: link)
+        XCTAssertEqual(HeardSongName("Song – Artist").match(in: [other, same]), same)
+        XCTAssertNil(HeardSongName("Song – Artist").match(in: [other]))
+    }
+
     @MainActor
     func testSongsThatFitTheSearchComeFirst() {
         let songs = [
