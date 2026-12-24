@@ -4,13 +4,19 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      machine:
+        description: GitHub runs out of one kind of Mac at times; both have the same Xcode
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 
 permissions:
   contents: write
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    runs-on: ${{ inputs.machine || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
