@@ -14,6 +14,7 @@ struct AppDependencies {
     let onlineBrowser: OnlineBrowser
     let downloads: DownloadManager
     let recognition: SongRecognition
+    let account: AuroraAccount
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -80,7 +81,11 @@ struct AppDependencies {
             onlinePlayer: onlinePlayer,
             onlineBrowser: OnlineBrowser(client: client),
             downloads: downloads,
-            recognition: recognition
+            recognition: recognition,
+            account: AuroraAccount(
+                service: FirebaseAuth(key: FirebaseAuth.bundledKey, http: client), google: .bundled, http: client,
+                web: SystemWebSignIn(), keys: KeychainKeyStore(account: "aurora-account")
+            )
         )
     }
 }

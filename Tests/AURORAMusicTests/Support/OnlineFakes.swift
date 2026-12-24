@@ -100,6 +100,14 @@ final class FakeRecorder: SoundRecording {
     }
 }
 
+@MainActor
+final class FakeWebSignIn: WebSignIn {
+    /// Makes the address the page ends with from the address of the page.
+    var answer: (URL, String) throws -> URL = { _, _ in throw CancellationError() }
+
+    func open(_ page: URL, returningTo scheme: String) async throws -> URL { try answer(page, scheme) }
+}
+
 extension SongRecognition {
     /// Shazam only, without a key.
     convenience init(listener: any SongListening, defaults: UserDefaults) {

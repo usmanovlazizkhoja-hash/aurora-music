@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.libraryStore) private var libraryStore
     @Query private var tracks: [Track]
     @Environment(AudioSettingsStore.self) private var audioSettings
+    @Environment(AuroraAccount.self) private var account
     @State private var storageUsed: Int64?
 
     private var version: String {
@@ -18,6 +19,7 @@ struct SettingsView: View {
         @Bindable var audioSettings = audioSettings
         NavigationStack {
             List {
+                if account.isAvailable { Section { AccountRow() } }
                 Section("Playback") {
                     LabeledContent("Speed") { SpeedMenu() }
                     LabeledContent("Sleep timer") { SleepTimerMenu() }
@@ -41,7 +43,7 @@ struct SettingsView: View {
                 } header: {
                     Text("AURORA")
                 } footer: {
-                    Text("Your own music files are never sent anywhere, and AURORA's developer receives no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.")
+                    Text("Your own music files are never sent anywhere, and playing music needs no account. If you create one, AURORA keeps your email with Google's Firebase service until you delete the account. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.")
                 }
             }
             .scrollContentBackground(.hidden)

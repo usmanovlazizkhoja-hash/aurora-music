@@ -207,6 +207,16 @@
         }
       }
     },
+    "AURORA account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт Авроры"
+          }
+        }
+      }
+    },
     "AURORA may not use the microphone. Allow it in the iPhone settings.": {
       "localizations": {
         "ru": {
@@ -223,6 +233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Плейлисты Авроры"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт"
           }
         }
       }
@@ -447,6 +467,16 @@
         }
       }
     },
+    "At least 8 characters. Google's Firebase service keeps your email and checks the password; AURORA does not see it again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не короче 8 знаков. Вашу почту хранит и пароль проверяет сервис Google Firebase, AURORA его больше не видит."
+          }
+        }
+      }
+    },
     "AudD does not answer without a key any more. Use your own key.": {
       "localizations": {
         "ru": {
@@ -587,6 +617,16 @@
         }
       }
     },
+    "Choose a password of at least 8 characters.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Придумайте пароль не короче 8 знаков."
+          }
+        }
+      }
+    },
     "Classical": {
       "localizations": {
         "ru": {
@@ -613,6 +653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть плеер"
+          }
+        }
+      }
+    },
+    "Continue with Google": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить через Google"
           }
         }
       }
@@ -687,6 +737,16 @@
         }
       }
     },
+    "Create an account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать аккаунт"
+          }
+        }
+      }
+    },
     "Create playlist": {
       "localizations": {
         "ru": {
@@ -743,6 +803,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить из медиатеки"
+          }
+        }
+      }
+    },
+    "Delete the account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить аккаунт"
+          }
+        }
+      }
+    },
+    "Delete the account?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить аккаунт?"
           }
         }
       }
@@ -893,6 +973,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Электроника"
+          }
+        }
+      }
+    },
+    "Email": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почта"
           }
         }
       }
@@ -1067,6 +1157,26 @@
         }
       }
     },
+    "For your safety, sign in again and repeat this.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для безопасности войдите ещё раз и повторите."
+          }
+        }
+      }
+    },
+    "Forgot the password?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забыли пароль?"
+          }
+        }
+      }
+    },
     "Found earlier": {
       "localizations": {
         "ru": {
@@ -1123,6 +1233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Если усиленный звук искажается, уменьшите предусиление."
+          }
+        }
+      }
+    },
+    "If this address has an account, a message with a link to a new password is on its way.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если у этого адреса есть аккаунт, на него придёт письмо со ссылкой для нового пароля."
           }
         }
       }
@@ -1383,6 +1503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Музыка"
+          }
+        }
+      }
+    },
+    "Music plays without an account too": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Музыка играет и без аккаунта"
           }
         }
       }
@@ -1673,6 +1803,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вечеринка"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пароль"
           }
         }
       }
@@ -2147,6 +2287,46 @@
         }
       }
     },
+    "Sign in": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти"
+          }
+        }
+      }
+    },
+    "Sign in or create an account": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти или создать аккаунт"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти"
+          }
+        }
+      }
+    },
+    "Signed in": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы вошли"
+          }
+        }
+      }
+    },
     "Simple player": {
       "localizations": {
         "ru": {
@@ -2397,6 +2577,26 @@
         }
       }
     },
+    "The account service is not responding. Try again later.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервис аккаунтов не отвечает. Попробуйте позже."
+          }
+        }
+      }
+    },
+    "The account service says: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ответ сервиса аккаунтов: %@"
+          }
+        }
+      }
+    },
     "The audio file for this track could not be found in your library.": {
       "localizations": {
         "ru": {
@@ -2443,6 +2643,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Самые продаваемые песни iTunes Store. Мировой список собран из списков больших стран. Нажмите на песню, чтобы услышать полминуты, а «Целиком» откроет YouTube. Скачать эти песни нельзя."
+          }
+        }
+      }
+    },
+    "The email or the password is wrong.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почта или пароль неверны."
           }
         }
       }
@@ -2527,6 +2737,16 @@
         }
       }
     },
+    "There is already an account with this email. Sign in instead.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С этой почтой уже есть аккаунт. Войдите в него."
+          }
+        }
+      }
+    },
     "There is no internet connection.": {
       "localizations": {
         "ru": {
@@ -2553,6 +2773,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Это не похоже на ключ. Скопируйте только ключ, без других слов."
+          }
+        }
+      }
+    },
+    "This does not look like an email address.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это не похоже на адрес почты."
           }
         }
       }
@@ -2593,6 +2823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Название"
+          }
+        }
+      }
+    },
+    "Too many attempts. Wait a few minutes and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком много попыток. Подождите несколько минут и попробуйте снова."
           }
         }
       }
@@ -2817,6 +3057,16 @@
         }
       }
     },
+    "Your account is removed for good. The music on this iPhone stays.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккаунт удалится навсегда. Музыка на этом iPhone останется."
+          }
+        }
+      }
+    },
     "Your library is waiting": {
       "localizations": {
         "ru": {
@@ -2837,12 +3087,12 @@
         }
       }
     },
-    "Your own music files are never sent anywhere, and AURORA's developer receives no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.": {
+    "Your own music files are never sent anywhere, and playing music needs no account. If you create one, AURORA keeps your email with Google's Firebase service until you delete the account. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a recording of a few seconds from the microphone. These services handle what they receive by their own rules.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваши файлы с музыкой никуда не отправляются, и разработчик AURORA не получает данных. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD несколько секунд звука с микрофона. Эти сервисы обращаются с полученным по своим правилам."
+            "value": "Ваши файлы с музыкой никуда не отправляются, и для музыки аккаунт не нужен. Если вы его создадите, ваша почта хранится в сервисе Google Firebase, пока вы не удалите аккаунт. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD несколько секунд звука с микрофона. Эти сервисы обращаются с полученным по своим правилам."
           }
         }
       }
