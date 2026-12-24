@@ -122,6 +122,6 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<40 where !reports.contains("state(1)") { try await Task.sleep(for: .milliseconds(500)) }
         print("YOUTUBE REPORTS", reports)
         show(YouTubeScreen(queue: queue)); try await Task.sleep(for: .seconds(10)); try await shoot("9d-video")
-        queue.next(); try await Task.sleep(for: .seconds(8)); print("YOUTUBE REFUSED", queue.isRefused); try await shoot("9e-next")
+        queue.next(); try await Task.sleep(for: .seconds(8)); print("YOUTUBE REFUSED", queue.hasFailed); try await shoot("9e-next")
     }
 }
