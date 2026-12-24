@@ -25,6 +25,8 @@ final class OnlineBrowser {
     private(set) var records: Content<OnlineAlbum> = .loading
     private(set) var famousSongs: Content<CatalogSong> = .loaded([])
     private(set) var stations: Content<OnlineTrack> = .loading
+    /// By country; the world's list has an empty name.
+    private var charts: [String: Content<CatalogSong>] = [:]
 
     @ObservationIgnored private let audius: AudiusCatalog
     @ObservationIgnored private let archive: ArchiveCatalog
@@ -37,7 +39,6 @@ final class OnlineBrowser {
     private struct MusicRequest: Equatable {
         let text: String
         let genre: MusicGenre?
-        let mood: MusicMood?
     }
 
     init(client: any HTTPClient) {
@@ -47,31 +48,26 @@ final class OnlineBrowser {
         apple = AppleCatalog(client: client)
     }
 
-    /// Searches for `text`, or loads suggestions when it is empty. `mood` or `genre` narrows
-    /// the suggestions only. Repeating a request that
-    /// has succeeded does nothing unless `force` is set.
-    func loadMusic(matching text: String, genre: MusicGenre? = nil, mood: MusicMood? = nil, force: Bool = false) async {
+    /// Searches for `text`, or loads suggestions when it is empty. `genre` narrows the
+    /// suggestions only. Repeating a request that has succeeded does nothing unless `force` is set.
+    func loadMusic(matching text: String, genre: MusicGenre? = nil, force: Bool = false) async {
         let (text, searches) = (Self.query(text), Self.searches(for: text))
         let genre = text.isEmpty ? genre : nil
-        let mood = text.isEmpty ? mood : nil
-        let filter = mood?.filter ?? genre?.filter
-        let request = MusicRequest(text: text, genre: genre, mood: mood)
+        let filter = genre?.filter
+        let request = MusicRequest(text: text, genre: genre)
         if !force && musicRequest == request { return }
         musicRequest = request
         songs = .loading
         listening = .loading
         albums = .loading
-        // Concerts and old records are not sorted by mood or genre.
+        // Concerts and old records are not sorted by genre.
         concerts = filter == nil ? .loading : .loaded([])
         records = filter == nil ? .loading : .loaded([])
         famousSongs = text.isEmpty ? .loaded([]) : .loading
 
         // Each part is shown as soon as its source has answered.
         async let songsShown: Void = load(for: request, into: { $0.songs = $1 }) { [audius] in
-            if text.isEmpty {
-                let popular = try await audius.popularSavable(filter)
-                return mood == nil ? popular : popular.filter(MusicMood.fits)
-            }
+            if text.isEmpty { return try await audius.popularSavable(filter) }
             return try await Self.firstFound(searches) { search in
                 let found = try await audius.search(search, savable: true)
                 // A shorter search brings many other songs: only those with these words are meant.
@@ -79,9 +75,7 @@ final class OnlineBrowser {
             }
         }
         async let listeningShown: Void = load(for: request, into: { $0.listening = $1 }) { [audius] in
-            let found = if let mood {
-                try await audius.popular(mood.filter).filter(MusicMood.fits)
-            } else if text.isEmpty {
+            let found = if text.isEmpty {
                 try await audius.trending(genre: genre)
             } else {
                 try await audius.search(text)
@@ -112,6 +106,61 @@ final class OnlineBrowser {
         guard radioRequest == request else { return }
         guard let result else { radioRequest = nil; return }
         stations = result
+    }
+
+    /// Countries to choose from, the user's own first.
+    static func countries(own: String? = Locale.current.region?.identifier) -> [String] {
+        var codes = ["UZ", "RU", "KZ", "TR", "US", "GB", "DE", "FR"]
+        if let own, own.count == 2 {
+            codes.removeAll { $0 == own }
+            codes.insert(own, at: 0)
+        }
+        return codes
+    }
+
+    func chart(of country: String?) -> Content<CatalogSong> { charts[country ?? ""] ?? .loading }
+
+    /// Loads the most popular songs of a country, or of the world. A list is loaded once.
+    func loadChart(of country: String?, force: Bool = false) async {
+        let name = country ?? ""
+        if !force, case .loaded = charts[name] { return }
+        charts[name] = .loading
+        let answer = await Self.content { [apple] in
+            if let country { try await apple.chart(in: country) } else { try await apple.worldChart() }
+        }
+        // Another screen may have received the same list meanwhile.
+        if case .loaded = charts[name] { return }
+        charts[name] = answer
+    }
+
+    /// `nil` when the request was cancelled.
+    func songs(of collection: MusicCollection) async -> Content<OnlineTrack>? {
+        await Self.content { [audius] in
+            switch collection {
+            case .week: return MusicCollection.arranged(try await audius.hits(ofAllTime: false), savableFirst: false)
+            case .allTime: return MusicCollection.arranged(try await audius.hits(ofAllTime: true), savableFirst: false)
+            case .newTalents: return MusicCollection.arranged(try await audius.newTalents(), savableFirst: false)
+            case let .mood(mood): return try await Self.songs(for: mood.filter, in: audius)
+            case let .genre(genre): return try await Self.songs(for: genre.filter, in: audius)
+            }
+        }
+    }
+
+    nonisolated private static func songs(for filter: MusicFilter, in audius: AudiusCatalog) async throws -> [OnlineTrack] {
+        async let savable = audius.popularSavable(filter)
+        async let popular = audius.popular(filter)
+        return MusicCollection.arranged(try await savable + popular, savableFirst: true)
+    }
+
+    /// Albums that fit a mood or genre. They only add to the songs, so an error leaves them out.
+    func albums(of collection: MusicCollection) async -> [OnlineAlbum] {
+        let filter: MusicFilter
+        switch collection {
+        case let .mood(mood): filter = mood.filter
+        case let .genre(genre): filter = genre.filter
+        case .allTime, .week, .newTalents: return []
+        }
+        return (try? await archive.albums(matching: "", filter: filter)) ?? []
     }
 
     func tracks(of album: OnlineAlbum) async throws -> [OnlineTrack] {

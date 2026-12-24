@@ -197,74 +197,12 @@
         }
       }
     },
-    "%lld videos": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld video"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld videos"
-                }
-              }
-            }
-          }
-        },
-        "ru": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld видео"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld видео"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld видео"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld видео"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "AURORA": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "AURORA"
-          }
-        }
-      }
-    },
-    "AURORA has forgotten the account, but Google could not be told. You can remove the access in your Google account.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AURORA забыла аккаунт, но сообщить об этом Google не удалось. Доступ можно убрать в вашем аккаунте Google."
           }
         }
       }
@@ -279,22 +217,12 @@
         }
       }
     },
-    "Access in your Google account": {
+    "AURORA playlists": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Доступ в вашем аккаунте Google"
-          }
-        }
-      }
-    },
-    "Accounts": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Аккаунты"
+            "value": "Плейлисты Авроры"
           }
         }
       }
@@ -429,6 +357,16 @@
         }
       }
     },
+    "All popular songs and countries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь список и страны"
+          }
+        }
+      }
+    },
     "All selected tracks are already in your library.": {
       "localizations": {
         "ru": {
@@ -465,16 +403,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отрывок. Вся песня есть в Apple Music."
-          }
-        }
-      }
-    },
-    "Any mood": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Любое настроение"
           }
         }
       }
@@ -565,6 +493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Баланс"
+          }
+        }
+      }
+    },
+    "Best of all time": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучшее за всё время"
           }
         }
       }
@@ -675,36 +613,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрыть плеер"
-          }
-        }
-      }
-    },
-    "Connect YouTube": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключить YouTube"
-          }
-        }
-      }
-    },
-    "Connect YouTube again: Google has ended the sign-in.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключите YouTube заново: Google завершил вход."
-          }
-        }
-      }
-    },
-    "Connected": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подключён"
           }
         }
       }
@@ -859,26 +767,6 @@
         }
       }
     },
-    "Disconnect YouTube": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить YouTube"
-          }
-        }
-      }
-    },
-    "Disconnect YouTube?": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить YouTube?"
-          }
-        }
-      }
-    },
     "Done": {
       "localizations": {
         "ru": {
@@ -925,6 +813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скачать все песни"
+          }
+        }
+      }
+    },
+    "Download as a playlist": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать плейлистом"
           }
         }
       }
@@ -1189,32 +1087,22 @@
         }
       }
     },
-    "Google did not give access to your playlists. Connect again and tick the box about YouTube.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google не дал доступ к вашим плейлистам. Подключите ещё раз и поставьте галочку про YouTube."
-          }
-        }
-      }
-    },
-    "Google privacy policy": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Политика конфиденциальности Google"
-          }
-        }
-      }
-    },
     "Hip-hop": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Хип-хоп"
+          }
+        }
+      }
+    },
+    "Hits of the week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хиты недели"
           }
         }
       }
@@ -1369,26 +1257,6 @@
         }
       }
     },
-    "Liked songs": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Понравившиеся песни"
-          }
-        }
-      }
-    },
-    "Liked songs and playlists": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Понравившиеся песни и плейлисты"
-          }
-        }
-      }
-    },
     "Listen": {
       "localizations": {
         "ru": {
@@ -1519,16 +1387,6 @@
         }
       }
     },
-    "My YouTube": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мой YouTube"
-          }
-        }
-      }
-    },
     "Name": {
       "localizations": {
         "ru": {
@@ -1545,6 +1403,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новый плейлист"
+          }
+        }
+      }
+    },
+    "New talents": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые таланты"
           }
         }
       }
@@ -1729,16 +1597,6 @@
         }
       }
     },
-    "Open YouTube": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть YouTube"
-          }
-        }
-      }
-    },
     "Open iPhone settings": {
       "localizations": {
         "ru": {
@@ -1849,16 +1707,6 @@
         }
       }
     },
-    "Play the mix: %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить подборку: %@"
-          }
-        }
-      }
-    },
     "Playback": {
       "localizations": {
         "ru": {
@@ -1965,6 +1813,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поп"
+          }
+        }
+      }
+    },
+    "Popular": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное"
+          }
+        }
+      }
+    },
+    "Popular in the world": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Популярное в мире"
           }
         }
       }
@@ -2569,6 +2437,16 @@
         }
       }
     },
+    "The best-selling songs of the iTunes Store. The world list joins the lists of large countries. Tap a song to hear half a minute; Whole song opens YouTube. These songs cannot be downloaded.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самые продаваемые песни iTunes Store. Мировой список собран из списков больших стран. Нажмите на песню, чтобы услышать полминуты, а «Целиком» откроет YouTube. Скачать эти песни нельзя."
+          }
+        }
+      }
+    },
     "The file could not be prepared for playback.": {
       "localizations": {
         "ru": {
@@ -2685,26 +2563,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось открыть этот файл. %@"
-          }
-        }
-      }
-    },
-    "This video cannot be played here.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это видео здесь включить нельзя."
-          }
-        }
-      }
-    },
-    "This video did not play here. Try another one from the list, or open it on YouTube.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это видео здесь не включилось. Выберите другое из списка или откройте его на YouTube."
           }
         }
       }
@@ -2959,56 +2817,6 @@
         }
       }
     },
-    "You sign in on Google's page, and AURORA does not see your password. It can only read your playlists and cannot change them. By connecting, you agree to the YouTube terms of service.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вы входите на странице Google, и AURORA не видит ваш пароль. Она может только читать ваши плейлисты и не может их менять. Подключая YouTube, вы соглашаетесь с его условиями."
-          }
-        }
-      }
-    },
-    "YouTube": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YouTube"
-          }
-        }
-      }
-    },
-    "YouTube has no more answers for AURORA today. Try again tomorrow.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На сегодня запросы AURORA к YouTube закончились. Попробуйте завтра."
-          }
-        }
-      }
-    },
-    "YouTube says: %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ответ YouTube: %@"
-          }
-        }
-      }
-    },
-    "YouTube terms of service": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Условия YouTube"
-          }
-        }
-      }
-    },
     "Your library is waiting": {
       "localizations": {
         "ru": {
@@ -3019,12 +2827,12 @@
         }
       }
     },
-    "Your music stays on this device. AURORA needs no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser, Apple and, if you have connected it, YouTube. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.": {
+    "Your music stays on this device. AURORA has no account and collects no data. In the Online tab, what you search for and play is requested from Audius, Internet Archive, Radio Browser and Apple. The search by sound sends Apple a fingerprint of the sound, or, if you have chosen AudD, sends AudD a short recording.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser, Apple и, если вы его подключили, в YouTube. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD короткую запись."
+            "value": "Ваша музыка остаётся на этом устройстве. AURORA не требует аккаунта и не собирает данные. На вкладке «Онлайн» запросы поиска и прослушивания отправляются в Audius, Internet Archive, Radio Browser и Apple. Поиск по звуку отправляет в Apple отпечаток звука или, если вы выбрали AudD, отправляет в AudD короткую запись."
           }
         }
       }
@@ -3045,26 +2853,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ваши плейлисты"
-          }
-        }
-      }
-    },
-    "Your playlists stay on YouTube. AURORA will no longer see them.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ваши плейлисты останутся на YouTube. AURORA больше не будет их видеть."
-          }
-        }
-      }
-    },
-    "Your playlists will appear here": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Здесь появятся ваши плейлисты"
           }
         }
       }

@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// A song or station that plays when tapped.
@@ -190,7 +191,12 @@ extension DownloadManager.State {
 struct DownloadBar: View {
     @Environment(DownloadManager.self) private var downloads
     let tracks: [OnlineTrack]
+    /// The downloaded songs also become a playlist of this name in the library.
+    var playlist: String? = nil
+    @Query private var playlists: [Playlist]
     @State private var isConfirming = false
+
+    private var lacksPlaylist: Bool { playlist.map { name in !playlists.contains { $0.name == name } } ?? false }
 
     private var savable: [OnlineTrack] { tracks.filter { $0.downloadURL != nil } }
     private var states: [DownloadManager.State?] { savable.map { downloads.states[$0.id] } }
@@ -244,15 +250,16 @@ struct DownloadBar: View {
                 }
                 .background(.white.opacity(0.15))
                 .clipShape(Capsule())
-        } else if states.allSatisfy({ $0 == .finished }) {
+        } else if states.allSatisfy({ $0 == .finished }) && !lacksPlaylist {
             bar(Text("Downloaded, plays without internet"), symbol: "checkmark.circle.fill")
                 .foregroundStyle(.green)
                 .background(.green.opacity(0.15), in: Capsule())
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Button { if missing.count > 5 { isConfirming = true } else { downloads.save(savable) } } label: {
+                Button { if missing.count > 5 { isConfirming = true } else { save() } } label: {
                     bar(
                         failure != nil ? Text("Download again")
+                            : playlist != nil ? Text("Download as a playlist")
                             : tracks.count > 1 ? Text("Download all songs") : Text("Download to iPhone"),
                         symbol: "arrow.down.circle.fill"
                     )
@@ -262,7 +269,7 @@ struct DownloadBar: View {
                 }
                 .buttonStyle(.plain)
                 .confirmationDialog("Download \(missing.count) songs?", isPresented: $isConfirming, titleVisibility: .visible) {
-                    Button("Download") { downloads.save(savable) }
+                    Button("Download") { save() }
                 } message: {
                     Text("Up to \(size). You can lock the iPhone meanwhile.")
                 }
@@ -270,6 +277,8 @@ struct DownloadBar: View {
             }
         }
     }
+
+    private func save() { downloads.save(savable, asPlaylist: playlist) }
 
     /// Not a `Label`: a list would colour its icon and move it away from the text.
     private func bar(_ title: Text, symbol: String) -> some View {
@@ -378,10 +387,10 @@ struct CatalogSongRow: View {
 /// Opens YouTube with the song. Used for songs that AURORA may neither play whole nor download.
 struct WholeSongButton: View {
     let song: String
-    @State private var wanted: WholeSong?
+    @State private var page: WebPage?
 
     var body: some View {
-        Button { wanted = WholeSong(name: song) } label: {
+        Button { page = .youTube(song) } label: {
             HStack(spacing: 5) {
                 Image(systemName: "play.rectangle.fill").accessibilityHidden(true)
                 Text("Whole song")
@@ -398,7 +407,7 @@ struct WholeSongButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens YouTube inside AURORA")
-        .wholeSong($wanted)
+        .webPage($page)
     }
 }
 

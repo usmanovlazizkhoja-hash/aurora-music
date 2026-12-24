@@ -64,6 +64,33 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertEqual(try savedTracks().count, 1)
     }
 
+    func testDownloadedSongsBecomeAPlaylistInTheirOrderAlsoAfterARestart() async throws {
+        client.answer("two/download", try song())
+        let tracks = ["one", "two", "three"].map { OnlineTrack.sample($0, download: true) } + [OnlineTrack.sample("locked")]
+        let first = makeManager()
+        first.save(tracks, asPlaylist: "Chill")
+        await first.worker?.value
+        let playlists = { try self.container.mainContext.fetch(FetchDescriptor<Playlist>()) }
+        XCTAssertEqual(try playlists().map(\.name), ["Chill"])
+        XCTAssertEqual(try playlists().first?.orderedTracks.map(\.title), ["two"])
+
+        // The songs that failed are asked for again after a restart.
+        var other = try song()
+        other.append(1)
+        client.answer("one/download", other)
+        other.append(2)
+        client.answer("three/download", other)
+        let later = makeManager()
+        later.save(tracks)
+        await later.worker?.value
+        XCTAssertEqual(try playlists().first?.orderedTracks.map(\.title), ["one", "two", "three"])
+
+        // The same playlist again does not become a second one.
+        later.save(tracks, asPlaylist: "Chill")
+        XCTAssertEqual(try playlists().count, 1)
+        XCTAssertEqual(try playlists().first?.tracks.count, 3)
+    }
+
     func testSavedSongsAreKnownAfterARestartUntilTheyAreDeleted() async throws {
         client.answer("one/download", try song())
         let track = OnlineTrack.sample("one", download: true)

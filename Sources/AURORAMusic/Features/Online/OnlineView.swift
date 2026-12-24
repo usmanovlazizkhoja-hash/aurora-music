@@ -17,7 +17,6 @@ struct OnlineView: View {
     @State private var heardSong: String?
     @State private var country: String?
     @State private var genre: MusicGenre?
-    @State private var mood: MusicMood?
     @State private var isSoundSearchPresented = false
     @State private var isSearchFieldActive = false
 
@@ -27,7 +26,6 @@ struct OnlineView: View {
         let text: String
         let country: String?
         let genre: MusicGenre?
-        let mood: MusicMood?
         let retry: Int
     }
 
@@ -35,7 +33,7 @@ struct OnlineView: View {
     @State private var handledRetry = 0
 
     private var request: Request {
-        Request(section: section, text: searchText, country: country, genre: genre, mood: mood, retry: retry)
+        Request(section: section, text: searchText, country: country, genre: genre, retry: retry)
     }
 
     var body: some View {
@@ -53,7 +51,7 @@ struct OnlineView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 switch section {
-                case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre, mood: $mood) { retry += 1 }
+                case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre) { retry += 1 }
                 case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
@@ -61,6 +59,7 @@ struct OnlineView: View {
             .background(AuroraTheme.background)
             .navigationTitle("Online")
             .navigationDestination(for: OnlineAlbum.self) { OnlineAlbumView(album: $0) }
+            .navigationDestination(for: MusicCollection.self) { CollectionView(collection: $0) }
             .searchable(
                 text: $searchText,
                 isPresented: $isSearchFieldActive,
@@ -107,9 +106,18 @@ struct OnlineView: View {
             guard !Task.isCancelled else { return }
         }
         switch section {
-        case .music: await browser.loadMusic(matching: searchText, genre: genre, mood: mood, force: force)
+        case .music:
+            async let chart: Void = loadChart(force: force)
+            await browser.loadMusic(matching: searchText, genre: genre, force: force)
+            await chart
         case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
         }
+    }
+}
+
+private extension OnlineView {
+    func loadChart(force: Bool) async {
+        if searchText.isEmpty { await browser.loadChart(of: nil, force: force) }
     }
 }
 
@@ -153,13 +161,10 @@ struct SearchWays: View {
 private struct OnlineMusicList: View {
     @Environment(OnlineBrowser.self) private var browser
     @Environment(SongRecognition.self) private var recognition
-    @Environment(YouTubeAccount.self) private var youTube
     @Query(sort: \Track.title) private var library: [Track]
     let searchText: String
     let heardSong: String?
-    /// Only one of the two is chosen at a time.
     @Binding var genre: MusicGenre?
-    @Binding var mood: MusicMood?
     let onRetry: () -> Void
 
     private var isSearching: Bool { !searchText.isEmpty }
@@ -207,9 +212,6 @@ private struct OnlineMusicList: View {
                     }
                 }
             }
-            if !isSearching && youTube.isAvailable {
-                YouTubeEntryRow().listRowBackground(Color.clear)
-            }
             if !savedSongs.isEmpty {
                 let saved = savedSongs
                 Section {
@@ -220,17 +222,15 @@ private struct OnlineMusicList: View {
                 }
             }
             if !isSearching {
-                ChoiceBar(
-                    everything: "Any mood", values: MusicMood.allCases, name: \.title, selection: $mood
-                )
+                Section {
+                    CollectionShelf().listRowBackground(Color.clear).listRowSeparator(.hidden)
+                } header: {
+                    SectionTitle("AURORA playlists")
+                }
+                popularSongs
                 ChoiceBar(
                     everything: "All music", values: MusicGenre.allCases, name: \.title, selection: $genre
                 )
-            }
-            if !isSearching, let mood {
-                MixButton(mood: mood, songs: browser.songs.items + browser.listening.items)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
             }
             if isHeard && browser.songs == .loaded([]) {
                 // Nothing to download: what can be heard comes first.
@@ -248,7 +248,7 @@ private struct OnlineMusicList: View {
                     SectionTitle("Albums to download")
                 }
             }
-            if isSearching ? browser.concerts != .loaded([]) : genre == nil && mood == nil {
+            if isSearching ? browser.concerts != .loaded([]) : genre == nil {
                 Section {
                     ContentRows(content: browser.concerts, onRetry: onRetry) { concert, _ in
                         NavigationLink(value: concert) { OnlineAlbumRow(album: concert) }
@@ -258,7 +258,7 @@ private struct OnlineMusicList: View {
                     SectionTitle("Live concerts to download")
                 }
             }
-            if isSearching ? browser.records != .loaded([]) : genre == nil && mood == nil {
+            if isSearching ? browser.records != .loaded([]) : genre == nil {
                 Section {
                     ContentRows(content: browser.records, onRetry: onRetry) { record, _ in
                         NavigationLink(value: record) { OnlineAlbumRow(album: record) }
@@ -280,17 +280,28 @@ private struct OnlineMusicList: View {
             }
         }
         .onChange(of: searchText) { showsAllSongs = false }
-        .onChange(of: genre) {
-            showsAllSongs = false
-            if genre != nil { mood = nil }
-        }
-        .onChange(of: mood) {
-            showsAllSongs = false
-            if mood != nil { genre = nil }
-        }
+        .onChange(of: genre) { showsAllSongs = false }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// The first places of the world's list; the page behind it has all of them, and countries.
+    private var popularSongs: some View {
+        Section {
+            ContentRows(content: browser.chart(of: nil).first(5), onRetry: onRetry) { song, songs in
+                ChartRow(place: (songs.firstIndex(of: song) ?? 0) + 1, song: song)
+            }
+            NavigationLink { ChartView() } label: {
+                Text("All popular songs and countries")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.violet)
+                    .frame(minHeight: 36)
+            }
+            .listRowBackground(Color.clear)
+        } header: {
+            SectionTitle("Popular in the world")
+        }
     }
 
     private var famousSongs: some View {
@@ -344,15 +355,6 @@ private struct RadioList: View {
     let isSearching: Bool
     let onRetry: () -> Void
 
-    private var countries: [String] {
-        var codes = ["UZ", "RU", "KZ", "TR", "US"]
-        if let own = Locale.current.region?.identifier, own.count == 2 {
-            codes.removeAll { $0 == own }
-            codes.insert(own, at: 0)
-        }
-        return codes
-    }
-
     var body: some View {
         List {
             if !isSearching && !favorites.stations.isEmpty {
@@ -366,7 +368,7 @@ private struct RadioList: View {
             Section {
                 ChoiceBar(
                     everything: "Whole world",
-                    values: countries,
+                    values: OnlineBrowser.countries(),
                     name: { Locale.current.localizedString(forRegionCode: $0) ?? $0 },
                     selection: $country
                 )
@@ -384,7 +386,7 @@ private struct RadioList: View {
 }
 
 /// A section footer would have a background of its own.
-private struct NoteRow: View {
+struct NoteRow: View {
     let text: LocalizedStringKey
 
     init(_ text: LocalizedStringKey) { self.text = text }
@@ -398,7 +400,7 @@ private struct NoteRow: View {
     }
 }
 
-private struct SectionTitle: View {
+struct SectionTitle: View {
     let title: LocalizedStringKey
 
     init(_ title: LocalizedStringKey) { self.title = title }
@@ -409,7 +411,7 @@ private struct SectionTitle: View {
 }
 
 /// The rows of one source, or its progress, its error or a note that nothing was found.
-private struct ContentRows<Item: Identifiable & Equatable & Sendable, Row: View>: View {
+struct ContentRows<Item: Identifiable & Equatable & Sendable, Row: View>: View {
     let content: OnlineBrowser.Content<Item>
     let onRetry: () -> Void
     @ViewBuilder let row: (Item, [Item]) -> Row

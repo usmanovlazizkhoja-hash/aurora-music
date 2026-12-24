@@ -24,6 +24,18 @@ struct AudiusCatalog: Sendable {
         return try await tracks("trending", query)
     }
 
+    /// The songs that are heard most, over a week or since Audius began.
+    func hits(ofAllTime: Bool) async throws -> [OnlineTrack] {
+        try await tracks("trending", [
+            URLQueryItem(name: "time", value: ofAllTime ? "allTime" : "week"), URLQueryItem(name: "limit", value: "100"),
+        ])
+    }
+
+    /// Songs on the rise by musicians who have few listeners yet.
+    func newTalents() async throws -> [OnlineTrack] {
+        try await tracks("trending/underground", [URLQueryItem(name: "limit", value: "100")])
+    }
+
     /// Popular songs whose authors allow downloads. Among the trending ones only every tenth is.
     func popularSavable(_ filter: MusicFilter? = nil) async throws -> [OnlineTrack] {
         async let first = popularPage(from: 0, filter, savable: true)
