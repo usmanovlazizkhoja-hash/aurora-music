@@ -15,7 +15,7 @@ final class ScreenshotTests: XCTestCase {
         let art = LibraryStore.artworkDirectory(in: music)
         try FileManager.default.createDirectory(at: art, withIntermediateDirectories: true)
         let container = try ModelContainer(
-            for: Track.self, Playlist.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            for: Track.self, Playlist.self, ListeningEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext
         let names = ["Northern Lights", "Glass Rivers", "Midnight Drive", "Paper Moons", "Slow Tide",
                      "A Very Long Song Title That Does Not Fit On One Line", "Ember", "Satellite"]
@@ -120,5 +120,21 @@ final class ScreenshotTests: XCTestCase {
             let sync = LibrarySync(account: account, backups: FirestoreBackups(project: "p", http: net), http: net, downloads: downloads, stations: stations, context: context, defaults: suite)
             show(NavigationStack { AccountView() }.environment(account).environment(sync)); try await shoot(name)
         }
+        for day in 0..<7 {
+            for (i, name) in names.prefix(5).enumerated() {
+                let e = ListeningEntry(day: Calendar.current.date(byAdding: .day, value: -day, to: Calendar.current.startOfDay(for: .now))!, key: name, title: name, artist: artists[i % 3], isRadio: false)
+                e.seconds = Double((i * 7 + day * 13) % 23) * 60 + 90; e.plays = i + 1; context.insert(e)
+            }
+        }
+        context.insert(Track(title: "Glass Rivers", artist: "Demo Band", album: "Hits", fileName: "x.mp3", duration: 194))
+        try context.save()
+        sound.settings.precise = try XCTUnwrap(PreciseEqualizer(text: "Preamp: -6.0 dB\nFilter 1: ON LSC Fc 105 Hz Gain 2.6 dB Q 0.70\nFilter 2: ON PK Fc 514 Hz Gain -4.4 dB Q 0.68\nFilter 3: ON PK Fc 8903 Hz Gain 6.0 dB Q 1.66\nFilter 4: ON PK Fc 4613 Hz Gain 3.4 dB Q 2.46"))
+        sound.settings.precise.headphones = "Sample Phones 2"; sound.settings.precise.source = "Demo Lab"
+        show(NavigationStack { SettingsView() }.tint(AuroraTheme.violet)); try await shoot("c-settings")
+        show(NavigationStack { ProView() }); try await shoot("d-pro")
+        show(NavigationStack { StatisticsView() }); try await shoot("e-stats")
+        show(NavigationStack { PreciseEqualizerView() }.tint(AuroraTheme.violet)); try await shoot("f-exact")
+        show(DuplicatesView().tint(AuroraTheme.violet)); try await shoot("g-duplicates")
+        show(TrackEditorView(track: tracks[1]).tint(AuroraTheme.violet)); try await shoot("h-editor")
     }
 }
