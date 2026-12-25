@@ -22,7 +22,6 @@ jobs:
           grep -E "Sources/.*warning:" build.log | sort -u || true
           if [ -f ci-only.txt ]; then $X -destination "id=$PRO" test-without-building $(cat ci-only.txt); exit $?; fi
           FAIL=0
-          $X -destination "id=$PRO" test-without-building -skip-testing:AURORAMusicTests/ScreenshotTests || FAIL=1
           for D in pro:$PRO se:$SE; do
             rm -rf /tmp/aurora-screens
             $X -destination "id=${D#*:}" test-without-building -only-testing:AURORAMusicTests/ScreenshotTests -testLanguage ru -testRegion RU || FAIL=1

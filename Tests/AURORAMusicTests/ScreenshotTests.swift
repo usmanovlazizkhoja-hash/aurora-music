@@ -69,9 +69,11 @@ final class ScreenshotTests: XCTestCase {
         let recognition = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "r-\(UUID().uuidString)")))
         let stations = FavoriteStations(defaults: try XCTUnwrap(UserDefaults(suiteName: "s-\(UUID().uuidString)")))
         net.answer("rss/topsongs", #"{"feed":{"entry":[{"im:name":{"label":"World Hit"},"im:artist":{"label":"Demo Star"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/x"}},{"attributes":{"rel":"enclosure","href":"https://a.example/p.m4a"}}],"id":{"attributes":{"im:id":"11"}}},{"im:name":{"label":"A Long Name of a Popular Song"},"im:artist":{"label":"Demo Star & Another Singer"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/y"}}],"id":{"attributes":{"im:id":"12"}}}]}}"#)
+        let guest = AuroraAccount(service: FirebaseAuth(key: "K", http: net), google: nil, http: net, web: FakeWebSignIn(), keys: FakeKeyStore(), defaults: try XCTUnwrap(UserDefaults(suiteName: "g-\(UUID().uuidString)")))
+        let guestSync = LibrarySync(account: guest, backups: nil, http: net, downloads: downloads, stations: stations, context: context, defaults: try XCTUnwrap(UserDefaults(suiteName: "g-\(UUID().uuidString)")))
         func show(_ view: some View) {
             window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark)
-                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(\.libraryStore, store).modelContainer(container))
+                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(guest).environment(guestSync).environment(\.libraryStore, store).modelContainer(container))
             window.makeKeyAndVisible()
         }
         func shoot(_ name: String) async throws {
@@ -109,5 +111,14 @@ final class ScreenshotTests: XCTestCase {
         show(OnlineNowPlayingView()); try await shoot("8-player")
         show(NavigationStack { CollectionView(collection: .mood(.chill)) }); try await shoot("9-collection")
         show(NavigationStack { ChartView() }); try await shoot("9b-chart")
+        net.answer("securetoken", #"{"user_id":"u1","id_token":"id","refresh_token":"r","expires_in":"3600"}"#)
+        net.answer("firestore", #"{"error":{"code":404,"message":"none","status":"NOT_FOUND"}}"#)
+        for (name, key) in [("a-signin", nil), ("b-account", "r")] as [(String, String?)] {
+            let suite = try XCTUnwrap(UserDefaults(suiteName: "k-\(UUID().uuidString)"))
+            if key != nil { suite.set("listener@example.com", forKey: "aurora.account.email") }
+            let account = AuroraAccount(service: FirebaseAuth(key: "K", http: net), google: GoogleClient(id: "1-a.apps.googleusercontent.com"), http: net, web: FakeWebSignIn(), keys: FakeKeyStore(key: key), defaults: suite)
+            let sync = LibrarySync(account: account, backups: FirestoreBackups(project: "p", http: net), http: net, downloads: downloads, stations: stations, context: context, defaults: suite)
+            show(NavigationStack { AccountView() }.environment(account).environment(sync)); try await shoot(name)
+        }
     }
 }
