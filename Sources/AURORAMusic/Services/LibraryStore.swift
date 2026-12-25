@@ -109,6 +109,53 @@ struct LibraryStore: Sendable {
         }
     }
 
+    enum EditError: LocalizedError {
+        case unreadableCover
+        var errorDescription: String? { String(localized: "This picture could not be opened.") }
+    }
+
+    /// Changes what the library shows for a song; the file stays as it is. Returns the changed songs.
+    @MainActor
+    func edit(
+        _ track: Track, title: String, artist: String, album: String, cover: Data?, forWholeAlbum: Bool, context: ModelContext
+    ) throws -> [Track] {
+        func text(_ value: String, or fallback: String) -> String {
+            let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? fallback : value
+        }
+        var changed = [track]
+        if cover != nil, forWholeAlbum {
+            let (album, artist, id) = (track.album, track.artist, track.id)
+            changed += try context.fetch(FetchDescriptor<Track>(
+                predicate: #Predicate { $0.album == album && $0.artist == artist && $0.id != id }
+            ))
+        }
+        var oldCovers: [URL] = []
+        var newCovers: [URL] = []
+        track.title = text(title, or: track.title)
+        track.artist = text(artist, or: Track.unknownArtist)
+        track.album = text(album, or: Track.unknownAlbum)
+        do {
+            if let cover {
+                for song in changed {
+                    let old = artworkURL(for: song)
+                    // Every song has its own copy, because deleting a song deletes its cover.
+                    guard let name = Self.saveArtwork(cover, in: musicDirectory) else { throw EditError.unreadableCover }
+                    song.artworkFileName = name
+                    if let old { oldCovers.append(old) }
+                    if let new = artworkURL(for: song) { newCovers.append(new) }
+                }
+            }
+            try context.save()
+        } catch {
+            context.rollback()
+            newCovers.forEach { try? FileManager.default.removeItem(at: $0) }
+            throw error
+        }
+        oldCovers.forEach { try? FileManager.default.removeItem(at: $0) }
+        return changed
+    }
+
     /// Imports only playable files, extracts embedded tags, and suppresses exact
     /// duplicates by SHA-256. Files that cannot be read are reported in the summary and
     /// the rest are imported. If persistence fails, every copied file is rolled back.

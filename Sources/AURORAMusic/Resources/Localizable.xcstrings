@@ -377,6 +377,16 @@
         }
       }
     },
+    "Album": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Альбом"
+          }
+        }
+      }
+    },
     "Albums": {
       "localizations": {
         "ru": {
@@ -647,6 +657,16 @@
         }
       }
     },
+    "Choose a cover": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать обложку"
+          }
+        }
+      }
+    },
     "Choose a name for your playlist.": {
       "localizations": {
         "ru": {
@@ -787,6 +807,16 @@
         }
       }
     },
+    "Counted from the version that has this page. The numbers stay on this iPhone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Считается с той версии, где появилась эта страница. Цифры остаются на этом iPhone."
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "ru": {
@@ -837,6 +867,26 @@
         }
       }
     },
+    "Date": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата"
+          }
+        }
+      }
+    },
+    "Days in a row": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дней подряд"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "ru": {
@@ -883,6 +933,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить аккаунт?"
+          }
+        }
+      }
+    },
+    "Delete the other copies?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить остальные копии?"
           }
         }
       }
@@ -1047,6 +1107,36 @@
         }
       }
     },
+    "Duplicates": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторы"
+          }
+        }
+      }
+    },
+    "Edit song": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить песню"
+          }
+        }
+      }
+    },
+    "Edit song…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить песню…"
+          }
+        }
+      }
+    },
     "Electronic": {
       "localizations": {
         "ru": {
@@ -1093,6 +1183,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эквалайзер"
+          }
+        }
+      }
+    },
+    "Every song is here only once.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая песня здесь только один раз."
           }
         }
       }
@@ -1177,6 +1277,16 @@
         }
       }
     },
+    "Find duplicates…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти повторы…"
+          }
+        }
+      }
+    },
     "Find music in the Online tab or import your own files in the Library tab.": {
       "localizations": {
         "ru": {
@@ -1233,6 +1343,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фолк"
+          }
+        }
+      }
+    },
+    "For all songs of this album": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для всех песен альбома"
           }
         }
       }
@@ -1507,6 +1627,16 @@
         }
       }
     },
+    "Keep the marked copy, delete the rest": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить отмеченную, остальные удалить"
+          }
+        }
+      }
+    },
     "Key": {
       "localizations": {
         "ru": {
@@ -1587,6 +1717,16 @@
         }
       }
     },
+    "Listened": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прослушано"
+          }
+        }
+      }
+    },
     "Listening… Tap to stop": {
       "localizations": {
         "ru": {
@@ -1653,6 +1793,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Метал"
+          }
+        }
+      }
+    },
+    "Minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минуты"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Месяц"
           }
         }
       }
@@ -1787,6 +1947,16 @@
         }
       }
     },
+    "No duplicates": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторов нет"
+          }
+        }
+      }
+    },
     "No favorites yet": {
       "localizations": {
         "ru": {
@@ -1833,6 +2003,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ничего не найдено"
+          }
+        }
+      }
+    },
+    "Nothing here yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь пока пусто"
           }
         }
       }
@@ -2067,6 +2247,16 @@
         }
       }
     },
+    "Period": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Период"
+          }
+        }
+      }
+    },
     "Play": {
       "localizations": {
         "ru": {
@@ -2083,6 +2273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Играть следующей"
+          }
+        }
+      }
+    },
+    "Play some music, and your favorites will appear here.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Послушайте музыку, и здесь появятся ваши любимые песни."
           }
         }
       }
@@ -2173,6 +2373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Плейлисты"
+          }
+        }
+      }
+    },
+    "Playlists and favorites will use the copy that stays.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В плейлистах и избранном останется отмеченная песня."
           }
         }
       }
@@ -2737,6 +2947,16 @@
         }
       }
     },
+    "Songs played": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песен сыграно"
+          }
+        }
+      }
+    },
     "Songs, artists, albums": {
       "localizations": {
         "ru": {
@@ -2803,6 +3023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Станции"
+          }
+        }
+      }
+    },
+    "Statistics": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Статистика"
           }
         }
       }
@@ -3157,6 +3387,16 @@
         }
       }
     },
+    "This picture could not be opened.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не получилось открыть эту картинку."
+          }
+        }
+      }
+    },
     "Tidy song names": {
       "localizations": {
         "ru": {
@@ -3193,6 +3433,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Слишком много попыток. Подождите несколько минут и попробуйте снова."
+          }
+        }
+      }
+    },
+    "Top artists": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любимые исполнители"
+          }
+        }
+      }
+    },
+    "Top songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любимые песни"
           }
         }
       }
@@ -3347,6 +3607,16 @@
         }
       }
     },
+    "Week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неделя"
+          }
+        }
+      }
+    },
     "Welcome back": {
       "localizations": {
         "ru": {
@@ -3423,6 +3693,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тренировка"
+          }
+        }
+      }
+    },
+    "Year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Год"
           }
         }
       }

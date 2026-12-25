@@ -543,6 +543,14 @@ final class PlayerController {
         queueDidChange()
     }
 
+    /// Shows the edited name and cover of a queued track.
+    func updateDetails(of track: PlayableTrack) {
+        guard let index = queue.firstIndex(where: { $0.id == track.id }) else { return }
+        queue[index].album = track.album
+        queue[index].artworkURL = track.artworkURL
+        updateDetails(title: track.title, artist: track.artist, for: track.id)
+    }
+
     // MARK: - Sleep timer
 
     func startSleepTimer(minutes: Int) {

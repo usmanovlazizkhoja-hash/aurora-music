@@ -17,6 +17,7 @@ struct AppDependencies {
     let account: AuroraAccount
     let sync: LibrarySync
     let favoriteStations: FavoriteStations
+    let listeningMeter: ListeningMeter
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -94,7 +95,16 @@ struct AppDependencies {
                 account: account, backups: FirestoreBackups(project: FirestoreBackups.bundledProject, http: client),
                 http: client, downloads: downloads, stations: favoriteStations, context: modelContext
             ),
-            favoriteStations: favoriteStations
+            favoriteStations: favoriteStations,
+            listeningMeter: ListeningMeter(context: modelContext) {
+                if playerController.status == .playing, let track = playerController.currentTrack {
+                    return ListeningMeter.Song(title: track.title, artist: track.artist, duration: track.duration)
+                }
+                if onlinePlayer.status == .playing, let song = onlinePlayer.current {
+                    return ListeningMeter.Song(title: song.title, artist: song.artist, duration: song.duration, isRadio: song.isLive)
+                }
+                return nil
+            }
         )
     }
 }

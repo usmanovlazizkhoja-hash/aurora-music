@@ -58,6 +58,16 @@ final class Playlist {
         trackOrder = ids
     }
 
+    /// Puts `replacement` where `track` was, or only removes `track` if it is here already.
+    func replace(_ track: Track, with replacement: Track) {
+        guard contains(track) else { return }
+        let isPresent = contains(replacement)
+        let order = orderedTracks.map(\.id)
+        tracks.removeAll { $0.id == track.id }
+        if !isPresent { tracks.append(replacement) }
+        trackOrder = order.compactMap { $0 == track.id ? (isPresent ? nil : replacement.id) : $0 }
+    }
+
     /// `offsets` refer to `orderedTracks`.
     func removeTracks(at offsets: IndexSet) {
         let ordered = orderedTracks
