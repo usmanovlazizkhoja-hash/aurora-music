@@ -44,7 +44,7 @@ final class ScreenshotTests: XCTestCase {
         }
         try context.save()
         let h = PlayerHarness()
-        await h.controller.playQueue(tracks.map(store.playable), startingAt: 1)
+        await h.controller.playQueue(tracks.map(store.playable), startingAt: 5)
         h.engine.currentTime = 74; h.controller.refreshProgress()
 
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -87,6 +87,20 @@ final class ScreenshotTests: XCTestCase {
         func tabs(_ c: UIViewController) -> UITabBarController? {
             (c as? UITabBarController) ?? c.children.lazy.compactMap(tabs).first
         }
+        func find<V: UIView>(_ type: V.Type, in view: UIView) -> [V] {
+            view.subviews.flatMap { ([$0 as? V].compactMap { $0 }) + find(type, in: $0) }
+        }
+        show(RootTabView())
+        try await Task.sleep(for: .seconds(1))
+        if let list = find(UIScrollView.self, in: window).first(where: { $0.contentSize.height > $0.bounds.height && $0.contentSize.width <= $0.bounds.width }) {
+            list.setContentOffset(.init(x: 0, y: 200), animated: false); try await shoot("0-home-scrolled")
+            list.setContentOffset(.init(x: 0, y: list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom), animated: false)
+            try await shoot("0-home-end")
+        }
+        show(OnlineView(requestedSearch: .constant(nil)))
+        try await Task.sleep(for: .seconds(1))
+        for control in find(UISegmentedControl.self, in: window) { control.selectedSegmentIndex = 1; control.sendActions(for: .valueChanged) }
+        try await shoot("0-radio-free")
         show(RootTabView())
         for (i, name) in ["1-home", "2-online", "3-library", "4-playlists"].enumerated() {
             try await Task.sleep(for: .seconds(1))
@@ -95,7 +109,7 @@ final class ScreenshotTests: XCTestCase {
         }
         let answer = SongRecognition(listener: FakeSongListener(), defaults: try XCTUnwrap(UserDefaults(suiteName: "a-\(UUID().uuidString)")))
         window.rootViewController = UIHostingController(rootView: OnlineView(requestedSearch: .constant(nil)).preferredColorScheme(.dark)
-            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(stations).modelContainer(container))
+            .environment(h.controller).environment(online).environment(browser).environment(downloads).environment(answer).environment(stations).environment(pro).modelContainer(container))
         answer.outcome = .found("Demo Star – Sample Hit")
         try await Task.sleep(for: .seconds(2))
         try await Task.sleep(for: .seconds(2))
