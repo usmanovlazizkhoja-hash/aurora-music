@@ -15,7 +15,8 @@ struct OnlineView: View {
     @State private var searchText = ""
     /// The song recognized last by its sound.
     @State private var heardSong: String?
-    @State private var country: String?
+    @State private var country = OnlineBrowser.homeCountry()
+    @State private var hasChosenCountry = false
     @State private var genre: MusicGenre?
     @State private var isSoundSearchPresented = false
     @State private var isSearchFieldActive = false
@@ -32,8 +33,17 @@ struct OnlineView: View {
     @State private var retry = 0
     @State private var handledRetry = 0
 
+    /// The own country is only a suggestion: a search by name covers the world until the user
+    /// has chosen a country.
+    private var radioCountry: Binding<String?> {
+        Binding(
+            get: { hasChosenCountry || searchText.isEmpty ? country : nil },
+            set: { country = $0; hasChosenCountry = true }
+        )
+    }
+
     private var request: Request {
-        Request(section: section, text: searchText, country: country, genre: genre, retry: retry)
+        Request(section: section, text: searchText, country: radioCountry.wrappedValue, genre: genre, retry: retry)
     }
 
     var body: some View {
@@ -52,7 +62,7 @@ struct OnlineView: View {
                 .padding(.vertical, 8)
                 switch section {
                 case .music: OnlineMusicList(searchText: searchText, heardSong: heardSong, genre: $genre) { retry += 1 }
-                case .radio: RadioList(country: $country, isSearching: !searchText.isEmpty) { retry += 1 }
+                case .radio: RadioList(country: radioCountry, isSearching: !searchText.isEmpty) { retry += 1 }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -110,7 +120,7 @@ struct OnlineView: View {
             async let chart: Void = loadChart(force: force)
             await browser.loadMusic(matching: searchText, genre: genre, force: force)
             await chart
-        case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: country, force: force)
+        case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: radioCountry.wrappedValue, force: force)
         }
     }
 }

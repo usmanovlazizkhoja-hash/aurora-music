@@ -119,8 +119,11 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(browser.chart(of: "UZ"), .loaded([]))
         await browser.loadChart(of: "FR")
         guard case .failed = browser.chart(of: "FR") else { return XCTFail("An error must be told") }
-        XCTAssertEqual(OnlineBrowser.countries(own: "TR").first, "TR")
-        XCTAssertEqual(OnlineBrowser.countries(own: "001").first, "UZ")
+        XCTAssertEqual(Array(OnlineBrowser.countries(own: "KZ").prefix(2)), ["KZ", "RU"])
+        XCTAssertEqual(OnlineBrowser.countries(own: "RU").filter { $0 == "RU" }.count, 1)
+        XCTAssertEqual(OnlineBrowser.countries(own: "001").first, "RU")
+        XCTAssertEqual(OnlineBrowser.homeCountry("UZ"), "UZ")
+        XCTAssertNil(OnlineBrowser.homeCountry("001"))
     }
 
     @MainActor
