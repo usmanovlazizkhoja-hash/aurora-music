@@ -34,6 +34,19 @@ final class FakeHTTPClient: HTTPClient, FileDownloading, @unchecked Sendable {
         return try await data(from: url)
     }
 
+    /// Methods and bodies of prepared requests. The status is 200 unless the answer names an error.
+    private(set) var sent: [(method: String, body: Data?)] = []
+
+    func answer(to request: URLRequest) async throws -> (Data, Int) {
+        lock.withLock { sent.append((request.httpMethod ?? "", request.httpBody)) }
+        guard let url = request.url else { throw OnlineError.nothingPlayable }
+        let data = try await data(from: url)
+        let error = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? [String: Any]
+        return (data, error?["code"] as? Int ?? 200)
+    }
+
+    func removeAnswers(_ part: String) { lock.withLock { answers.removeAll { $0.part == part } } }
+
     func download(from url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> DownloadedFile {
         progress(0.5)
         let data = try await data(from: url)
@@ -98,6 +111,14 @@ final class FakeRecorder: SoundRecording {
         lengths.append(duration)
         return try result.get()
     }
+}
+
+@MainActor
+final class FakeWebSignIn: WebSignIn {
+    /// Makes the address the page ends with from the address of the page.
+    var answer: (URL, String) throws -> URL = { _, _ in throw CancellationError() }
+
+    func open(_ page: URL, returningTo scheme: String) async throws -> URL { try answer(page, scheme) }
 }
 
 extension SongRecognition {

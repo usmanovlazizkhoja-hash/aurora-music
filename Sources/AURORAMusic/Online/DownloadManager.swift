@@ -45,6 +45,11 @@ final class DownloadManager {
     @ObservationIgnored private let defaults: UserDefaults
     private static let pendingKey = "aurora.downloads.pending"
     private static let wishesKey = "aurora.downloads.playlists"
+    private static let favoritesKey = "aurora.downloads.favorites"
+    /// Songs that become favourites when they arrive, by `OnlineTrack.id`.
+    @ObservationIgnored private var awaitedFavorites: Set<String> = [] {
+        didSet { defaults.set(Array(awaitedFavorites), forKey: Self.favoritesKey) }
+    }
 
     init(
         downloader: any FileDownloading,
@@ -60,6 +65,7 @@ final class DownloadManager {
         self.defaults = defaults
         refresh()
         wishes = rememberedWishes()
+        awaitedFavorites = Set(defaults.stringArray(forKey: Self.favoritesKey) ?? [])
         fillPlaylists()
         save(remembered())
     }
@@ -116,6 +122,12 @@ final class DownloadManager {
         save(tracks)
     }
 
+    /// Marks songs as favourites, now or when they arrive.
+    func markFavorites(_ ids: Set<String>) {
+        awaitedFavorites.formUnion(ids)
+        fillPlaylists()
+    }
+
     private func wish(for ids: [String], in name: String) {
         guard !ids.isEmpty else { return }
         do {
@@ -137,9 +149,9 @@ final class DownloadManager {
         }
     }
 
-    /// Puts songs that have reached the library into the playlists that wait for them.
+    /// Puts songs that have reached the library into the playlists and favourites that wait for them.
     private func fillPlaylists() {
-        guard !wishes.isEmpty else { return }
+        guard !wishes.isEmpty || !awaitedFavorites.isEmpty else { return }
         do {
             let playlists = try context.fetch(FetchDescriptor<Playlist>())
             let saved = try context.fetch(FetchDescriptor<Track>(predicate: #Predicate { $0.onlineID != nil }))
@@ -153,8 +165,13 @@ final class DownloadManager {
                 }
                 if !wish.missing.isEmpty { rest.append(wish) }
             }
+            var favorites = awaitedFavorites
+            for track in saved {
+                if let id = track.onlineID, favorites.remove(id) != nil { track.isFavorite = true }
+            }
             try context.save()
             wishes = rest
+            awaitedFavorites = favorites
         } catch {
             context.rollback()
             AppLog.library.error("A playlist was not filled: \(error.localizedDescription, privacy: .public)")

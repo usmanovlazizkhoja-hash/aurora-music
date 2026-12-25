@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 @main
 struct AURORAMusicApp: App {
@@ -13,7 +14,10 @@ struct AURORAMusicApp: App {
     @State private var onlineBrowser: OnlineBrowser
     @State private var downloads: DownloadManager
     @State private var recognition: SongRecognition
-    @State private var favoriteStations = FavoriteStations()
+    @State private var account: AuroraAccount
+    @State private var sync: LibrarySync
+    @State private var favoriteStations: FavoriteStations
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         do {
@@ -32,6 +36,9 @@ struct AURORAMusicApp: App {
         _onlineBrowser = State(initialValue: dependencies.onlineBrowser)
         _downloads = State(initialValue: dependencies.downloads)
         _recognition = State(initialValue: dependencies.recognition)
+        _account = State(initialValue: dependencies.account)
+        _sync = State(initialValue: dependencies.sync)
+        _favoriteStations = State(initialValue: dependencies.favoriteStations)
     }
 
     var body: some Scene {
@@ -45,11 +52,22 @@ struct AURORAMusicApp: App {
                 .environment(onlineBrowser)
                 .environment(downloads)
                 .environment(recognition)
+                .environment(account)
+                .environment(sync)
                 .environment(favoriteStations)
                 .task { await loudnessAnalyzer.analyzeMissing() }
                 .environment(\.libraryStore, libraryStore)
         }
         .modelContainer(modelContainer)
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background else { return }
+            // The system gives AURORA some seconds to finish this.
+            let task = UIApplication.shared.beginBackgroundTask()
+            Task {
+                await sync.saveIfLinked()
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }
         // The system wakes AURORA for a moment when songs have arrived in the background.
         .backgroundTask(.urlSession(BackgroundDownloads.identifier)) {
             await downloads.finish(within: .seconds(20))

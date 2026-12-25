@@ -43,6 +43,10 @@ targets:
           - audio
         # Shown in the user's language from InfoPlist.xcstrings.
         NSMicrophoneUsageDescription: AURORA records a few seconds of the music around you and sends them to a recognition service to tell you which song it is.
+        # Set by the build settings below; without them there is no account to sign in to.
+        AuroraGoogleClientID: $(GOOGLE_CLIENT_ID)
+        AuroraFirebaseKey: $(FIREBASE_KEY)
+        AuroraFirebaseProject: $(FIREBASE_PROJECT)
         # Many radio stations have no https address. Applies to audio and video streams only.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoadsForMedia: true
@@ -54,8 +58,13 @@ targets:
         # `@testable import AURORAMusic` resolves.
         PRODUCT_NAME: "AURORA Music"
         PRODUCT_MODULE_NAME: AURORAMusic
-        MARKETING_VERSION: "0.6.0"
-        CURRENT_PROJECT_VERSION: "14"
+        MARKETING_VERSION: "0.7.1"
+        CURRENT_PROJECT_VERSION: "16"
+        # AURORA at Google: the iOS client and the web key of its Firebase project. Both are
+        # public by design and are part of every copy of the app; neither is a secret.
+        GOOGLE_CLIENT_ID: 532510706956-duq1pstl9i6i5ql69942amri88ed8p91.apps.googleusercontent.com
+        FIREBASE_KEY: AIzaSyCdFR0kwKC2t-VcU4sQ0P7wlk6-kAp948s
+        FIREBASE_PROJECT: aurora-a9cdd
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_CFBundleDisplayName: "AURORA Music"
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
