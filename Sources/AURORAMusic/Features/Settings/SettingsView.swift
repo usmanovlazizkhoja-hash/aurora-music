@@ -58,6 +58,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .playerBarSpace()
             .background(AuroraTheme.background)
             .navigationTitle("Settings")
             .task(id: tracks.count) {

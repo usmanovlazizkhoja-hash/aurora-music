@@ -298,6 +298,7 @@ private struct OnlineMusicList: View {
         .onChange(of: genre) { showsAllSongs = false }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .scrollDismissesKeyboard(.immediately)
     }
 
@@ -427,6 +428,7 @@ private struct RadioList: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .scrollDismissesKeyboard(.immediately)
         .sheet(item: $lockedChoice) { locked in
             NavigationStack {

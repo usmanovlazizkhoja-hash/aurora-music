@@ -33,6 +33,7 @@ struct AccountView: View {
             if account.isSignedIn { SignedInView() } else { SignInView() }
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)

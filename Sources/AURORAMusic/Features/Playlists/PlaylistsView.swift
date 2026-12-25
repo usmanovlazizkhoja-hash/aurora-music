@@ -54,6 +54,7 @@ struct PlaylistsView: View {
                         }
                     }
                     .scrollContentBackground(.hidden)
+                    .playerBarSpace()
                 }
             }
             .background(AuroraTheme.background)
@@ -141,6 +142,7 @@ private struct PlaylistDetailView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle(playlist.name)
         .toolbar {

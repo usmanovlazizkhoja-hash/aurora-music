@@ -44,6 +44,7 @@ struct HeadphonePickerView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "For example AirPods Pro")
         .autocorrectionDisabled()

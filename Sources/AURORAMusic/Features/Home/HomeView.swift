@@ -68,6 +68,7 @@ struct HomeView: View {
                     }
                 }
             }
+            .playerBarSpace()
             .coordinateSpace(.named("home"))
             // Keeps the clock readable when the page moves under it.
             .overlay(alignment: .top) {

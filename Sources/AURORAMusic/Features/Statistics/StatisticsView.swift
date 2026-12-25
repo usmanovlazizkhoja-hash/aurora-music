@@ -50,6 +50,7 @@ struct StatisticsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("Statistics")
         .navigationBarTitleDisplayMode(.inline)

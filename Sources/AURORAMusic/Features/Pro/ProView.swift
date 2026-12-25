@@ -82,6 +82,7 @@ struct ProView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .playerBarSpace()
         .background(alignment: .top) { AuroraGlow() }
         .background(AuroraTheme.background)
         .navigationBarTitleDisplayMode(.inline)
