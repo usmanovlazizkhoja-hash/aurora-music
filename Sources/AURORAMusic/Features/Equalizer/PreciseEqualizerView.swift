@@ -68,6 +68,7 @@ struct PreciseEqualizerView: View {
             .listRowBackground(AuroraTheme.surface)
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("Headphones and exact bands")
         .navigationBarTitleDisplayMode(.inline)
@@ -120,6 +121,7 @@ private struct FilterEditor: View {
             .listRowBackground(AuroraTheme.surface)
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("\(Int(filter.frequency.rounded())) Hz")
         .navigationBarTitleDisplayMode(.inline)

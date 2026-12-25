@@ -37,6 +37,7 @@ struct TrackGroupView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle(group.title)
         .navigationBarTitleDisplayMode(.inline)

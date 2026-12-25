@@ -64,6 +64,7 @@ struct EqualizerView: View {
             .listRowBackground(AuroraTheme.surface)
         }
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("Equalizer")
         .navigationBarTitleDisplayMode(.inline)

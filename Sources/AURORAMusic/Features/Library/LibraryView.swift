@@ -194,6 +194,7 @@ struct LibraryView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .playerBarSpace()
         }
     }
 
@@ -215,6 +216,7 @@ struct LibraryView: View {
                 }
                 .padding(20)
             }
+            .playerBarSpace()
         }
     }
 
@@ -241,6 +243,7 @@ struct LibraryView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .playerBarSpace()
         }
     }
 

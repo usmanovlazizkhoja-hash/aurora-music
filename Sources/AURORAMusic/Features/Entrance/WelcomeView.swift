@@ -8,7 +8,7 @@ struct WelcomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: 16) {
                 VStack(spacing: 10) {
                     Image(.logo)
                         .resizable()

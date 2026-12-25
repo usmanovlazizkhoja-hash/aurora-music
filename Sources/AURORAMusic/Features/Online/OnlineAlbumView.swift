@@ -57,6 +57,7 @@ struct OnlineAlbumView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle(album.title)
         .navigationBarTitleDisplayMode(.inline)

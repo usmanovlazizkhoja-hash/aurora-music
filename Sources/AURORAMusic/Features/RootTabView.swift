@@ -8,6 +8,7 @@ struct RootTabView: View {
     @State private var isOnlinePlayerPresented = false
     @State private var tab = Tab.home
     @State private var requestedSearch: SearchWay?
+    @State private var playerBarHeight: CGFloat = 0
 
     private enum Tab: Hashable {
         case home, online, library, playlists, settings
@@ -50,18 +51,32 @@ struct RootTabView: View {
         .playbackErrorAlert(isActive: !isPlayerPresented)
     }
 
-    /// The bar is attached to each tab's content, not to the `TabView`: an inset on the
-    /// `TabView` itself is laid out over the tab bar and hides it.
+    /// The bar is attached to each tab's content, not to the `TabView`, where it would cover
+    /// the tab bar. The lists leave room for it with `playerBarSpace()`.
     private func withMiniPlayer(_ content: some View) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if onlinePlayer.current != nil, !onlinePlayer.isClosed {
+        content
+            .environment(\.playerBarHeight, isOnlineBarShown || isLibraryBarShown ? playerBarHeight : 0)
+            .overlay(alignment: .bottom) { playerBar }
+    }
+
+    private var isOnlineBarShown: Bool { onlinePlayer.current != nil && !onlinePlayer.isClosed }
+    private var isLibraryBarShown: Bool { player.currentTrack != nil && !player.isClosed }
+
+    private var playerBar: some View {
+        Group {
+            if isOnlineBarShown {
                 OnlineMiniPlayerBar(onOpen: { isOnlinePlayerPresented = true }, onClose: closePlayers)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 6)
-            } else if player.currentTrack != nil, !player.isClosed {
+            } else if isLibraryBarShown {
                 MiniPlayerBar(onOpen: { isPlayerPresented = true }, onClose: closePlayers)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 6)
+            }
+        }
+        .background {
+            GeometryReader { proxy in
+                Color.clear.onChange(of: proxy.size.height, initial: true) { _, height in playerBarHeight = height }
             }
         }
     }

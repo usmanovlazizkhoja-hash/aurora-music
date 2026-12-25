@@ -103,6 +103,7 @@ struct CollectionView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle(Text(verbatim: collection.title))
         .navigationBarTitleDisplayMode(.inline)
@@ -158,6 +159,7 @@ struct ChartView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .playerBarSpace()
         .background(AuroraTheme.background)
         .navigationTitle("Popular")
         .navigationBarTitleDisplayMode(.inline)
