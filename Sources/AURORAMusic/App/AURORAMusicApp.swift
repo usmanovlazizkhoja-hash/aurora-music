@@ -18,6 +18,7 @@ struct AURORAMusicApp: App {
     @State private var account: AuroraAccount
     @State private var sync: LibrarySync
     @State private var favoriteStations: FavoriteStations
+    @State private var pro: ProAccess
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -41,11 +42,12 @@ struct AURORAMusicApp: App {
         _account = State(initialValue: dependencies.account)
         _sync = State(initialValue: dependencies.sync)
         _favoriteStations = State(initialValue: dependencies.favoriteStations)
+        _pro = State(initialValue: dependencies.pro)
     }
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            AppEntrance { RootTabView() }
                 .preferredColorScheme(.dark)
                 .environment(playerController)
                 .environment(audioSettings)
@@ -57,6 +59,7 @@ struct AURORAMusicApp: App {
                 .environment(account)
                 .environment(sync)
                 .environment(favoriteStations)
+                .environment(pro)
                 .task { await loudnessAnalyzer.analyzeMissing() }
                 .task { await listeningMeter.run() }
                 .environment(\.libraryStore, libraryStore)

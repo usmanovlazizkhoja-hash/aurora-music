@@ -88,7 +88,7 @@ struct LibraryView: View {
             .sheet(isPresented: $isTitleCleanupPresented) {
                 TitleCleanupView(suggestions: TitleCleanupView.suggestions(for: tracks))
             }
-            .sheet(isPresented: $isDuplicatesPresented) { DuplicatesView() }
+            .sheet(isPresented: $isDuplicatesPresented) { ProSheet { DuplicatesView() } }
             .confirmationDialog(
                 "Delete this song?",
                 isPresented: Binding(get: { trackToDelete != nil }, set: { if !$0 { trackToDelete = nil } }),

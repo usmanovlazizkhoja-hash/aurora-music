@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Leads from the settings to AURORA Pro.
 struct ProRow: View {
+    @Environment(ProAccess.self) private var pro
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "sparkles")
@@ -15,14 +17,20 @@ struct ProRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "AURORA Pro").font(.headline)
-                Text("Better sound and care for your library").font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                Group {
+                    if pro.isOn { Text("Pro is on") } else { Text("Turn on Pro for free") }
+                }
+                .font(.subheadline)
+                .foregroundStyle(AuroraTheme.secondaryText)
             }
         }
     }
 }
 
-/// What AURORA Pro is. There is no purchase yet: everything is open to everybody.
+/// What AURORA Pro is, and the switch for it. There is no purchase yet.
 struct ProView: View {
+    @Environment(ProAccess.self) private var pro
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -35,13 +43,21 @@ struct ProView: View {
                         .accessibilityHidden(true)
                     Text(verbatim: "AURORA Pro").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                     Text("Better sound and care for your library").foregroundStyle(AuroraTheme.secondaryText)
-                    Label("Everything is open while AURORA Pro is being tested", systemImage: "lock.open.fill")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(AuroraTheme.violet.opacity(0.28), in: .capsule)
                 }
                 .multilineTextAlignment(.center)
+                VStack(spacing: 10) {
+                    if pro.isOn {
+                        Label("Pro is on", systemImage: "checkmark.seal.fill").font(.headline)
+                        Button("Return to the free version") { pro.isOn = false }
+                            .frame(minHeight: 44)
+                    } else {
+                        Button { pro.isOn = true } label: { Text("Turn on Pro for free") }
+                            .buttonStyle(ProButtonStyle())
+                    }
+                    Text("Pro costs nothing while it is being tested.")
+                        .font(.footnote)
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                }
                 VStack(spacing: 0) {
                     feature("headphones", "Sound for your headphones", "Corrections for thousands of models and ten exact bands.")
                     feature("arrow.triangle.merge", "Smooth transitions", "One song flows into the next, for up to 12 seconds.")

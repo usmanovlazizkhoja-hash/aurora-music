@@ -7,6 +7,8 @@ struct HomeView: View {
 
     @Environment(PlayerController.self) private var player
     @Environment(\.libraryStore) private var libraryStore
+    @Environment(ProAccess.self) private var pro
+    @State private var isProPresented = false
     @Query(sort: \Track.dateAdded, order: .reverse) private var tracks: [Track]
 
     private var recentlyPlayed: [Track] {
@@ -69,15 +71,38 @@ struct HomeView: View {
             }
             .background(AuroraTheme.background)
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $isProPresented) {
+                NavigationStack {
+                    ProView().toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Close") { isProPresented = false } }
+                    }
+                }
+            }
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("AURORA")
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .tracking(4)
-                .foregroundStyle(AuroraTheme.violet)
+            HStack {
+                Text("AURORA")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .tracking(4)
+                    .foregroundStyle(AuroraTheme.violet)
+                Spacer()
+                Button { isProPresented = true } label: {
+                    Label {
+                        if pro.isOn { Text("Pro is on") } else { Text("Turn on Pro") }
+                    } icon: {
+                        Image(systemName: pro.isOn ? "checkmark.seal.fill" : "sparkles")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(ProBadge.gradient, in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
             Text("Your music.\nYour sound.")
                 .font(.system(size: 36, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)

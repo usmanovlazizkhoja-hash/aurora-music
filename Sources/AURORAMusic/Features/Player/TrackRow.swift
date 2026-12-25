@@ -70,7 +70,7 @@ struct TrackRow: View {
             .accessibilityLabel("More actions for \(track.title)")
         }
         .contextMenu { actions }
-        .sheet(isPresented: $isEditing) { TrackEditorView(track: track) }
+        .sheet(isPresented: $isEditing) { ProSheet { TrackEditorView(track: track) } }
         .sheet(isPresented: $isAddingToPlaylist) {
             AddToPlaylistSheet(track: track)
                 .presentationDetents([.medium, .large])
