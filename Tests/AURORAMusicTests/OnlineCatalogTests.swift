@@ -284,6 +284,7 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(client.requests.last?.absoluteString.contains("countrycode=UZ"), true)
     }
 
+    @MainActor
     func testRadioOfOtherCountriesNeedsPro() {
         XCTAssertEqual(OnlineBrowser.freeCountries(own: "UZ"), ["UZ", "RU"])
         XCTAssertEqual(OnlineBrowser.freeCountries(own: "KZ"), ["KZ", "RU", "UZ"])
