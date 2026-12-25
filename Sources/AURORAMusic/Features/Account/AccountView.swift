@@ -179,11 +179,11 @@ private struct SignInView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(.white.opacity(canSubmit || account.isBusy ? 1 : 0.6))
+                .foregroundStyle(.white.opacity(canSubmit || account.isBusy ? 1 : 0.8))
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(
                     LinearGradient(colors: [AuroraTheme.violet, AuroraTheme.blue], startPoint: .leading, endPoint: .trailing)
-                        .opacity(canSubmit || account.isBusy ? 1 : 0.45),
+                        .opacity(canSubmit || account.isBusy ? 1 : 0.65),
                     in: .rect(cornerRadius: 16, style: .continuous)
                 )
             }
@@ -314,7 +314,11 @@ private struct SignedInView: View {
                     .shadow(color: AuroraTheme.violet.opacity(0.6), radius: 24)
                     .accessibilityHidden(true)
                     if !account.email.isEmpty { Text(verbatim: account.email).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.7) }
-                    Label("You are signed in", systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
+                        Text("You are signed in").foregroundStyle(AuroraTheme.secondaryText)
+                    }
+                    .font(.subheadline)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
