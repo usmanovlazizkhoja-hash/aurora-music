@@ -71,9 +71,10 @@ final class ScreenshotTests: XCTestCase {
         net.answer("rss/topsongs", #"{"feed":{"entry":[{"im:name":{"label":"World Hit"},"im:artist":{"label":"Demo Star"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/x"}},{"attributes":{"rel":"enclosure","href":"https://a.example/p.m4a"}}],"id":{"attributes":{"im:id":"11"}}},{"im:name":{"label":"A Long Name of a Popular Song"},"im:artist":{"label":"Demo Star & Another Singer"},"link":[{"attributes":{"rel":"alternate","href":"https://music.apple.com/y"}}],"id":{"attributes":{"im:id":"12"}}}]}}"#)
         let guest = AuroraAccount(service: FirebaseAuth(key: "K", http: net), google: nil, http: net, web: FakeWebSignIn(), keys: FakeKeyStore(), defaults: try XCTUnwrap(UserDefaults(suiteName: "g-\(UUID().uuidString)")))
         let guestSync = LibrarySync(account: guest, backups: nil, http: net, downloads: downloads, stations: stations, context: context, defaults: try XCTUnwrap(UserDefaults(suiteName: "g-\(UUID().uuidString)")))
+        let pro = ProAccess(defaults: try XCTUnwrap(UserDefaults(suiteName: "pro-\(UUID().uuidString)")))
         func show(_ view: some View) {
             window.rootViewController = UIHostingController(rootView: view.preferredColorScheme(.dark)
-                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(guest).environment(guestSync).environment(\.libraryStore, store).modelContainer(container))
+                .environment(h.controller).environment(sound).environment(analyzer).environment(online).environment(browser).environment(downloads).environment(recognition).environment(stations).environment(guest).environment(guestSync).environment(pro).environment(\.libraryStore, store).modelContainer(container))
             window.makeKeyAndVisible()
         }
         func shoot(_ name: String) async throws {
@@ -130,7 +131,12 @@ final class ScreenshotTests: XCTestCase {
         try context.save()
         sound.settings.precise = try XCTUnwrap(PreciseEqualizer(text: "Preamp: -6.0 dB\nFilter 1: ON LSC Fc 105 Hz Gain 2.6 dB Q 0.70\nFilter 2: ON PK Fc 514 Hz Gain -4.4 dB Q 0.68\nFilter 3: ON PK Fc 8903 Hz Gain 6.0 dB Q 1.66\nFilter 4: ON PK Fc 4613 Hz Gain 3.4 dB Q 2.46"))
         sound.settings.precise.headphones = "Sample Phones 2"; sound.settings.precise.source = "Demo Lab"
-        show(NavigationStack { SettingsView() }.tint(AuroraTheme.violet)); try await shoot("c-settings")
+        for moment in [0.5, 1.2, 2.4] { show(IntroFrame(time: moment)); try await shoot("i-intro-\(moment)") }
+        show(WelcomeView {}); try await shoot("j-welcome")
+        show(SettingsView().tint(AuroraTheme.violet)); try await shoot("c-settings-free")
+        show(NavigationStack { ProView() }); try await shoot("d-pro-free")
+        pro.isOn = true
+        show(SettingsView().tint(AuroraTheme.violet)); try await shoot("c-settings")
         show(NavigationStack { ProView() }); try await shoot("d-pro")
         show(NavigationStack { StatisticsView() }); try await shoot("e-stats")
         show(NavigationStack { PreciseEqualizerView() }.tint(AuroraTheme.violet)); try await shoot("f-exact")
