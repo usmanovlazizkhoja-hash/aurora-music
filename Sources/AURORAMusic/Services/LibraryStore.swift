@@ -109,6 +109,60 @@ struct LibraryStore: Sendable {
         }
     }
 
+    enum EditError: LocalizedError {
+        case unreadableCover
+        var errorDescription: String? { String(localized: "This picture could not be opened.") }
+    }
+
+    /// Changes what the library shows for a song; the file stays as it is. Returns the changed songs.
+    @MainActor
+    func edit(
+        _ track: Track, title: String, artist: String, album: String, cover: Data?, forWholeAlbum: Bool, context: ModelContext
+    ) throws -> [Track] {
+        func text(_ value: String, or fallback: String) -> String {
+            let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? fallback : value
+        }
+        var changed = [track]
+        if cover != nil, forWholeAlbum {
+            let (album, artist, id) = (track.album, track.artist, track.id)
+            changed += try context.fetch(FetchDescriptor<Track>(
+                predicate: #Predicate { $0.album == album && $0.artist == artist && $0.id != id }
+            ))
+        }
+        // Covers come first: nothing is changed if the picture cannot be read. Every song has
+        // its own copy, because deleting a song deletes its cover.
+        var covers: [String] = []
+        func remove(_ names: [String]) {
+            let directory = Self.artworkDirectory(in: musicDirectory)
+            for name in names { try? FileManager.default.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory)) }
+        }
+        if let cover {
+            for _ in changed {
+                guard let name = Self.saveArtwork(cover, in: musicDirectory) else {
+                    remove(covers)
+                    throw EditError.unreadableCover
+                }
+                covers.append(name)
+            }
+        }
+        let before = (track.title, track.artist, track.album, changed.map(\.artworkFileName))
+        track.title = text(title, or: track.title)
+        track.artist = text(artist, or: Track.unknownArtist)
+        track.album = text(album, or: Track.unknownAlbum)
+        for (song, name) in zip(changed, covers) { song.artworkFileName = name }
+        do {
+            try context.save()
+        } catch {
+            (track.title, track.artist, track.album) = (before.0, before.1, before.2)
+            for (song, name) in zip(changed, before.3) { song.artworkFileName = name }
+            remove(covers)
+            throw error
+        }
+        if cover != nil { remove(before.3.compactMap { $0 }) }
+        return changed
+    }
+
     /// Imports only playable files, extracts embedded tags, and suppresses exact
     /// duplicates by SHA-256. Files that cannot be read are reported in the summary and
     /// the rest are imported. If persistence fails, every copied file is rolled back.

@@ -18,10 +18,13 @@ struct AudioSettings: Codable, Equatable, Sendable {
     /// Plays every analysed track at a similar loudness.
     var normalizesVolume = true
 
+    /// Free filters, usually a correction for the user's headphones.
+    var precise = PreciseEqualizer()
+
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case isEqualizerEnabled, bandGains, preamp, balance, crossfadeSeconds, normalizesVolume
+        case isEqualizerEnabled, bandGains, preamp, balance, crossfadeSeconds, normalizesVolume, precise
     }
 
     /// Missing values take their defaults, so settings saved by another version still load.
@@ -36,6 +39,7 @@ struct AudioSettings: Codable, Equatable, Sendable {
             try values.decodeIfPresent(Double.self, forKey: .crossfadeSeconds) ?? 0,
             to: Self.crossfadeRange
         )
+        precise = (try values.decodeIfPresent(PreciseEqualizer.self, forKey: .precise) ?? PreciseEqualizer()).normalized
         let gains = try values.decodeIfPresent([Double].self, forKey: .bandGains) ?? []
         if gains.count == Self.bandFrequencies.count {
             bandGains = gains.map { Self.clamp($0, to: Self.gainRange) }

@@ -75,7 +75,7 @@ final class LibraryMigrationTests: XCTestCase {
         }
 
         let updated = try ModelContainer(
-            for: Track.self, Playlist.self,
+            for: Track.self, Playlist.self, ListeningEntry.self,
             configurations: ModelConfiguration(url: store)
         )
         let song = try XCTUnwrap(updated.mainContext.fetch(FetchDescriptor<Track>()).first)

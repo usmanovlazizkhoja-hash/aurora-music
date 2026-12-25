@@ -12,6 +12,7 @@ struct TrackRow: View {
     @Environment(\.libraryStore) private var libraryStore
     @Environment(\.modelContext) private var modelContext
     @State private var isAddingToPlaylist = false
+    @State private var isEditing = false
 
     private var isCurrent: Bool { player.currentTrack?.id == track.id }
 
@@ -69,6 +70,7 @@ struct TrackRow: View {
             .accessibilityLabel("More actions for \(track.title)")
         }
         .contextMenu { actions }
+        .sheet(isPresented: $isEditing) { TrackEditorView(track: track) }
         .sheet(isPresented: $isAddingToPlaylist) {
             AddToPlaylistSheet(track: track)
                 .presentationDetents([.medium, .large])
@@ -92,6 +94,7 @@ struct TrackRow: View {
         ) {
             track.toggleFavorite(in: modelContext)
         }
+        Button("Edit song…", systemImage: "pencil") { isEditing = true }
         if let page = URL(secure: track.sourcePage) {
             Link(destination: page) { Label("Open the source page", systemImage: "globe") }
         }

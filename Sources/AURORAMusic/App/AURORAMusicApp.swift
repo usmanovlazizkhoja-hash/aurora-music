@@ -6,6 +6,7 @@ import UIKit
 struct AURORAMusicApp: App {
     private let modelContainer: ModelContainer
     private let libraryStore: LibraryStore
+    private let listeningMeter: ListeningMeter
     @State private var playerController: PlayerController
     @State private var audioSettings: AudioSettingsStore
     @State private var loudnessAnalyzer: LoudnessAnalyzer
@@ -21,7 +22,7 @@ struct AURORAMusicApp: App {
 
     init() {
         do {
-            modelContainer = try ModelContainer(for: Track.self, Playlist.self)
+            modelContainer = try ModelContainer(for: Track.self, Playlist.self, ListeningEntry.self)
         } catch {
             fatalError("Unable to create the local music library: \(error)")
         }
@@ -29,6 +30,7 @@ struct AURORAMusicApp: App {
         // when playback starts, so launching the app does not interrupt other apps' audio.
         let dependencies = AppDependencies.live(modelContext: modelContainer.mainContext)
         libraryStore = dependencies.libraryStore
+        listeningMeter = dependencies.listeningMeter
         _playerController = State(initialValue: dependencies.playerController)
         _audioSettings = State(initialValue: dependencies.audioSettings)
         _loudnessAnalyzer = State(initialValue: dependencies.loudnessAnalyzer)
@@ -56,6 +58,7 @@ struct AURORAMusicApp: App {
                 .environment(sync)
                 .environment(favoriteStations)
                 .task { await loudnessAnalyzer.analyzeMissing() }
+                .task { await listeningMeter.run() }
                 .environment(\.libraryStore, libraryStore)
         }
         .modelContainer(modelContainer)

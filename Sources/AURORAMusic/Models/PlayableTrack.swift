@@ -9,12 +9,12 @@ struct PlayableTrack: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
     var title: String
     var artist: String
-    let album: String
+    var album: String
     let fileURL: URL
     /// Duration from library metadata. May be 0 when unknown; the engine's reported
     /// duration takes precedence once the file is loaded.
     let duration: TimeInterval
-    let artworkURL: URL?
+    var artworkURL: URL?
     /// Decibels that bring the track to the common loudness; `nil` until it was measured.
     var normalizationGain: Double?
 
