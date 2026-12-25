@@ -7,6 +7,19 @@ struct RadioCatalog: Sendable {
 
     let client: any HTTPClient
 
+    /// The stations of each country in turn, or of the whole world when `countries` is empty.
+    func stations(named name: String, countries: [String]) async throws -> [OnlineTrack] {
+        guard countries.count > 1 else { return try await stations(named: name, country: countries.first) }
+        return try await withThrowingTaskGroup(of: (Int, [OnlineTrack]).self) { group in
+            for (index, country) in countries.enumerated() {
+                group.addTask { (index, try await stations(named: name, country: country)) }
+            }
+            var found = [[OnlineTrack]](repeating: [], count: countries.count)
+            for try await (index, stations) in group { found[index] = stations }
+            return Self.unique(found.flatMap { $0 })
+        }
+    }
+
     /// - Parameter country: A two-letter country code, or `nil` for the whole world.
     func stations(named name: String = "", country: String? = nil) async throws -> [OnlineTrack] {
         var query = [

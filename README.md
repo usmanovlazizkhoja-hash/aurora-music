@@ -32,7 +32,7 @@ Native SwiftUI starter for iPhone and iPad. The repository can be edited on Wind
 - Ten-band equalizer with presets, preamp and balance
 - Headphone corrections from the open [AutoEq](https://github.com/jaakkopasanen/AutoEq) project (MIT licence; loaded from GitHub when the user looks for a model) and ten filters with free frequency, gain and Q
 - Listening statistics, kept on the device; duplicate finder; editor for names and covers
-- Free version and AURORA Pro: Pro holds the headphone corrections with exact bands, crossfade, even volume, statistics, duplicates and own covers. There is no purchase yet; while Pro is being tested, anyone can switch it on and off on its page
+- Free version and AURORA Pro: Pro holds the headphone corrections with exact bands, crossfade, even volume, statistics, duplicates, own covers and the radio of all countries (the radio of the own country, Russia and Uzbekistan is free). There is no purchase yet; while Pro is being tested, anyone can switch it on and off on its page
 - A short silent animation at launch, and once a welcome page with the choice between free and Pro
 - Playback without gaps, optional crossfade between albums, and volume levelling
 - English and Russian interface
@@ -121,7 +121,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.8.0`, `CFBundleVersion` is `17`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.8.1`, `CFBundleVersion` is `18`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -129,8 +129,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.8.0` | `MARKETING_VERSION` |
-| Build number | `17` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.8.1` | `MARKETING_VERSION` |
+| Build number | `18` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

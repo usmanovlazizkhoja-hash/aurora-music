@@ -43,6 +43,7 @@ final class OnlineViewTests: XCTestCase {
                 engine: FakeStreamEngine(), focus: focus, sessionEvents: FakeAudioSessionEvents(), loadArtwork: { _ in nil }
             ))
             .environment(FavoriteStations(defaults: try XCTUnwrap(UserDefaults(suiteName: "v-\(UUID().uuidString)"))))
+            .environment(ProAccess(defaults: try XCTUnwrap(UserDefaults(suiteName: "p-\(UUID().uuidString)"))))
             .environment(DownloadManager(
                 client: client, libraryStore: LibraryStore(musicDirectory: .temporaryDirectory), context: container.mainContext
             ))

@@ -11,6 +11,7 @@ struct OnlineView: View {
     @Environment(OnlineBrowser.self) private var browser
     @Environment(SongRecognition.self) private var recognition
     @Environment(DownloadManager.self) private var downloads
+    @Environment(ProAccess.self) private var pro
     @State private var section = Section.music
     @State private var searchText = ""
     /// The song recognized last by its sound.
@@ -25,7 +26,7 @@ struct OnlineView: View {
     private struct Request: Equatable {
         let section: Section
         let text: String
-        let country: String?
+        let countries: [String]
         let genre: MusicGenre?
         let retry: Int
     }
@@ -33,8 +34,8 @@ struct OnlineView: View {
     @State private var retry = 0
     @State private var handledRetry = 0
 
-    /// The own country is only a suggestion: a search by name covers the world until the user
-    /// has chosen a country.
+    /// The own country is only a suggestion: a search by name covers all available countries
+    /// until the user has chosen one.
     private var radioCountry: Binding<String?> {
         Binding(
             get: { hasChosenCountry || searchText.isEmpty ? country : nil },
@@ -42,8 +43,12 @@ struct OnlineView: View {
         )
     }
 
+    private var radioCountries: [String] {
+        OnlineBrowser.radioCountries(chosen: radioCountry.wrappedValue, isPro: pro.isOn)
+    }
+
     private var request: Request {
-        Request(section: section, text: searchText, country: radioCountry.wrappedValue, genre: genre, retry: retry)
+        Request(section: section, text: searchText, countries: radioCountries, genre: genre, retry: retry)
     }
 
     var body: some View {
@@ -120,7 +125,7 @@ struct OnlineView: View {
             async let chart: Void = loadChart(force: force)
             await browser.loadMusic(matching: searchText, genre: genre, force: force)
             await chart
-        case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), country: radioCountry.wrappedValue, force: force)
+        case .radio: await browser.loadStations(named: OnlineBrowser.query(searchText), countries: radioCountries, force: force)
         }
     }
 }
@@ -361,9 +366,30 @@ private extension OnlineBrowser.Content {
 private struct RadioList: View {
     @Environment(OnlineBrowser.self) private var browser
     @Environment(FavoriteStations.self) private var favorites
+    @Environment(ProAccess.self) private var pro
     @Binding var country: String?
     let isSearching: Bool
     let onRetry: () -> Void
+
+    /// What the user wanted to open when the page of Pro appeared.
+    private struct LockedChoice: Identifiable {
+        let country: String?
+        var id: String { country ?? "" }
+    }
+
+    @State private var lockedChoice: LockedChoice?
+
+    private func isLocked(_ country: String?) -> Bool {
+        guard !pro.isOn else { return false }
+        return country.map { !OnlineBrowser.freeCountries().contains($0) } ?? true
+    }
+
+    private var choice: Binding<String?> {
+        Binding(
+            get: { country },
+            set: { if isLocked($0) { lockedChoice = LockedChoice(country: $0) } else { country = $0 } }
+        )
+    }
 
     var body: some View {
         List {
@@ -380,10 +406,20 @@ private struct RadioList: View {
                     everything: "Whole world",
                     values: OnlineBrowser.countries(),
                     name: { Locale.current.localizedString(forRegionCode: $0) ?? $0 },
-                    selection: $country
+                    isLocked: { isLocked($0) },
+                    selection: choice
                 )
                 ContentRows(content: browser.stations, onRetry: onRetry) { station, stations in
                     OnlineTrackRow(track: station, queue: stations)
+                }
+                if !pro.isOn {
+                    Button { lockedChoice = LockedChoice(country: nil) } label: {
+                        LabeledContent { ProBadge() } label: {
+                            Label("Radio of the whole world", systemImage: "globe")
+                        }
+                    }
+                    .foregroundStyle(.white)
+                    .listRowBackground(Color.clear)
                 }
             } header: {
                 SectionTitle(isSearching ? "Stations" : "Popular stations")
@@ -392,6 +428,18 @@ private struct RadioList: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
+        .sheet(item: $lockedChoice) { locked in
+            NavigationStack {
+                ProView().toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Close") { lockedChoice = nil } }
+                }
+            }
+            .onChange(of: pro.isOn) { _, isOn in
+                guard isOn else { return }
+                country = locked.country
+                lockedChoice = nil
+            }
+        }
     }
 }
 

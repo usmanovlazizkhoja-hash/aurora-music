@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(\.libraryStore) private var libraryStore
     @Environment(ProAccess.self) private var pro
     @State private var isProPresented = false
+    @State private var isScrolled = false
     @Query(sort: \Track.dateAdded, order: .reverse) private var tracks: [Track]
 
     private var recentlyPlayed: [Track] {
@@ -59,6 +60,22 @@ struct HomeView: View {
                     }
                 }
                 .padding(20)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.onChange(of: proxy.frame(in: .named("home")).minY < -12, initial: true) { _, isAway in
+                            isScrolled = isAway
+                        }
+                    }
+                }
+            }
+            .coordinateSpace(.named("home"))
+            // Keeps the clock readable when the page moves under it.
+            .overlay(alignment: .top) {
+                Color.clear
+                    .frame(height: 0)
+                    .background(.ultraThinMaterial, ignoresSafeAreaEdges: .top)
+                    .opacity(isScrolled ? 1 : 0)
+                    .animation(.easeOut(duration: 0.15), value: isScrolled)
             }
             .background(alignment: .top) {
                 LinearGradient(

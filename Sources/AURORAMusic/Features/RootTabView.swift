@@ -108,7 +108,7 @@ private struct MiniPlayerBar: View {
                     ArtworkView(url: player.currentTrack?.artworkURL, cornerRadius: 8)
                         .frame(width: 42, height: 42)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(player.currentTrack?.title ?? "")
+                        MarqueeText(player.currentTrack?.title ?? "")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Text(player.currentTrack?.artist ?? "")
@@ -165,7 +165,7 @@ private struct OnlineMiniPlayerBar: View {
                     RemoteArtworkView(url: player.current?.artworkURL, cornerRadius: 8, placeholderSymbol: "globe")
                         .frame(width: 42, height: 42)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(player.current?.title ?? "")
+                        MarqueeText(player.current?.title ?? "")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Group {
