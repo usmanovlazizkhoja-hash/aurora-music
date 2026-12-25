@@ -407,6 +407,16 @@
         }
       }
     },
+    "Already have an account?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже есть аккаунт?"
+          }
+        }
+      }
+    },
     "Ambient": {
       "localizations": {
         "ru": {
@@ -1067,6 +1077,16 @@
         }
       }
     },
+    "Favorites are not lost": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Избранное не пропадёт"
+          }
+        }
+      }
+    },
     "Find a song": {
       "localizations": {
         "ru": {
@@ -1213,6 +1233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хорошее настроение"
+          }
+        }
+      }
+    },
+    "Hide the password": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть пароль"
           }
         }
       }
@@ -1527,6 +1557,16 @@
         }
       }
     },
+    "Moves to a new iPhone": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переезд на новый iPhone"
+          }
+        }
+      }
+    },
     "Music": {
       "localizations": {
         "ru": {
@@ -1583,6 +1623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Следующая песня"
+          }
+        }
+      }
+    },
+    "No account yet?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё нет аккаунта?"
           }
         }
       }
@@ -1723,6 +1773,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Часто слушаю"
+          }
+        }
+      }
+    },
+    "One free AURORA account for all your devices": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один бесплатный аккаунт Авроры для всех устройств"
           }
         }
       }
@@ -1963,6 +2023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Плейлисты"
+          }
+        }
+      }
+    },
+    "Playlists are kept safe": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плейлисты сохранены"
           }
         }
       }
@@ -2343,6 +2413,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать все песни: %lld"
+          }
+        }
+      }
+    },
+    "Show the password": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать пароль"
           }
         }
       }
@@ -3077,6 +3157,16 @@
         }
       }
     },
+    "Welcome back": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С возвращением"
+          }
+        }
+      }
+    },
     "Well-known songs": {
       "localizations": {
         "ru": {
@@ -3147,6 +3237,16 @@
         }
       }
     },
+    "You are signed in": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы вошли в аккаунт"
+          }
+        }
+      }
+    },
     "Your account and the playlists kept in it are removed for good. The music on this iPhone stays.": {
       "localizations": {
         "ru": {
@@ -3173,6 +3273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Здесь будет ваша музыка"
+          }
+        }
+      }
+    },
+    "Your music stays with you": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша музыка всегда с вами"
           }
         }
       }
@@ -3213,6 +3323,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "и ещё %lld"
+          }
+        }
+      }
+    },
+    "or with email": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "или по почте"
           }
         }
       }
