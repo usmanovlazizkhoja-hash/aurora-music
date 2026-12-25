@@ -10,7 +10,7 @@ struct RadioCatalog: Sendable {
     /// - Parameter country: A two-letter country code, or `nil` for the whole world.
     func stations(named name: String = "", country: String? = nil) async throws -> [OnlineTrack] {
         var query = [
-            URLQueryItem(name: "limit", value: "60"),
+            URLQueryItem(name: "limit", value: "150"),
             URLQueryItem(name: "hidebroken", value: "true"),
             URLQueryItem(name: "order", value: "clickcount"),
             URLQueryItem(name: "reverse", value: "true"),

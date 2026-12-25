@@ -32,7 +32,8 @@ Native SwiftUI starter for iPhone and iPad. The repository can be edited on Wind
 - Ten-band equalizer with presets, preamp and balance
 - Headphone corrections from the open [AutoEq](https://github.com/jaakkopasanen/AutoEq) project (MIT licence; loaded from GitHub when the user looks for a model) and ten filters with free frequency, gain and Q
 - Listening statistics, kept on the device; duplicate finder; editor for names and covers
-- AURORA Pro page: lists the functions planned as paid. There is no purchase yet, and nothing is locked
+- Free version and AURORA Pro: Pro holds the headphone corrections with exact bands, crossfade, even volume, statistics, duplicates and own covers. There is no purchase yet; while Pro is being tested, anyone can switch it on and off on its page
+- A short silent animation at launch, and once a welcome page with the choice between free and Pro
 - Playback without gaps, optional crossfade between albums, and volume levelling
 - English and Russian interface
 - XcodeGen project specification (`project.yml`)

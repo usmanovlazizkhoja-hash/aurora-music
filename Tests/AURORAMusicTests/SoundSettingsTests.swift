@@ -36,6 +36,33 @@ final class SoundSettingsTests: XCTestCase {
         XCTAssertTrue(settings.normalizesVolume)
     }
 
+    func testProFunctionsStaySilentWithoutPro() throws {
+        var settings = AudioSettings()
+        settings.isEqualizerEnabled = true
+        settings.bandGains = EqualizerPreset.bass.bandGains
+        settings.crossfadeSeconds = 6
+        settings.precise.isEnabled = true
+        let free = settings.available(withPro: false)
+        XCTAssertEqual(free.crossfadeSeconds, 0)
+        XCTAssertFalse(free.normalizesVolume)
+        XCTAssertFalse(free.precise.isEnabled)
+        XCTAssertTrue(free.isEqualizerEnabled)
+        XCTAssertEqual(free.bandGains, settings.bandGains)
+        XCTAssertEqual(settings.available(withPro: true), settings)
+    }
+
+    @MainActor
+    func testProIsOffAtFirstAndTheChoiceIsKept() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "Pro-\(UUID().uuidString)"))
+        let pro = ProAccess(defaults: defaults)
+        XCTAssertFalse(pro.isOn)
+        var changes = 0
+        pro.onChange = { changes += 1 }
+        pro.isOn = true
+        XCTAssertEqual(changes, 1)
+        XCTAssertTrue(ProAccess(defaults: defaults).isOn)
+    }
+
     func testPresetsFitTheEqualizer() {
         for preset in EqualizerPreset.allCases {
             XCTAssertEqual(preset.bandGains.count, AudioSettings.bandFrequencies.count)

@@ -717,6 +717,16 @@
         }
       }
     },
+    "Choose how to start. You can change this later in Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите, с чего начать. Потом это можно изменить в настройках."
+          }
+        }
+      }
+    },
     "Choose your headphones": {
       "localizations": {
         "ru": {
@@ -747,6 +757,16 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть"
+          }
+        }
+      }
+    },
     "Close player": {
       "localizations": {
         "ru": {
@@ -763,6 +783,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Продолжить через Google"
+          }
+        }
+      }
+    },
+    "Continue with the free version": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить бесплатно"
           }
         }
       }
@@ -1247,12 +1277,12 @@
         }
       }
     },
-    "Everything is open while AURORA Pro is being tested": {
+    "Everything in the free version": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пока Аврора Pro проверяется, всё открыто"
+            "value": "Всё из бесплатной версии"
           }
         }
       }
@@ -1483,6 +1513,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Найдено раньше"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бесплатно"
           }
         }
       }
@@ -1813,6 +1853,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прослушано"
+          }
+        }
+      }
+    },
+    "Listening, radio and downloads": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прослушивание, радио и скачивание"
           }
         }
       }
@@ -2487,6 +2537,16 @@
         }
       }
     },
+    "Playlists and the equalizer": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плейлисты и эквалайзер"
+          }
+        }
+      }
+    },
     "Playlists are kept safe": {
       "localizations": {
         "ru": {
@@ -2573,6 +2633,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pro добавляет функции приложения. Сама музыка не продаётся."
+          }
+        }
+      }
+    },
+    "Pro costs nothing while it is being tested.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока Pro проверяется, он ничего не стоит."
+          }
+        }
+      }
+    },
+    "Pro is on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro включён"
           }
         }
       }
@@ -2777,6 +2857,16 @@
         }
       }
     },
+    "Return to the free version": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуться к бесплатной версии"
+          }
+        }
+      }
+    },
     "Right %lld%%": {
       "localizations": {
         "ru": {
@@ -2873,6 +2963,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скачано, играет без интернета"
+          }
+        }
+      }
+    },
+    "Search by name and by sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск по названию и по звуку"
           }
         }
       }
@@ -3047,6 +3147,16 @@
         }
       }
     },
+    "Smooth transitions and even volume": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавные переходы и ровная громкость"
+          }
+        }
+      }
+    },
     "Some files were not imported": {
       "localizations": {
         "ru": {
@@ -3183,6 +3293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Статистика"
+          }
+        }
+      }
+    },
+    "Statistics, own covers, no duplicates": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Статистика, свои обложки, без повторов"
           }
         }
       }
@@ -3677,6 +3797,26 @@
         }
       }
     },
+    "Turn on Pro": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить Pro"
+          }
+        }
+      }
+    },
+    "Turn on Pro for free": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить Pro бесплатно"
+          }
+        }
+      }
+    },
     "Turn this on only if the sound stutters or disappears. The equalizer, crossfade and volume levelling do not work with it. Restart AURORA after changing this.": {
       "localizations": {
         "ru": {
@@ -3773,6 +3913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "С возвращением"
+          }
+        }
+      }
+    },
+    "Welcome to AURORA": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добро пожаловать в Аврору"
           }
         }
       }

@@ -3,6 +3,7 @@ import SwiftUI
 /// Presets, ten bands, preamp and balance. Every change is heard immediately.
 struct EqualizerView: View {
     @Environment(AudioSettingsStore.self) private var store
+    @Environment(ProAccess.self) private var pro
 
     var body: some View {
         @Bindable var store = store
@@ -36,10 +37,14 @@ struct EqualizerView: View {
             .opacity(store.settings.isEqualizerEnabled ? 1 : 0.5)
 
             Section {
-                NavigationLink { PreciseEqualizerView() } label: {
+                NavigationLink { ProGate { PreciseEqualizerView() } } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Headphones and exact bands", systemImage: "headphones")
-                        if store.settings.precise.isEnabled {
+                        LabeledContent {
+                            if !pro.isOn { ProBadge() }
+                        } label: {
+                            Label("Headphones and exact bands", systemImage: "headphones")
+                        }
+                        if pro.isOn, store.settings.precise.isEnabled {
                             Group {
                                 if let name = store.settings.precise.headphones { Text(verbatim: name) } else { Text("On") }
                             }

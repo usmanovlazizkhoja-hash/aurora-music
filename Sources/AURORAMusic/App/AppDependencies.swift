@@ -18,6 +18,7 @@ struct AppDependencies {
     let sync: LibrarySync
     let favoriteStations: FavoriteStations
     let listeningMeter: ListeningMeter
+    let pro: ProAccess
 
     static func live(modelContext: ModelContext) -> AppDependencies {
         let libraryStore = LibraryStore.live
@@ -44,7 +45,7 @@ struct AppDependencies {
         )
         let history = PlaybackHistoryRecorder(context: modelContext)
         playerController.onTrackStarted = { history.recordStart(of: $0) }
-        playerController.apply(audioSettings.settings)
+        let pro = ProAccess()
         let loudnessAnalyzer = LoudnessAnalyzer(context: modelContext, libraryStore: libraryStore)
         loudnessAnalyzer.onMeasured = { playerController.setNormalizationGain($1, for: $0) }
 
@@ -56,11 +57,14 @@ struct AppDependencies {
             sessionEvents: AudioSessionNotificationObserver(),
             loadArtwork: { await covers.file(for: $0) }
         )
-        onlinePlayer.apply(audioSettings.settings)
-        audioSettings.onChange = {
-            playerController.apply($0)
-            onlinePlayer.apply($0)
+        let applySound: @MainActor () -> Void = {
+            let settings = audioSettings.settings.available(withPro: pro.isOn)
+            playerController.apply(settings)
+            onlinePlayer.apply(settings)
         }
+        applySound()
+        audioSettings.onChange = { _ in applySound() }
+        pro.onChange = applySound
         focus.onLoss[.library] = { playerController.yieldPlayback() }
         playerController.onSleepTimerFired = { onlinePlayer.pause() }
         let downloads = DownloadManager(
@@ -104,7 +108,8 @@ struct AppDependencies {
                     return ListeningMeter.Song(title: song.title, artist: song.artist, duration: song.duration, isRadio: song.isLive)
                 }
                 return nil
-            }
+            },
+            pro: pro
         )
     }
 }

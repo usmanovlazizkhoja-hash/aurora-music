@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Query private var tracks: [Track]
     @Environment(AudioSettingsStore.self) private var audioSettings
     @Environment(AuroraAccount.self) private var account
+    @Environment(ProAccess.self) private var pro
     @State private var storageUsed: Int64?
 
     private var version: String {
@@ -22,7 +23,13 @@ struct SettingsView: View {
                 if account.isAvailable { Section { AccountRow() } }
                 Section {
                     NavigationLink { ProView() } label: { ProRow() }
-                    NavigationLink { StatisticsView() } label: { Label("Statistics", systemImage: "chart.bar.fill") }
+                    NavigationLink { ProGate { StatisticsView() } } label: {
+                        LabeledContent {
+                            if !pro.isOn { ProBadge() }
+                        } label: {
+                            Label("Statistics", systemImage: "chart.bar.fill")
+                        }
+                    }
                 }
                 Section("Playback") {
                     LabeledContent("Speed") { SpeedMenu() }
@@ -71,18 +78,23 @@ struct SettingsView: View {
                     if audioSettings.settings.isEqualizerEnabled { Text("On") } else { Text("Off") }
                 }
             }
-            Toggle("Same volume for all songs", isOn: $audioSettings.settings.normalizesVolume)
-            VStack(alignment: .leading) {
-                LabeledContent("Crossfade") {
-                    if crossfade > 0 { Text("\(Int(crossfade)) s") } else { Text("Off") }
+            if pro.isOn {
+                Toggle("Same volume for all songs", isOn: $audioSettings.settings.normalizesVolume)
+                VStack(alignment: .leading) {
+                    LabeledContent("Crossfade") {
+                        if crossfade > 0 { Text("\(Int(crossfade)) s") } else { Text("Off") }
+                    }
+                    Slider(
+                        value: $audioSettings.settings.crossfadeSeconds,
+                        in: AudioSettings.crossfadeRange,
+                        step: 1
+                    ) {
+                        Text("Crossfade")
+                    }
                 }
-                Slider(
-                    value: $audioSettings.settings.crossfadeSeconds,
-                    in: AudioSettings.crossfadeRange,
-                    step: 1
-                ) {
-                    Text("Crossfade")
-                }
+            } else {
+                ProLockedRow("Same volume for all songs")
+                ProLockedRow("Crossfade")
             }
         } header: {
             Text("Sound")

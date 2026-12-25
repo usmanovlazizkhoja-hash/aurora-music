@@ -108,14 +108,19 @@ final class OnlineBrowser {
         stations = result
     }
 
-    /// Countries to choose from, the user's own first.
+    /// Countries to choose from: the user's own first, then Russia.
     static func countries(own: String? = Locale.current.region?.identifier) -> [String] {
-        var codes = ["UZ", "RU", "KZ", "TR", "US", "GB", "DE", "FR"]
+        var codes = ["RU", "UZ", "KZ", "TR", "US", "GB", "DE", "FR"]
         if let own, own.count == 2 {
             codes.removeAll { $0 == own }
             codes.insert(own, at: 0)
         }
         return codes
+    }
+
+    /// The user's own country when iOS knows it, otherwise the whole world.
+    static func homeCountry(_ own: String? = Locale.current.region?.identifier) -> String? {
+        own?.count == 2 ? own : nil
     }
 
     func chart(of country: String?) -> Content<CatalogSong> { charts[country ?? ""] ?? .loading }
