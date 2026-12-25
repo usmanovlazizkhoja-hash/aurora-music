@@ -31,6 +31,16 @@
         }
       }
     },
+    "%lld Hz": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Гц"
+          }
+        }
+      }
+    },
     "%lld hertz": {
       "localizations": {
         "en": {
@@ -217,6 +227,16 @@
         }
       }
     },
+    "AURORA evens out their sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аврора выровняет их звук"
+          }
+        }
+      }
+    },
     "AURORA may not use the microphone. Allow it in the iPhone settings.": {
       "localizations": {
         "ru": {
@@ -253,6 +273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Акустика"
+          }
+        }
+      }
+    },
+    "Add a band": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить полосу"
           }
         }
       }
@@ -637,6 +667,16 @@
         }
       }
     },
+    "Choose your headphones": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите свои наушники"
+          }
+        }
+      }
+    },
     "Classical": {
       "localizations": {
         "ru": {
@@ -683,6 +723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скопируйте там свой ключ. Он называется API token."
+          }
+        }
+      }
+    },
+    "Correction is on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коррекция включена"
           }
         }
       }
@@ -1047,6 +1097,16 @@
         }
       }
     },
+    "Exact bands": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точные полосы"
+          }
+        }
+      }
+    },
     "Excerpt provided courtesy of iTunes": {
       "localizations": {
         "ru": {
@@ -1187,6 +1247,16 @@
         }
       }
     },
+    "For example AirPods Pro": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Например, AirPods Pro"
+          }
+        }
+      }
+    },
     "For more searches, use your own key": {
       "localizations": {
         "ru": {
@@ -1227,6 +1297,26 @@
         }
       }
     },
+    "Frequency": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Частота"
+          }
+        }
+      }
+    },
+    "Gain": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиление"
+          }
+        }
+      }
+    },
     "Good mood": {
       "localizations": {
         "ru": {
@@ -1237,12 +1327,32 @@
         }
       }
     },
+    "Headphones and exact bands": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наушники и точные полосы"
+          }
+        }
+      }
+    },
     "Hide the password": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Скрыть пароль"
+          }
+        }
+      }
+    },
+    "High shelf": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Верхняя полка"
           }
         }
       }
@@ -1407,6 +1517,16 @@
         }
       }
     },
+    "Kind": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид"
+          }
+        }
+      }
+    },
     "Left %lld%%": {
       "localizations": {
         "ru": {
@@ -1503,6 +1623,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Загрузка…"
+          }
+        }
+      }
+    },
+    "Low shelf": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нижняя полка"
+          }
+        }
+      }
+    },
+    "Measured by %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерение: %@"
           }
         }
       }
@@ -1917,6 +2057,16 @@
         }
       }
     },
+    "Peak": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пик"
+          }
+        }
+      }
+    },
     "Play": {
       "localizations": {
         "ru": {
@@ -2177,6 +2327,16 @@
         }
       }
     },
+    "Remove everything": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать всё"
+          }
+        }
+      }
+    },
     "Remove from Favorites": {
       "localizations": {
         "ru": {
@@ -2393,6 +2553,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Настройки"
+          }
+        }
+      }
+    },
+    "Sharpness (Q)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Острота (Q)"
           }
         }
       }
@@ -2807,6 +2977,16 @@
         }
       }
     },
+    "The corrections come from the open AutoEq project and are loaded from GitHub. When a model has several measurements, try each and keep the one you like.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки взяты из открытого проекта AutoEq и загружаются с GitHub. Если у модели несколько измерений, попробуйте каждое и оставьте то, что понравится."
+          }
+        }
+      }
+    },
     "The email or the password is wrong.": {
       "localizations": {
         "ru": {
@@ -2963,6 +3143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось открыть этот файл. %@"
+          }
+        }
+      }
+    },
+    "This model was not found. Check the name or try a part of it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такая модель не нашлась. Проверьте название или введите его часть."
           }
         }
       }
@@ -3263,6 +3453,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Аккаунт хранит список песен с вкладки «Онлайн», избранное, плейлисты и радиостанции. На новом iPhone они скачаются снова. Файлы, которые вы добавили сами, сюда не входят."
+          }
+        }
+      }
+    },
+    "Your headphones": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши наушники"
           }
         }
       }

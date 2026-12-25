@@ -5,7 +5,9 @@ import AVFoundation
 @MainActor
 final class EffectsChain {
     private let timePitch = AVAudioUnitTimePitch()
-    private let equalizer = AVAudioUnitEQ(numberOfBands: AudioSettings.bandFrequencies.count)
+    private let equalizer = AVAudioUnitEQ(
+        numberOfBands: AudioSettings.bandFrequencies.count + PreciseEqualizer.maximumFilters
+    )
     /// Keeps equalizer boosts and overlapping tracks from clipping.
     private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
         componentType: kAudioUnitType_Effect,
@@ -46,10 +48,30 @@ final class EffectsChain {
     }
 
     func apply(_ settings: AudioSettings) {
-        equalizer.bypass = !settings.isEqualizerEnabled
-        equalizer.globalGain = Float(settings.preamp)
+        let isEqualized = settings.isEqualizerEnabled
+        let precise = settings.precise
+        equalizer.bypass = !isEqualized && !precise.isEnabled
+        equalizer.globalGain = Float((isEqualized ? settings.preamp : 0) + (precise.isEnabled ? precise.preamp : 0))
         for (band, gain) in zip(equalizer.bands, settings.bandGains) {
-            band.gain = Float(gain)
+            band.gain = isEqualized ? Float(gain) : 0
+        }
+        let freeBands = equalizer.bands.dropFirst(AudioSettings.bandFrequencies.count)
+        for (index, band) in freeBands.enumerated() {
+            guard precise.isEnabled, precise.filters.indices.contains(index) else {
+                band.bypass = true
+                continue
+            }
+            let filter = precise.filters[index]
+            band.filterType = switch filter.kind {
+            case .peak: .parametric
+            case .lowShelf: .resonantLowShelf
+            case .highShelf: .resonantHighShelf
+            }
+            band.frequency = Float(filter.frequency)
+            band.gain = Float(filter.gain)
+            // The unit takes the width in octaves.
+            band.bandwidth = Float(min(max(2 / log(2) * asinh(1 / (2 * filter.q)), 0.05), 5))
+            band.bypass = false
         }
         balanceMixer.pan = Float(settings.balance)
     }

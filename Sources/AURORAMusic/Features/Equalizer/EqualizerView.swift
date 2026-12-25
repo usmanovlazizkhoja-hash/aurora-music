@@ -36,6 +36,22 @@ struct EqualizerView: View {
             .opacity(store.settings.isEqualizerEnabled ? 1 : 0.5)
 
             Section {
+                NavigationLink { PreciseEqualizerView() } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label("Headphones and exact bands", systemImage: "headphones")
+                        if store.settings.precise.isEnabled {
+                            Group {
+                                if let name = store.settings.precise.headphones { Text(verbatim: name) } else { Text("On") }
+                            }
+                            .font(.subheadline)
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                        }
+                    }
+                }
+            }
+            .listRowBackground(AuroraTheme.surface)
+
+            Section {
                 slider("Balance", value: $store.settings.balance, in: -1...1, step: 0.1) {
                     balanceText
                 }

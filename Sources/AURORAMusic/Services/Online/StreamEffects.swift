@@ -80,35 +80,17 @@ final class StreamEffects: Sendable {
     }
 }
 
-/// The arithmetic of `StreamEffects`: one peak filter per equalizer band.
+/// The arithmetic of `StreamEffects`: one filter per equalizer band.
 struct StreamProcessor {
-    private struct Band {
-        var b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0
-
-        /// The peaking filter of the "Audio EQ Cookbook" with a bandwidth of one octave.
-        init(frequency: Double, gain: Double, sampleRate: Double) {
-            guard gain != 0, frequency < sampleRate * 0.45 else { return }
-            let amplitude = pow(10, gain / 40)
-            let omega = 2 * Double.pi * frequency / sampleRate
-            let alpha = sin(omega) * sinh(log(2) / 2 * omega / sin(omega))
-            let a0 = 1 + alpha / amplitude
-            b0 = (1 + alpha * amplitude) / a0
-            b1 = -2 * cos(omega) / a0
-            b2 = (1 - alpha * amplitude) / a0
-            a1 = b1
-            a2 = (1 - alpha / amplitude) / a0
-        }
-    }
-
     private static let ceiling = 0.98
 
     private let sampleRate: Double
-    private var bands: [Band] = []
+    private var bands: [Biquad] = []
     private var isActive = false
     private var preamp = 1.0
     private var sides = (left: 1.0, right: 1.0)
     /// Two values per band and channel.
-    private var memory = [Double](repeating: 0, count: AudioSettings.bandFrequencies.count * 2 * 2)
+    private var memory = [Double](repeating: 0, count: (AudioSettings.bandFrequencies.count + PreciseEqualizer.maximumFilters) * 2 * 2)
     private var envelope = 0.0
     private let release: Double
 
@@ -120,12 +102,16 @@ struct StreamProcessor {
 
     mutating func apply(_ settings: AudioSettings) {
         let equalizes = settings.isEqualizerEnabled
+        let precise = settings.precise
         bands = zip(AudioSettings.bandFrequencies, settings.bandGains).map {
-            Band(frequency: $0, gain: equalizes ? $1 : 0, sampleRate: sampleRate)
+            Biquad(octaveAt: $0, gain: equalizes ? $1 : 0, sampleRate: sampleRate)
         }
-        preamp = equalizes ? pow(10, settings.preamp / 20) : 1
+        if precise.isEnabled {
+            bands += precise.filters.prefix(PreciseEqualizer.maximumFilters).map { Biquad($0, sampleRate: sampleRate) }
+        }
+        preamp = pow(10, ((equalizes ? settings.preamp : 0) + (precise.isEnabled ? precise.preamp : 0)) / 20)
         sides = (min(1, 1 - settings.balance), min(1, 1 + settings.balance))
-        isActive = equalizes || settings.balance != 0
+        isActive = equalizes || precise.isEnabled || settings.balance != 0
     }
 
     /// Handles separate channel buffers as well as one buffer with alternating channels.
