@@ -23,12 +23,13 @@ struct WelcomeView: View {
                 .multilineTextAlignment(.center)
                 card(title: Text("Free"), lines: [
                     ("magnifyingglass", "Search by name and by sound"),
-                    ("arrow.down.circle.fill", "Listening, radio and downloads"),
+                    ("arrow.down.circle.fill", "Listening, downloads, radio of your region"),
                     ("music.note.list", "Playlists and the equalizer")
                 ], isPro: false)
                 card(title: Text(verbatim: "AURORA Pro"), lines: [
                     ("checkmark.circle.fill", "Everything in the free version"),
                     ("headphones", "Sound for your headphones"),
+                    ("globe", "Radio of the whole world"),
                     ("arrow.triangle.merge", "Smooth transitions and even volume"),
                     ("chart.bar.fill", "Statistics, own covers, no duplicates")
                 ], isPro: true)
@@ -51,7 +52,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .background(AuroraTheme.background.opacity(0.92))
+            .background(AuroraTheme.background)
         }
         .background(alignment: .top) { AuroraGlow() }
         .background(AuroraTheme.background)

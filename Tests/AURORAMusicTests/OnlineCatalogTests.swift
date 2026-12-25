@@ -284,6 +284,26 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(client.requests.last?.absoluteString.contains("countrycode=UZ"), true)
     }
 
+    func testRadioOfOtherCountriesNeedsPro() {
+        XCTAssertEqual(OnlineBrowser.freeCountries(own: "UZ"), ["UZ", "RU"])
+        XCTAssertEqual(OnlineBrowser.freeCountries(own: "KZ"), ["KZ", "RU", "UZ"])
+        XCTAssertEqual(OnlineBrowser.radioCountries(chosen: "RU", isPro: false, own: "UZ"), ["RU"])
+        // Without Pro, neither another country nor the whole world is opened.
+        XCTAssertEqual(OnlineBrowser.radioCountries(chosen: "US", isPro: false, own: "UZ"), ["UZ", "RU"])
+        XCTAssertEqual(OnlineBrowser.radioCountries(chosen: nil, isPro: false, own: "UZ"), ["UZ", "RU"])
+        XCTAssertEqual(OnlineBrowser.radioCountries(chosen: "US", isPro: true, own: "UZ"), ["US"])
+        XCTAssertEqual(OnlineBrowser.radioCountries(chosen: nil, isPro: true, own: "UZ"), [])
+    }
+
+    func testStationsOfSeveralCountriesKeepTheirOrder() async throws {
+        let client = FakeHTTPClient()
+        client.answer("countrycode=UZ", #"[{"stationuuid":"1","name":"Tashkent","url_resolved":"https://r.example/uz","codec":"MP3"}]"#)
+        client.answer("countrycode=RU", #"[{"stationuuid":"2","name":"Moscow","url_resolved":"https://r.example/ru","codec":"MP3"}]"#)
+        let stations = try await RadioCatalog(client: client).stations(named: "fm", countries: ["UZ", "RU"])
+        XCTAssertEqual(stations.map(\.title), ["Tashkent", "Moscow"])
+        XCTAssertEqual(client.requests.count, 2)
+    }
+
     func testWithoutInternetRadioDoesNotAskEveryServer() async {
         client.fail("radio-browser", .noConnection)
         do {

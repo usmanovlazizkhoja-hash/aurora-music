@@ -60,6 +60,7 @@ struct ProView: View {
                 }
                 VStack(spacing: 0) {
                     feature("headphones", "Sound for your headphones", "Corrections for thousands of models and ten exact bands.")
+                    feature("globe", "Radio of the whole world", "Stations of every country. The free version has those of your region.")
                     feature("arrow.triangle.merge", "Smooth transitions", "One song flows into the next, for up to 12 seconds.")
                     feature("speaker.wave.2.fill", "Even volume", "Quiet and loud songs play equally loud.")
                     feature("chart.bar.fill", "Your statistics", "Hours, favorite songs and artists for a week, a month or a year.")
@@ -70,8 +71,8 @@ struct ProView: View {
                 .background(AuroraTheme.surface, in: .rect(cornerRadius: 20, style: .continuous))
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Always free").font(.headline)
-                    Text("Search by name and by sound, listening, radio, downloads, playlists, the equalizer and your account.")
-                    Text("Pro adds functions of the app. The music itself is never sold.")
+                    Text("Search by name and by sound, listening, radio of your region, downloads, playlists, the equalizer and your account.")
+                    Text("Pro adds functions of the app. Songs are never sold.")
                 }
                 .font(.subheadline)
                 .foregroundStyle(AuroraTheme.secondaryText)

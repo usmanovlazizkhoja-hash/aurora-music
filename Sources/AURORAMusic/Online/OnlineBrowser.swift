@@ -34,7 +34,7 @@ final class OnlineBrowser {
     @ObservationIgnored private let apple: AppleCatalog
     /// The request whose results are shown or awaited; `nil` before the first one.
     @ObservationIgnored private var musicRequest: MusicRequest?
-    @ObservationIgnored private var radioRequest: [String?]?
+    @ObservationIgnored private var radioRequest: [String]?
 
     private struct MusicRequest: Equatable {
         let text: String
@@ -97,25 +97,39 @@ final class OnlineBrowser {
         _ = await (songsShown, listeningShown, albumsShown, concertsShown, recordsShown, famousShown)
     }
 
-    func loadStations(named name: String, country: String?, force: Bool = false) async {
-        let request = [name, country]
+    /// - Parameter countries: Two-letter codes; empty for the whole world.
+    func loadStations(named name: String, countries: [String], force: Bool = false) async {
+        let request = [name] + countries
         if !force && radioRequest == request { return }
         radioRequest = request
         stations = .loading
-        let result = await Self.content { [radio] in try await radio.stations(named: name, country: country) }
+        let result = await Self.content { [radio] in try await radio.stations(named: name, countries: countries) }
         guard radioRequest == request else { return }
         guard let result else { radioRequest = nil; return }
         stations = result
     }
 
-    /// Countries to choose from: the user's own first, then Russia.
+    /// Countries to choose from, those whose radio is free first.
     static func countries(own: String? = Locale.current.region?.identifier) -> [String] {
-        var codes = ["RU", "UZ", "KZ", "TR", "US", "GB", "DE", "FR"]
-        if let own, own.count == 2 {
-            codes.removeAll { $0 == own }
-            codes.insert(own, at: 0)
-        }
-        return codes
+        let free = freeCountries(own: own)
+        return free + ["KZ", "TR", "US", "GB", "DE", "FR"].filter { !free.contains($0) }
+    }
+
+    /// The radio of these countries needs no AURORA Pro: the user's own, Russia and Uzbekistan.
+    static func freeCountries(own: String? = Locale.current.region?.identifier) -> [String] {
+        let common = ["RU", "UZ"]
+        guard let own = homeCountry(own) else { return common }
+        return [own] + common.filter { $0 != own }
+    }
+
+    /// The countries whose stations are shown; empty means the whole world.
+    static func radioCountries(
+        chosen: String?, isPro: Bool, own: String? = Locale.current.region?.identifier
+    ) -> [String] {
+        if isPro { return chosen.map { [$0] } ?? [] }
+        let free = freeCountries(own: own)
+        guard let chosen, free.contains(chosen) else { return free }
+        return [chosen]
     }
 
     /// The user's own country when iOS knows it, otherwise the whole world.

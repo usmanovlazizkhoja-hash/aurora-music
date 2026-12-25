@@ -6,6 +6,8 @@ struct ChoiceBar<Value: Hashable>: View {
     var everything: LocalizedStringKey? = nil
     let values: [Value]
     let name: (Value) -> String
+    /// Choices that need AURORA Pro. They have a lock, and the owner of `selection` decides what a tap does.
+    var isLocked: (Value?) -> Bool = { _ in false }
     @Binding var selection: Value?
 
     var body: some View {
@@ -21,13 +23,20 @@ struct ChoiceBar<Value: Hashable>: View {
     }
 
     private func button(_ title: Text, value: Value?) -> some View {
-        Button { selection = value } label: { title }
+        let isLocked = self.isLocked(value)
+        let isSelected = selection == value && !isLocked
+        return Button { selection = value } label: {
+            HStack(spacing: 6) {
+                title
+                if isLocked { Image(systemName: "lock.fill").font(.caption2).accessibilityLabel(Text(verbatim: "Pro")) }
+            }
+        }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(isLocked ? AuroraTheme.secondaryText : .white)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(selection == value ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
+            .background(isSelected ? AuroraTheme.violet : AuroraTheme.elevated, in: Capsule())
             .buttonStyle(.plain)
-            .accessibilityAddTraits(selection == value ? .isSelected : [])
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
