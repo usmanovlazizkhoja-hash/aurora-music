@@ -139,11 +139,11 @@ private extension PreciseEqualizer.Filter.Kind {
 /// The level at every frequency, from 20 Hz to 20 kHz.
 private struct ResponseCurve: View {
     let equalizer: PreciseEqualizer
-    private static let span = 18.0
+    private let span = 18.0
 
     var body: some View {
         Canvas { context, size in
-            func y(_ level: Double) -> Double { size.height / 2 * (1 - min(max(level / Self.span, -1), 1)) }
+            func y(_ level: Double) -> Double { size.height / 2 * (1 - min(max(level / span, -1), 1)) }
             func x(_ frequency: Double) -> Double { size.width * log10(frequency / 20) / 3 }
             var grid = Path()
             for level in stride(from: -12.0, through: 12, by: 6) {

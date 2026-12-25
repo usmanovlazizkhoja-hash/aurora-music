@@ -20,7 +20,10 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 if account.isAvailable { Section { AccountRow() } }
-                Section { NavigationLink { StatisticsView() } label: { Label("Statistics", systemImage: "chart.bar.fill") } }
+                Section {
+                    NavigationLink { ProView() } label: { ProRow() }
+                    NavigationLink { StatisticsView() } label: { Label("Statistics", systemImage: "chart.bar.fill") }
+                }
                 Section("Playback") {
                     LabeledContent("Speed") { SpeedMenu() }
                     LabeledContent("Sleep timer") { SleepTimerMenu() }

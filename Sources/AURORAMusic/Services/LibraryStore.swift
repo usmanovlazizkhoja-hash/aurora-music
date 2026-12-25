@@ -130,29 +130,36 @@ struct LibraryStore: Sendable {
                 predicate: #Predicate { $0.album == album && $0.artist == artist && $0.id != id }
             ))
         }
-        var oldCovers: [URL] = []
-        var newCovers: [URL] = []
+        // Covers come first: nothing is changed if the picture cannot be read. Every song has
+        // its own copy, because deleting a song deletes its cover.
+        var covers: [String] = []
+        func remove(_ names: [String]) {
+            let directory = Self.artworkDirectory(in: musicDirectory)
+            for name in names { try? FileManager.default.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory)) }
+        }
+        if let cover {
+            for _ in changed {
+                guard let name = Self.saveArtwork(cover, in: musicDirectory) else {
+                    remove(covers)
+                    throw EditError.unreadableCover
+                }
+                covers.append(name)
+            }
+        }
+        let before = (track.title, track.artist, track.album, changed.map(\.artworkFileName))
         track.title = text(title, or: track.title)
         track.artist = text(artist, or: Track.unknownArtist)
         track.album = text(album, or: Track.unknownAlbum)
+        for (song, name) in zip(changed, covers) { song.artworkFileName = name }
         do {
-            if let cover {
-                for song in changed {
-                    let old = artworkURL(for: song)
-                    // Every song has its own copy, because deleting a song deletes its cover.
-                    guard let name = Self.saveArtwork(cover, in: musicDirectory) else { throw EditError.unreadableCover }
-                    song.artworkFileName = name
-                    if let old { oldCovers.append(old) }
-                    if let new = artworkURL(for: song) { newCovers.append(new) }
-                }
-            }
             try context.save()
         } catch {
-            context.rollback()
-            newCovers.forEach { try? FileManager.default.removeItem(at: $0) }
+            (track.title, track.artist, track.album) = (before.0, before.1, before.2)
+            for (song, name) in zip(changed, before.3) { song.artworkFileName = name }
+            remove(covers)
             throw error
         }
-        oldCovers.forEach { try? FileManager.default.removeItem(at: $0) }
+        if cover != nil { remove(before.3.compactMap { $0 }) }
         return changed
     }
 
