@@ -97,6 +97,14 @@ final class ScreenshotTests: XCTestCase {
             list.setContentOffset(.init(x: 0, y: list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom), animated: false)
             try await shoot("0-home-end")
         }
+        for (i, name) in [(2, "0-library-end"), (4, "0-settings-end")] {
+            tabs(try XCTUnwrap(window.rootViewController))?.selectedIndex = i
+            try await Task.sleep(for: .seconds(1))
+            for list in find(UIScrollView.self, in: window) where list.window != nil && list.contentSize.width <= list.bounds.width && list.contentSize.height > list.bounds.height / 2 {
+                list.setContentOffset(.init(x: 0, y: max(-list.adjustedContentInset.top, list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom)), animated: false)
+            }
+            try await shoot(name)
+        }
         show(OnlineView(requestedSearch: .constant(nil)))
         try await Task.sleep(for: .seconds(1))
         for control in find(UISegmentedControl.self, in: window) { control.selectedSegmentIndex = 1; control.sendActions(for: .valueChanged) }
