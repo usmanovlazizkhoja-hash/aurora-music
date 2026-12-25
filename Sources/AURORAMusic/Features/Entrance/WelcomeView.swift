@@ -51,7 +51,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .background(AuroraTheme.background.opacity(0.92))
+            .background(AuroraTheme.background)
         }
         .background(alignment: .top) { AuroraGlow() }
         .background(AuroraTheme.background)
