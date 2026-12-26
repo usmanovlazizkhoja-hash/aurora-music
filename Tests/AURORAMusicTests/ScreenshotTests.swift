@@ -134,6 +134,8 @@ final class ScreenshotTests: XCTestCase {
         show(OnlineNowPlayingView()); try await shoot("8-player")
         show(NavigationStack { CollectionView(collection: .mood(.chill)) }); try await shoot("9-collection")
         show(NavigationStack { ChartView() }); try await shoot("9b-chart")
+        net.answer("lookup", #"{"results":[{"wrapperType":"artist"},{"wrapperType":"track","trackId":31,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x","previewUrl":"https://a.example/p.m4a"},{"wrapperType":"track","trackId":32,"trackName":"Another Popular Song With a Long Name","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/y"}]}"#)
+        show(NavigationStack { HitListView(list: .uzbek) }); try await shoot("9c-hits")
         net.answer("securetoken", #"{"user_id":"u1","id_token":"id","refresh_token":"r","expires_in":"3600"}"#)
         net.answer("firestore", #"{"error":{"code":404,"message":"none","status":"NOT_FOUND"}}"#)
         for (name, key) in [("a-signin", nil), ("b-account", "r")] as [(String, String?)] {
