@@ -284,6 +284,28 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(client.requests.last?.absoluteString.contains("countrycode=UZ"), true)
     }
 
+    func testTopSongsOfArtistsTakeTurnsAndADuetIsShownOnce() async throws {
+        func song(_ id: Int, _ name: String) -> String {
+            #"{"wrapperType":"track","trackId":\#(id),"trackName":"\#(name)","artistName":"A","trackViewUrl":"https://music.apple.com/\#(id)","previewUrl":"https://a.example/\#(id).m4a"}"#
+        }
+        let client = FakeHTTPClient()
+        client.answer("lookup", #"{"results":[{"wrapperType":"artist","artistId":1},"# + song(10, "First") + "," + song(11, "Duet")
+            + #",{"wrapperType":"artist","artistId":2},"# + song(11, "Duet") + "," + song(20, "Second") + "]}")
+        let songs = try await AppleCatalog(client: client).topSongs(ofArtists: [1, 2], country: "uz")
+        XCTAssertEqual(songs.map(\.title), ["First", "Duet", "Second"])
+        XCTAssertTrue(try XCTUnwrap(client.requests.first).absoluteString.contains("country=uz"))
+    }
+
+    func testTheOwnCountrysHitsComeFirst() {
+        XCTAssertEqual(HitList.ordered(own: "UZ").first, .uzbek)
+        XCTAssertEqual(HitList.ordered(own: "KZ").first, .kazakh)
+        XCTAssertEqual(HitList.ordered(own: "US").first, .uzbek)
+        XCTAssertEqual(Set(HitList.ordered(own: "TR")), Set(HitList.allCases))
+        for list in HitList.allCases {
+            if case let .artists(artists, _) = list.source { XCTAssertEqual(Set(artists).count, artists.count) }
+        }
+    }
+
     @MainActor
     func testRadioOfOtherCountriesNeedsPro() {
         XCTAssertEqual(OnlineBrowser.freeCountries(own: "UZ"), ["UZ", "RU"])

@@ -56,6 +56,7 @@ The Online tab needs the internet; everything else works without it. There is no
 - The equalizer and balance work for streams too, except HLS radio. Crossfade, speed and volume levelling apply to files in the library.
 - **Downloads** go to the library, where "Downloaded" lists them, and play without internet. The system loads them (background `URLSession`), also while the screen is locked; songs still on their way are remembered when the app closes. The arrow downloads; a lock marks songs whose author allows only listening.
 - **AURORA playlists**: hits of the week, the best of all time, new talents, eight moods and nine genres. They are collected on the device from Audius' charts and from the genres and moods its musicians chose; at most 50 songs, three per artist, each between one and 15 minutes long. "Download as a playlist" saves the songs whose authors allow it and makes a playlist of them in the library, in the same order, also when the app closes meanwhile.
+- **Hits by country**: Uzbek, Russian and Kazakh hits are the songs of well-known artists that are played most now (their numbers are in `HitList`, the songs come from Apple with each visit); Turkish and world hits are the charts of the iTunes Store. AURORA plays excerpts and opens the whole songs on YouTube; they cannot be downloaded. The playlists are in the Online and Playlists tabs.
 - **Popular in the world and by country**: the iTunes Store's lists of best-selling songs. Apple has no world list; AURORA joins those of eight large countries. The songs are well-known ones: an excerpt here, the whole song on YouTube, no download.
 - **Search by sound** uses ShazamKit. Apple refuses it to an app signed with a free Apple ID (error 202, seen on a device). In that case AURORA uses [AudD](https://audd.io) with the user's own key, which is entered once and kept in the Keychain. It can be tried without a key first: AudD publishes the token `test` for up to 10 searches a day. The app and this repository contain no private key. A search sends AudD 5 seconds from the microphone, and another 9 if those are not enough; the recording is deleted from the device at once. For the App Store, a key must not be asked of users or put into the app: use ShazamKit with a paid developer account, or a server.
 - **Account** (optional): email and password, or Google, kept by Firebase Authentication and used through its web interface without an SDK. The renewing token stays in the Keychain; passwords are never stored. Cloud Firestore keeps one document per account with the list of online songs, favourites, playlists and stations; the songs are downloaded again from their sources on a new device, and imported files are not included. `firestore.rules` lets a user reach only their own document. The account and its document can be deleted in the app. It needs `FIREBASE_KEY` and `GOOGLE_CLIENT_ID` in `project.yml`, which are public by design; without them the account is hidden. Before an App Store release: Sign in with Apple next to Google, and a privacy policy.
@@ -121,7 +122,7 @@ plutil -p ~/Library/Developer/Xcode/DerivedData/AURORAMusic-*/Build/Products/Deb
   | grep -A2 -E 'UIBackgroundModes|CFBundleShortVersionString|CFBundleVersion'
 ```
 
-Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.8.1`, `CFBundleVersion` is `18`.
+Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is `0.8.2`, `CFBundleVersion` is `19`.
 
 ## Build settings
 | Setting | Value | Notes |
@@ -129,8 +130,8 @@ Expected: `UIBackgroundModes` contains `audio`, `CFBundleShortVersionString` is 
 | Product (bundle) name | `AURORA Music` | Display name is also `AURORA Music` |
 | Module name | `AURORAMusic` | Set explicitly via `PRODUCT_MODULE_NAME`; tests use `@testable import AURORAMusic` |
 | Bundle identifier | `io.github.usmanovlazizkhoja-hash.auroramusic` | Permanent; changing it makes iOS treat the app as a different one with an empty library |
-| Marketing version | `0.8.1` | `MARKETING_VERSION` |
-| Build number | `18` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
+| Marketing version | `0.8.2` | `MARKETING_VERSION` |
+| Build number | `19` | `CURRENT_PROJECT_VERSION` — increment for every build that is handed out |
 | Swift language mode | Swift 5 (`SWIFT_VERSION = 5.0`) | Compiled by the Swift 6.x toolchain in Xcode 16 |
 | Strict concurrency | `complete` | Reported as warnings in Swift 5 mode; treat new warnings as defects |
 | iOS deployment target | 17.0 | |

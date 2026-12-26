@@ -14,17 +14,27 @@ struct AppleCatalog: Sendable {
             URLQueryItem(name: "entity", value: "song"),
             URLQueryItem(name: "limit", value: "8"),
         ]) else { return [] }
-        return try await client.json(Answer.self, from: url).results.elements.compactMap { song in
-            guard let link = URL(secure: song.trackViewUrl) else { return nil }
-            return CatalogSong(
-                id: song.trackId,
-                title: song.trackName,
-                artist: song.artistName,
-                artworkURL: URL(secure: song.artworkUrl100),
-                appleMusicURL: link,
-                excerptURL: URL(secure: song.previewUrl)
-            )
+        return try await client.json(Answer.self, from: url).results.elements.compactMap(\.catalogSong)
+    }
+
+    /// What is played most of each artist now: first the best song of everyone, then the second, and so on.
+    func topSongs(ofArtists artists: [Int], country: String, each limit: Int = 3) async throws -> [CatalogSong] {
+        guard !artists.isEmpty, let url = URL(string: "https://itunes.apple.com/lookup")?.appending(queryItems: [
+            URLQueryItem(name: "id", value: artists.map(String.init).joined(separator: ",")),
+            URLQueryItem(name: "country", value: country),
+            URLQueryItem(name: "entity", value: "song"),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]) else { return [] }
+        // The answer names an artist and then lists the songs of this artist.
+        var groups: [[CatalogSong]] = []
+        for entry in try await client.json(Lookup.self, from: url).results.elements {
+            if entry.wrapperType == "artist" { groups.append([]) }
+            if let song = entry.song?.catalogSong, !groups.isEmpty { groups[groups.count - 1].append(song) }
         }
+        var known: Set<String> = []
+        return (0..<limit).flatMap { place in groups.compactMap { place < $0.count ? $0[place] : nil } }
+            // A duet belongs to two artists, and a song may be on a single and on an album.
+            .filter { known.insert("\($0.title)|\($0.artist)".lowercased()).inserted }
     }
 
     /// The best-selling songs of a country in the iTunes Store. Small countries may have none.
@@ -116,5 +126,31 @@ struct AppleCatalog: Sendable {
         let artworkUrl100: String?
         let trackViewUrl: String
         let previewUrl: String?
+
+        var catalogSong: CatalogSong? {
+            guard let link = URL(secure: trackViewUrl) else { return nil }
+            return CatalogSong(
+                id: trackId,
+                title: trackName,
+                artist: artistName,
+                artworkURL: URL(secure: artworkUrl100),
+                appleMusicURL: link,
+                excerptURL: URL(secure: previewUrl)
+            )
+        }
+    }
+
+    private struct Lookup: Decodable { let results: LossyArray<Entry> }
+    /// An artist, or a song of the artist named before it.
+    private struct Entry: Decodable {
+        let wrapperType: String
+        let song: Song?
+
+        private enum CodingKeys: String, CodingKey { case wrapperType }
+
+        init(from decoder: any Decoder) throws {
+            wrapperType = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .wrapperType)
+            song = wrapperType == "track" ? try Song(from: decoder) : nil
+        }
     }
 }
