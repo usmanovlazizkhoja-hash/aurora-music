@@ -12,19 +12,27 @@ struct PlaylistsView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if playlists.isEmpty {
-                    ContentUnavailableView {
-                        Label("Your playlists", systemImage: "music.note.list")
-                    } description: {
-                        Text("Create playlists to organise your offline music.")
-                    } actions: {
-                        Button("Create playlist", systemImage: "plus") { isCreating = true }
-                            .buttonStyle(.borderedProminent)
-                            .tint(AuroraTheme.violet)
-                    }
-                } else {
-                    List {
+            List {
+                Section {
+                    CollectionShelf()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                } header: {
+                    SectionTitle("AURORA playlists")
+                }
+                Section {
+                    if playlists.isEmpty {
+                        ContentUnavailableView {
+                            Label("Your playlists", systemImage: "music.note.list")
+                        } description: {
+                            Text("Create playlists to organise your offline music.")
+                        } actions: {
+                            Button("Create playlist", systemImage: "plus") { isCreating = true }
+                                .buttonStyle(.borderedProminent)
+                                .tint(AuroraTheme.violet)
+                        }
+                        .listRowBackground(Color.clear)
+                    } else {
                         ForEach(playlists) { playlist in
                             NavigationLink {
                                 PlaylistDetailView(playlist: playlist)
@@ -53,10 +61,13 @@ struct PlaylistsView: View {
                             }
                         }
                     }
-                    .scrollContentBackground(.hidden)
-                    .playerBarSpace()
+                } header: {
+                    if !playlists.isEmpty { SectionTitle("Your playlists") }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .playerBarSpace()
+            .collectionDestinations()
             .background(AuroraTheme.background)
             .navigationTitle("Playlists")
             .toolbar {

@@ -27,6 +27,7 @@ final class OnlineBrowser {
     private(set) var stations: Content<OnlineTrack> = .loading
     /// By country; the world's list has an empty name.
     private var charts: [String: Content<CatalogSong>] = [:]
+    private var hitLists: [HitList: Content<CatalogSong>] = [:]
 
     @ObservationIgnored private let audius: AudiusCatalog
     @ObservationIgnored private let archive: ArchiveCatalog
@@ -150,6 +151,31 @@ final class OnlineBrowser {
         // Another screen may have received the same list meanwhile.
         if case .loaded = charts[name] { return }
         charts[name] = answer
+    }
+
+    func hits(of list: HitList) -> Content<CatalogSong> {
+        switch list.source {
+        case let .chart(country): chart(of: country)
+        case .artists: hitLists[list] ?? .loading
+        }
+    }
+
+
+    /// Loads the songs of a list once.
+    func loadHits(of list: HitList, force: Bool = false) async {
+        guard case let .artists(artists, country) = list.source else {
+            if case let .chart(country) = list.source { await loadChart(of: country, force: force) }
+            return
+        }
+        if !force, case .loaded = hitLists[list] { return }
+        hitLists[list] = .loading
+        let answer = await Self.content { [apple] in
+            let songs = try await apple.topSongs(ofArtists: artists, country: country)
+            guard !songs.isEmpty else { throw OnlineError.unavailable(service: "Apple") }
+            return songs
+        }
+        if case .loaded = hitLists[list] { return }
+        hitLists[list] = answer
     }
 
     /// `nil` when the request was cancelled.

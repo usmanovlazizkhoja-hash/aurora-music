@@ -73,8 +73,7 @@ struct OnlineView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AuroraTheme.background)
             .navigationTitle("Online")
-            .navigationDestination(for: OnlineAlbum.self) { OnlineAlbumView(album: $0) }
-            .navigationDestination(for: MusicCollection.self) { CollectionView(collection: $0) }
+            .collectionDestinations()
             .searchable(
                 text: $searchText,
                 isPresented: $isSearchFieldActive,

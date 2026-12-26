@@ -58,8 +58,8 @@ targets:
         # `@testable import AURORAMusic` resolves.
         PRODUCT_NAME: "AURORA Music"
         PRODUCT_MODULE_NAME: AURORAMusic
-        MARKETING_VERSION: "0.8.1"
-        CURRENT_PROJECT_VERSION: "18"
+        MARKETING_VERSION: "0.8.2"
+        CURRENT_PROJECT_VERSION: "19"
         # AURORA at Google: the iOS client and the web key of its Firebase project. Both are
         # public by design and are part of every copy of the app; neither is a secret.
         GOOGLE_CLIENT_ID: 532510706956-duq1pstl9i6i5ql69942amri88ed8p91.apps.googleusercontent.com

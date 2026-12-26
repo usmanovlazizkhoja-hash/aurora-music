@@ -1747,6 +1747,16 @@
         }
       }
     },
+    "Kazakh hits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казахские хиты"
+          }
+        }
+      }
+    },
     "Keep the marked copy, delete the rest": {
       "localizations": {
         "ru": {
@@ -2907,6 +2917,16 @@
         }
       }
     },
+    "Russian hits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Русские хиты"
+          }
+        }
+      }
+    },
     "Sad": {
       "localizations": {
         "ru": {
@@ -3377,6 +3397,16 @@
         }
       }
     },
+    "Tap a song to hear half a minute; Whole song opens YouTube. These songs cannot be downloaded: their authors have not allowed it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на песню, чтобы услышать полминуты. Кнопка «Целиком» открывает YouTube. Скачать эти песни нельзя: авторы не давали разрешения."
+          }
+        }
+      }
+    },
     "Tap and hold the iPhone near the music": {
       "localizations": {
         "ru": {
@@ -3807,6 +3837,16 @@
         }
       }
     },
+    "Turkish hits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Турецкие хиты"
+          }
+        }
+      }
+    },
     "Turn Off Timer": {
       "localizations": {
         "ru": {
@@ -3883,6 +3923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "До 10 поисков в день, без регистрации. При каждом поиске AudD получает короткую запись с микрофона."
+          }
+        }
+      }
+    },
+    "Uzbek hits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узбекские хиты"
           }
         }
       }
@@ -4013,6 +4063,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тренировка"
+          }
+        }
+      }
+    },
+    "World hits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мировые хиты"
           }
         }
       }

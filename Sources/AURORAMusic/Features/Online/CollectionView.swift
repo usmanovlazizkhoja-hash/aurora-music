@@ -5,9 +5,15 @@ struct CollectionShelf: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
-                ForEach(MusicCollection.all) { collection in
-                    NavigationLink(value: collection) { CollectionTile(collection: collection) }
+                ForEach(HitList.ordered()) { list in
+                    NavigationLink(value: list) { ShelfTile(title: list.title) { HitListCover(list: list) } }
                         .buttonStyle(.plain)
+                }
+                ForEach(MusicCollection.all) { collection in
+                    NavigationLink(value: collection) {
+                        ShelfTile(title: collection.title) { CollectionCover(collection: collection) }
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -15,14 +21,24 @@ struct CollectionShelf: View {
     }
 }
 
-private struct CollectionTile: View {
-    let collection: MusicCollection
+extension View {
+    /// The pages that the tiles of `CollectionShelf` and the albums on them open.
+    func collectionDestinations() -> some View {
+        navigationDestination(for: OnlineAlbum.self) { OnlineAlbumView(album: $0) }
+            .navigationDestination(for: MusicCollection.self) { CollectionView(collection: $0) }
+            .navigationDestination(for: HitList.self) { HitListView(list: $0) }
+    }
+}
+
+private struct ShelfTile<Cover: View>: View {
+    let title: String
+    @ViewBuilder let cover: () -> Cover
 
     var body: some View {
-        CollectionCover(collection: collection)
+        cover()
             .frame(width: 124, height: 124)
             .overlay(alignment: .bottomLeading) {
-                Text(verbatim: collection.title)
+                Text(verbatim: title)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
