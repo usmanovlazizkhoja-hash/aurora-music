@@ -57,6 +57,7 @@ final class ScreenshotTests: XCTestCase {
         let analyzer = LoudnessAnalyzer(context: context, libraryStore: store)
         let net = FakeHTTPClient()
         net.answer("api.audius.co", #"{"data":[{"id":"1","title":"Night Walk","user":{"name":"Sample Artist"},"duration":201,"is_downloadable":true},{"id":"2","title":"Blue Hour With a Rather Long Title","user":{"name":"Demo Band"},"duration":184},{"id":"3","title":"Echoes","user":{"name":"Test Ensemble"},"duration":242,"is_downloadable":true}]}"#)
+        net.answer("SCL177", #"{"response":{"docs":[{"identifier":"SCL177","title":"[SCL177] Со мною вот что — Добро пожаловать в машину","creator":"Со мною вот что"},{"identifier":"EXT33","title":"Dis-Ney - Мир так прекрасен"},{"identifier":"MIXG034","title":"[MIXG034] VAD – Щедрый вечер"}]}}"#)
         net.answer("advancedsearch", #"{"response":{"docs":[{"identifier":"x1","title":"Sample Album","creator":"Demo Label","licenseurl":"https://creativecommons.org/licenses/by/3.0/"},{"identifier":"x2","title":"Second Album","creator":"Demo Label"}]}}"#)
         net.answer("metadata", #"{"files":[{"name":"1.mp3","format":"VBR MP3","title":"Opening","track":"1","length":"3:12"},{"name":"2.mp3","format":"VBR MP3","title":"Closing","track":"2","length":"4:05"}]}"#)
         net.answer("radio-browser", #"[{"stationuuid":"1","name":"Sample FM","url_resolved":"https://r.example/1","country":"Uzbekistan","codec":"MP3","bitrate":128},{"stationuuid":"2","name":"Demo Jazz","url_resolved":"https://r.example/2","country":"France","codec":"AAC","bitrate":64}]"#)
@@ -134,8 +135,8 @@ final class ScreenshotTests: XCTestCase {
         show(OnlineNowPlayingView()); try await shoot("8-player")
         show(NavigationStack { CollectionView(collection: .mood(.chill)) }); try await shoot("9-collection")
         show(NavigationStack { ChartView() }); try await shoot("9b-chart")
-        net.answer("lookup", #"{"results":[{"wrapperType":"artist"},{"wrapperType":"track","trackId":31,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x","previewUrl":"https://a.example/p.m4a"},{"wrapperType":"track","trackId":32,"trackName":"Another Popular Song With a Long Name","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/y"}]}"#)
-        show(NavigationStack { HitListView(list: .uzbek) }); try await shoot("9c-hits")
+        net.answer("lookup", #"{"results":[{"wrapperType":"artist"},{"wrapperType":"track","trackId":31,"trackName":"Sample Hit","artistName":"Demo Star","trackViewUrl":"https://music.apple.com/x","previewUrl":"https://a.example/p.m4a"},{"wrapperType":"track","trackId":32,"trackName":"Another Popular Song With a Long Name","artistName":"Demo Star","releaseDate":"2026-11-01T07:00:00Z","trackViewUrl":"https://music.apple.com/y"}]}"#)
+        show(NavigationStack { HitListView(list: .russian) }); try await shoot("9c-hits")
         net.answer("securetoken", #"{"user_id":"u1","id_token":"id","refresh_token":"r","expires_in":"3600"}"#)
         net.answer("firestore", #"{"error":{"code":404,"message":"none","status":"NOT_FOUND"}}"#)
         for (name, key) in [("a-signin", nil), ("b-account", "r")] as [(String, String?)] {
