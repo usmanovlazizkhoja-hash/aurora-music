@@ -1527,6 +1527,16 @@
         }
       }
     },
+    "Free to download": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно скачать"
+          }
+        }
+      }
+    },
     "Frequency": {
       "localizations": {
         "ru": {
@@ -2007,6 +2017,16 @@
         }
       }
     },
+    "Most popular": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самые популярные"
+          }
+        }
+      }
+    },
     "Moves to a new iPhone": {
       "localizations": {
         "ru": {
@@ -2053,6 +2073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новый плейлист"
+          }
+        }
+      }
+    },
+    "New songs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новинки"
           }
         }
       }
@@ -3397,12 +3427,12 @@
         }
       }
     },
-    "Tap a song to hear half a minute; Whole song opens YouTube. These songs cannot be downloaded: their authors have not allowed it.": {
+    "Tap a song to hear half a minute; Whole song opens YouTube. Only the albums under “Free to download” can be saved: the authors of the other songs have not allowed it.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите на песню, чтобы услышать полминуты. Кнопка «Целиком» открывает YouTube. Скачать эти песни нельзя: авторы не давали разрешения."
+            "value": "Нажмите на песню, чтобы услышать полминуты. Кнопка «Целиком» открывает YouTube. Скачать можно альбомы из раздела «Можно скачать»: авторы остальных песен этого не разрешили."
           }
         }
       }

@@ -161,6 +161,7 @@ struct CatalogSong: Identifiable, Equatable, Codable, Sendable {
     let artworkURL: URL?
     let appleMusicURL: URL
     var excerptURL: URL? = nil
+    var released: Date? = nil
 
     var excerpt: OnlineTrack? {
         excerptURL.map {

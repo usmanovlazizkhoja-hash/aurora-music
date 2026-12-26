@@ -19,20 +19,58 @@ struct AppleCatalog: Sendable {
 
     /// What is played most of each artist now: first the best song of everyone, then the second, and so on.
     func topSongs(ofArtists artists: [Int], country: String, each limit: Int = 3) async throws -> [CatalogSong] {
+        Self.takingTurns(try await songs(ofArtists: artists, country: country, limit: limit))
+    }
+
+    /// What the artists have released since `date`: the newest song of everyone first, then one more of each.
+    func newSongs(
+        ofArtists artists: [Int], country: String, since date: Date, now: Date = .now, each limit: Int = 2
+    ) async throws -> [CatalogSong] {
+        // Apple's order by date is only rough, so more songs are requested than are kept.
+        let groups = try await songs(ofArtists: artists, country: country, limit: 10, newest: true).map { songs in
+            // An announced song is listed before it can be heard.
+            let fresh = songs.filter { $0.released.map { $0 >= date && $0 <= now } ?? false }.sorted(by: Self.isNewer)
+            // A new version of an old song only fills a gap.
+            return Array((fresh.filter { !Self.isVersion($0) } + fresh.filter(Self.isVersion)).prefix(limit))
+        }
+        return Self.takingTurns(groups.sorted { a, b in
+            guard let first = a.first, let second = b.first else { return !a.isEmpty && b.isEmpty }
+            return Self.isNewer(first, second)
+        })
+    }
+
+    private static func isNewer(_ a: CatalogSong, _ b: CatalogSong) -> Bool {
+        (a.released ?? .distantPast) > (b.released ?? .distantPast)
+    }
+
+    private static func isVersion(_ song: CatalogSong) -> Bool {
+        ["remix", "mix)", "live)", "version", "акустика"].contains { song.title.localizedCaseInsensitiveContains($0) }
+    }
+
+    /// The songs of every artist, in the order of the artists.
+    private func songs(
+        ofArtists artists: [Int], country: String, limit: Int, newest: Bool = false
+    ) async throws -> [[CatalogSong]] {
         guard !artists.isEmpty, let url = URL(string: "https://itunes.apple.com/lookup")?.appending(queryItems: [
             URLQueryItem(name: "id", value: artists.map(String.init).joined(separator: ",")),
             URLQueryItem(name: "country", value: country),
             URLQueryItem(name: "entity", value: "song"),
             URLQueryItem(name: "limit", value: String(limit)),
-        ]) else { return [] }
+        ] + (newest ? [URLQueryItem(name: "sort", value: "recent")] : [])) else { return [] }
         // The answer names an artist and then lists the songs of this artist.
         var groups: [[CatalogSong]] = []
         for entry in try await client.json(Lookup.self, from: url).results.elements {
             if entry.wrapperType == "artist" { groups.append([]) }
             if let song = entry.song?.catalogSong, !groups.isEmpty { groups[groups.count - 1].append(song) }
         }
+        return groups
+    }
+
+    /// The first song of every group, then the second, and so on.
+    private static func takingTurns(_ groups: [[CatalogSong]]) -> [CatalogSong] {
         var known: Set<String> = []
-        return (0..<limit).flatMap { place in groups.compactMap { place < $0.count ? $0[place] : nil } }
+        return (0..<(groups.map(\.count).max() ?? 0))
+            .flatMap { place in groups.compactMap { place < $0.count ? $0[place] : nil } }
             // A duet belongs to two artists, and a song may be on a single and on an album.
             .filter { known.insert("\($0.title)|\($0.artist)".lowercased()).inserted }
     }
@@ -126,6 +164,7 @@ struct AppleCatalog: Sendable {
         let artworkUrl100: String?
         let trackViewUrl: String
         let previewUrl: String?
+        let releaseDate: String?
 
         var catalogSong: CatalogSong? {
             guard let link = URL(secure: trackViewUrl) else { return nil }
@@ -135,7 +174,8 @@ struct AppleCatalog: Sendable {
                 artist: artistName,
                 artworkURL: URL(secure: artworkUrl100),
                 appleMusicURL: link,
-                excerptURL: URL(secure: previewUrl)
+                excerptURL: URL(secure: previewUrl),
+                released: releaseDate.flatMap { try? Date($0, strategy: .iso8601) }
             )
         }
     }

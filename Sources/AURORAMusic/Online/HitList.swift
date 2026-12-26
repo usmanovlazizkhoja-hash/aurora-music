@@ -1,7 +1,8 @@
 import Foundation
 
 /// Playlists of well-known songs of one country, or of the world. AURORA may play their excerpts
-/// and open the whole songs on YouTube, but not download them.
+/// and open the whole songs on YouTube, but not download them. Free albums of the same country,
+/// which can be downloaded, are shown next to them.
 enum HitList: String, CaseIterable, Identifiable, Sendable {
     case uzbek, russian, kazakh, turkish, world
 
@@ -31,13 +32,18 @@ enum HitList: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var flag: String? {
+    /// Albums of the country's musicians in the Internet Archive whose licence lets everybody keep
+    /// a copy. They were chosen by hand: the archive has little of such music, and much of it is noise.
+    var freeAlbums: [String] {
         switch self {
-        case .uzbek: "🇺🇿"
-        case .russian: "🇷🇺"
-        case .kazakh: "🇰🇿"
-        case .turkish: "🇹🇷"
-        case .world: nil
+        case .uzbek: ["jamendo-129315"]
+        case .russian: [
+            "SCL177", "jamendo-514407", "EXT33", "MIXG034", "SCL192", "jamendo-189624", "SCL140", "SCL161",
+            "SCL-SNG010", "jamendo-170148", "noise_195", "SCL093", "SCL083",
+        ]
+        case .kazakh: ["jamendo-192278"]
+        case .turkish: ["jamendo-115068", "jamendo-120914", "jamendo-124190"]
+        case .world: []
         }
     }
 

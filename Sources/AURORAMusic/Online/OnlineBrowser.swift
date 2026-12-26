@@ -28,6 +28,8 @@ final class OnlineBrowser {
     /// By country; the world's list has an empty name.
     private var charts: [String: Content<CatalogSong>] = [:]
     private var hitLists: [HitList: Content<CatalogSong>] = [:]
+    private var newHitLists: [HitList: [CatalogSong]] = [:]
+    private var freeAlbumLists: [HitList: [OnlineAlbum]] = [:]
 
     @ObservationIgnored private let audius: AudiusCatalog
     @ObservationIgnored private let archive: ArchiveCatalog
@@ -36,6 +38,7 @@ final class OnlineBrowser {
     /// The request whose results are shown or awaited; `nil` before the first one.
     @ObservationIgnored private var musicRequest: MusicRequest?
     @ObservationIgnored private var radioRequest: [String]?
+    @ObservationIgnored private var loadedAt: [String: Date] = [:]
 
     private struct MusicRequest: Equatable {
         let text: String
@@ -140,16 +143,23 @@ final class OnlineBrowser {
 
     func chart(of country: String?) -> Content<CatalogSong> { charts[country ?? ""] ?? .loading }
 
-    /// Loads the most popular songs of a country, or of the world. A list is loaded once.
+    /// Loads the most popular songs of a country, or of the world, and again when they are older than six hours.
     func loadChart(of country: String?, force: Bool = false) async {
         let name = country ?? ""
-        if !force, case .loaded = charts[name] { return }
-        charts[name] = .loading
+        if !force, case .loaded = charts[name], isFresh("chart:\(name)") { return }
+        let before = charts[name]
+        if before?.items.isEmpty ?? true { charts[name] = .loading }
         let answer = await Self.content { [apple] in
             if let country { try await apple.chart(in: country) } else { try await apple.worldChart() }
         }
-        // Another screen may have received the same list meanwhile.
-        if case .loaded = charts[name] { return }
+        guard let answer else {
+            // Cancelled: the next visit starts again.
+            if case .loading = charts[name] { charts[name] = before }
+            return
+        }
+        // An older list, or the one that another screen received meanwhile, is better than an error.
+        if case .failed = answer, case .loaded = charts[name] { return }
+        if case .loaded = answer { loadedAt["chart:\(name)"] = .now }
         charts[name] = answer
     }
 
@@ -160,22 +170,55 @@ final class OnlineBrowser {
         }
     }
 
+    /// Songs of the last twelve months. Empty for a chart, which is new by itself.
+    func newHits(of list: HitList) -> [CatalogSong] { newHitLists[list] ?? [] }
 
-    /// Loads the songs of a list once.
+    /// Albums that go with a list and can be downloaded.
+    func freeAlbums(of list: HitList) -> [OnlineAlbum] { freeAlbumLists[list] ?? [] }
+
+    /// Loads the songs of a list, and again when they are older than six hours.
     func loadHits(of list: HitList, force: Bool = false) async {
-        guard case let .artists(artists, country) = list.source else {
-            if case let .chart(country) = list.source { await loadChart(of: country, force: force) }
-            return
+        async let albumsShown: Void = loadFreeAlbums(of: list)
+        switch list.source {
+        case let .chart(country): await loadChart(of: country, force: force)
+        case let .artists(artists, country): await loadHits(of: list, artists: artists, country: country, force: force)
         }
-        if !force, case .loaded = hitLists[list] { return }
-        hitLists[list] = .loading
+        await albumsShown
+    }
+
+    private func loadHits(of list: HitList, artists: [Int], country: String, force: Bool) async {
+        if !force, case .loaded = hitLists[list], isFresh("hits:\(list.rawValue)") { return }
+        let before = hitLists[list]
+        if hitLists[list]?.items.isEmpty ?? true { hitLists[list] = .loading }
+        let year = Calendar.current.date(byAdding: .year, value: -1, to: .now) ?? .now
+        // The new songs only add to the list, so an error leaves them out.
+        async let recent = try? await apple.newSongs(ofArtists: artists, country: country, since: year)
         let answer = await Self.content { [apple] in
             let songs = try await apple.topSongs(ofArtists: artists, country: country)
             guard !songs.isEmpty else { throw OnlineError.unavailable(service: "Apple") }
             return songs
         }
-        if case .loaded = hitLists[list] { return }
-        hitLists[list] = answer
+        let new = await recent
+        guard let answer else {
+            // Cancelled: the next visit starts again.
+            hitLists[list] = before
+            return
+        }
+        if case .failed = answer, case .loaded = hitLists[list] { return }
+        if case .loaded = answer { loadedAt["hits:\(list.rawValue)"] = .now }
+        if let new { newHitLists[list] = new }
+        let shown = Set((newHitLists[list] ?? []).map(\.id))
+        hitLists[list] = if case let .loaded(songs) = answer { .loaded(songs.filter { !shown.contains($0.id) }) } else { answer }
+    }
+
+    private func loadFreeAlbums(of list: HitList) async {
+        guard freeAlbumLists[list] == nil, !list.freeAlbums.isEmpty else { return }
+        if let albums = try? await archive.albums(withIDs: list.freeAlbums) { freeAlbumLists[list] = albums }
+    }
+
+    /// The app can stay open for days, but popular songs change.
+    private func isFresh(_ name: String) -> Bool {
+        loadedAt[name].map { Date.now.timeIntervalSince($0) < 6 * 3600 } ?? false
     }
 
     /// `nil` when the request was cancelled.

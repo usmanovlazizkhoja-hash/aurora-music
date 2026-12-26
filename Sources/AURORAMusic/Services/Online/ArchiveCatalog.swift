@@ -33,6 +33,14 @@ struct ArchiveCatalog: Sendable {
         return try await items(query)
     }
 
+    /// The albums with these identifiers, in this order. One that is gone or has lost its licence is left out.
+    func albums(withIDs ids: [String]) async throws -> [OnlineAlbum] {
+        guard !ids.isEmpty else { return [] }
+        let names = ids.map { "\"\($0)\"" }.joined(separator: " OR ")
+        let found = try await items(Self.openAlbums + " AND identifier:(\(names))")
+        return ids.compactMap { id in found.first { $0.id == id } }
+    }
+
     func concerts(matching text: String) async throws -> [OnlineAlbum] {
         try await items(Self.concerts + Self.condition(for: text), terms: Self.concertTerms)
     }
@@ -64,8 +72,8 @@ struct ArchiveCatalog: Sendable {
         ) else { return [] }
         let answer = try await client.json(SearchAnswer.self, from: url)
         return answer.response.docs.elements.map { item in
-            let artist = item.creator?.text
-            let title = item.title?.text ?? item.identifier
+            let artist = item.creator?.text.replacingOccurrences(of: "_", with: " ")
+            let title = item.title?.text.replacingOccurrences(of: "_", with: " ") ?? item.identifier
             return OnlineAlbum(
                 id: item.identifier,
                 title: Self.title(title, without: artist),
@@ -79,6 +87,10 @@ struct ArchiveCatalog: Sendable {
 
     /// "Artist - Album" and "Artist Live at …" repeat the artist, who is shown separately.
     static func title(_ title: String, without artist: String?) -> String {
+        // Net labels add the number of the release, such as "[SCL177]", at one of the ends.
+        let title = title.replacing("\u{200E}", with: "")
+            .replacing(#/^\s*\[[A-Za-z\-]+\d+\]\s*|\s*\[[A-Za-z\-]+\d+\]\s*$/#, with: "")
+            .replacing(" — ", with: " - ").replacing(" – ", with: " - ").replacing(" /// ", with: " - ")
         guard let artist, !artist.isEmpty else { return title }
         for prefix in ["\(artist) - ", "\(artist) Live "] where title.hasPrefix(prefix) {
             let rest = title.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
