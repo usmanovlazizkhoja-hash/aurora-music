@@ -17,10 +17,33 @@ struct HitListView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
-            ContentRows(content: browser.hits(of: list), onRetry: { attempt += 1 }) { song, songs in
-                ChartRow(place: (songs.firstIndex(of: song) ?? 0) + 1, song: song)
+            let albums = browser.freeAlbums(of: list)
+            if !albums.isEmpty {
+                Section {
+                    FreeAlbumShelf(albums: albums)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                } header: {
+                    SectionTitle("Free to download")
+                }
             }
-            NoteRow("Tap a song to hear half a minute; Whole song opens YouTube. These songs cannot be downloaded: their authors have not allowed it.")
+            let new = browser.newHits(of: list)
+            if !new.isEmpty {
+                Section {
+                    ForEach(Array(new.enumerated()), id: \.element.id) { ChartRow(place: $0.offset + 1, song: $0.element) }
+                        .listRowBackground(Color.clear)
+                } header: {
+                    SectionTitle("New songs")
+                }
+            }
+            Section {
+                ContentRows(content: browser.hits(of: list), onRetry: { attempt += 1 }) { song, songs in
+                    ChartRow(place: (songs.firstIndex(of: song) ?? 0) + 1, song: song)
+                }
+                NoteRow("Tap a song to hear half a minute; Whole song opens YouTube. Only the albums under “Free to download” can be saved: the authors of the other songs have not allowed it.")
+            } header: {
+                SectionTitle("Most popular")
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -39,31 +62,53 @@ struct HitListView: View {
 struct HitListCover: View {
     let list: HitList
 
-    var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(alignment: .topTrailing) {
-                Group {
-                    if let flag = list.flag {
-                        Text(verbatim: flag)
-                    } else {
-                        Image(systemName: "globe").foregroundStyle(.white.opacity(0.9))
-                    }
-                }
-                .font(.title)
-                .padding(12)
-                .accessibilityHidden(true)
-            }
-    }
+    var body: some View { CoverArt(name: list.rawValue) }
+}
 
-    private var colors: [Color] {
-        let hue = switch list {
-        case .uzbek: 0.42
-        case .russian: 0.62
-        case .kazakh: 0.52
-        case .turkish: 0.98
-        case .world: 0.76
+/// A picture drawn for one of AURORA's playlists. It is dark at the bottom, where the title stands.
+struct CoverArt: View {
+    let name: String
+
+    var body: some View {
+        Image("Cover-\(name)")
+            .resizable()
+            .scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Albums side by side, each marked as downloadable.
+private struct FreeAlbumShelf: View {
+    let albums: [OnlineAlbum]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(albums) { album in
+                    NavigationLink(value: album) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            RemoteArtworkView(url: album.artworkURL, cornerRadius: 12, placeholderSymbol: "square.stack")
+                                .frame(width: 124, height: 124)
+                                .overlay(alignment: .bottomTrailing) {
+                                    Image(systemName: "arrow.down.circle.fill")
+                                        .font(.title2)
+                                        .foregroundStyle(.white, AuroraTheme.violet)
+                                        .padding(8)
+                                        .accessibilityLabel("Can be downloaded")
+                                }
+                            Text(album.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                            Text(album.displayArtist).font(.caption).foregroundStyle(AuroraTheme.secondaryText)
+                        }
+                        .lineLimit(1)
+                        .frame(width: 124, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
-        return [Color(hue: hue, saturation: 0.7, brightness: 0.7), Color(hue: hue, saturation: 0.85, brightness: 0.3)]
+        .scrollClipDisabled()
     }
 }

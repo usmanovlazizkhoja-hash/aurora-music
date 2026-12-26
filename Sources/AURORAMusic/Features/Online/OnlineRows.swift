@@ -348,9 +348,13 @@ struct CatalogSongRow: View {
                             Text(song.title)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(isCurrent ? AuroraTheme.violet : .white)
-                            Text(song.artist).font(.subheadline).foregroundStyle(AuroraTheme.secondaryText)
+                                .lineLimit(2)
+                            Text(song.artist)
+                                .font(.subheadline)
+                                .foregroundStyle(AuroraTheme.secondaryText)
+                                .lineLimit(1)
                         }
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())

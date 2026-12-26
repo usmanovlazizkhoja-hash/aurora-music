@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import AURORAMusic
 
@@ -214,6 +215,9 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(ArchiveCatalog.title("Anna - ", without: "Anna"), "Anna - ")
         XCTAssertEqual(ArchiveCatalog.title("Rain - Anna", without: "Anna"), "Rain - Anna")
         XCTAssertEqual(ArchiveCatalog.title("Rain", without: nil), "Rain")
+        XCTAssertEqual(ArchiveCatalog.title("[SCL177] Anna \u{200E}— Rain", without: "Anna"), "Rain")
+        XCTAssertEqual(ArchiveCatalog.title("Anna - Rain (Single, 2013) [SCL093]", without: "Anna"), "Rain (Single, 2013)")
+        XCTAssertEqual(ArchiveCatalog.title("Hits [2023]", without: nil), "Hits [2023]")
     }
 
     @MainActor
@@ -294,6 +298,41 @@ final class OnlineCatalogTests: XCTestCase {
         let songs = try await AppleCatalog(client: client).topSongs(ofArtists: [1, 2], country: "uz")
         XCTAssertEqual(songs.map(\.title), ["First", "Duet", "Second"])
         XCTAssertTrue(try XCTUnwrap(client.requests.first).absoluteString.contains("country=uz"))
+    }
+
+    func testNewSongsAreOfTheLastYearAndRemixesComeLast() async throws {
+        func song(_ id: Int, _ name: String, _ date: String) -> String {
+            #",{"wrapperType":"track","trackId":\#(id),"trackName":"\#(name)","artistName":"A","trackViewUrl":"https://music.apple.com/\#(id)","releaseDate":"\#(date)T07:00:00Z"}"#
+        }
+        let client = FakeHTTPClient()
+        client.answer("sort=recent", #"{"results":[{"wrapperType":"artist"}"# + song(1, "Old", "2019-01-01")
+            + song(2, "Summer (Remix)", "2026-11-01") + song(3, "Summer", "2026-05-01") + song(4, "Announced", "2027-02-01")
+            + #",{"wrapperType":"artist"}"# + song(5, "Autumn", "2026-10-01") + #",{"wrapperType":"artist"}]}"#)
+        let now = try Date("2026-12-26T00:00:00Z", strategy: .iso8601)
+        let songs = try await AppleCatalog(client: client)
+            .newSongs(ofArtists: [1, 2, 3], country: "uz", since: now.addingTimeInterval(-365 * 86_400), now: now)
+        XCTAssertEqual(songs.map(\.title), ["Autumn", "Summer", "Summer (Remix)"])
+    }
+
+    @MainActor
+    func testAHitListShowsItsFreeAlbumsInTheChosenOrder() async {
+        let client = FakeHTTPClient()
+        client.answer("lookup", #"{"results":[{"wrapperType":"artist"},{"wrapperType":"track","trackId":1,"trackName":"Hit","artistName":"A","trackViewUrl":"https://music.apple.com/1"}]}"#)
+        client.answer("advancedsearch", #"{"response":{"docs":[{"identifier":"EXT33","title":"B","licenseurl":"https://creativecommons.org/licenses/by/4.0/"},{"identifier":"SCL177","title":"A"},{"identifier":"other","title":"C"}]}}"#)
+        let browser = OnlineBrowser(client: client)
+        await browser.loadHits(of: .russian)
+        XCTAssertEqual(browser.hits(of: .russian).items.map(\.title), ["Hit"])
+        XCTAssertEqual(browser.freeAlbums(of: .russian).map(\.id), ["SCL177", "EXT33"])
+        // A second visit soon after uses what is there.
+        let count = client.requests.count
+        await browser.loadHits(of: .russian)
+        XCTAssertEqual(client.requests.count, count)
+    }
+
+    func testEveryPlaylistHasAPicture() {
+        for name in HitList.allCases.map(\.rawValue) + MusicCollection.all.map(\.coverName) {
+            XCTAssertNotNil(UIImage(named: "Cover-\(name)"), name)
+        }
     }
 
     func testTheOwnCountrysHitsComeFirst() {

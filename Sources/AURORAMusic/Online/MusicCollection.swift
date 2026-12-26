@@ -22,32 +22,14 @@ enum MusicCollection: Hashable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The end of the name of its picture in the asset catalogue.
+    var coverName: String {
         switch self {
-        case .allTime: "trophy.fill"
-        case .week: "flame.fill"
-        case .newTalents: "sparkles"
-        case let .mood(mood):
-            switch mood {
-            case .chill: "leaf.fill"
-            case .sleep: "moon.stars.fill"
-            case .focus: "brain.head.profile"
-            case .workout: "figure.run"
-            case .party: "party.popper.fill"
-            case .romantic: "heart.fill"
-            case .happy: "sun.max.fill"
-            case .sad: "cloud.rain.fill"
-            }
-        case let .genre(genre):
-            switch genre {
-            case .classical: "pianokeys"
-            case .rock, .metal, .folk: "guitars.fill"
-            case .electronic: "waveform"
-            case .ambient: "cloud.fill"
-            case .pop: "star.fill"
-            case .hipHop: "music.mic"
-            case .jazz: "music.quarternote.3"
-            }
+        case .allTime: "allTime"
+        case .week: "week"
+        case .newTalents: "newTalents"
+        case let .mood(mood): mood.rawValue
+        case let .genre(genre): genre.rawValue
         }
     }
 

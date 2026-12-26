@@ -51,29 +51,10 @@ private struct ShelfTile<Cover: View>: View {
     }
 }
 
-/// Every playlist keeps a colour of its own.
 private struct CollectionCover: View {
     let collection: MusicCollection
 
-    private var hue: Double {
-        let place = MusicCollection.all.firstIndex(of: collection) ?? 0
-        return (0.72 + Double(place) * 0.13).truncatingRemainder(dividingBy: 1)
-    }
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(LinearGradient(
-                colors: [Color(hue: hue, saturation: 0.65, brightness: 0.72), Color(hue: hue, saturation: 0.8, brightness: 0.32)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ))
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: collection.symbol)
-                    .font(.title)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(12)
-                    .accessibilityHidden(true)
-            }
-    }
+    var body: some View { CoverArt(name: collection.coverName) }
 }
 
 struct CollectionView: View {
